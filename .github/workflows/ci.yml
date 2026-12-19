@@ -91,9 +91,11 @@ jobs:
             range="${PR_BASE_SHA}..${PR_HEAD_SHA}"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             range="${DISPATCH_RANGE:-HEAD}"
-          elif [ -n "${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          elif [ -n "${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
             range="${PUSH_BEFORE_SHA}..${PUSH_AFTER_SHA}"
           else
+            # Initial pushes and force-pushed orphan revisions have no usable
+            # local "before" commit. Validate the complete reachable history.
             range="HEAD"
           fi
           echo "Checking commits in: $range"
