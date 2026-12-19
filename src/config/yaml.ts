@@ -1,0 +1,300 @@
+/**
+ * Small dependency-free YAML subset reader for studio configuration.
+ *
+ * Supports nested mappings, block sequences, inline sequences, quoted and
+ * plain scalars, comments and repeated mapping blocks. It is deliberately not
+ * a general YAML implementation; scalar configuration values stay strings so
+ * callers can apply the studio's own enum rules.
+ */
+
+import { readFileSync } from 'node:fs'
+
+export type YamlValue = string | YamlValue[] | { [key: string]: YamlValue }
+export type YamlMap = { [key: string]: YamlValue }
+
+interface Token {
+  readonly indent: number
+  readonly text: string
+  readonly line: number
+}
+
+export interface ParsedYaml {
+  readonly exists: boolean
+  readonly empty: boolean
+  readonly data: YamlMap
+  readonly notes: string[]
+}
+
+function stripComment(raw: string): string {
+  let quote: '"' | "'" | undefined
+  for (let index = 0; index < raw.length; index += 1) {
+    const char = raw[index]
+    if (quote === '"' && char === '\\') {
+      index += 1
+      continue
+    }
+    if (quote !== undefined) {
+      if (char === quote) {
+        if (quote === "'" && raw[index + 1] === "'") index += 1
+        else quote = undefined
+      }
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      continue
+    }
+    if (char === '#' && (index === 0 || /\s/u.test(raw[index - 1] ?? ''))) {
+      return raw.slice(0, index).trimEnd()
+    }
+  }
+  return raw.trimEnd()
+}
+
+function parseDouble(value: string): string {
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (typeof parsed === 'string') return parsed
+  } catch {
+    // Fall through to the small YAML escape decoder below.
+  }
+  return value.slice(1, -1).replace(/\\(["\\/bfnrt])/gu, (_match, code: string) => {
+    switch (code) {
+      case 'n': return '\n'
+      case 'r': return '\r'
+      case 't': return '\t'
+      case 'b': return '\b'
+      case 'f': return '\f'
+      default: return code
+    }
+  })
+}
+
+function splitInline(text: string): string[] {
+  const parts: string[] = []
+  let current = ''
+  let quote: '"' | "'" | undefined
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index] ?? ''
+    if (quote === '"' && char === '\\') {
+      current += char + (text[index + 1] ?? '')
+      index += 1
+      continue
+    }
+    if (quote !== undefined) {
+      current += char
+      if (char === quote) {
+        if (quote === "'" && text[index + 1] === "'") {
+          current += "'"
+          index += 1
+        } else quote = undefined
+      }
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      current += char
+    } else if (char === ',') {
+      parts.push(current.trim())
+      current = ''
+    } else current += char
+  }
+  if (current.trim().length > 0) parts.push(current.trim())
+  return parts
+}
+
+export function parseScalar(raw: string): YamlValue {
+  const value = stripComment(raw).trim()
+  if (value.length === 0) return ''
+  if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) return parseDouble(value)
+  if (value.startsWith("'") && value.endsWith("'") && value.length >= 2) {
+    return value.slice(1, -1).replaceAll("''", "'")
+  }
+  if (/^(?:null|~)$/iu.test(value)) return ''
+  if (value.startsWith('[') && value.endsWith(']')) {
+    return splitInline(value.slice(1, -1)).map((item) => parseScalar(item))
+  }
+  if (value.startsWith('{') && value.endsWith('}')) {
+    const result: YamlMap = {}
+    for (const part of splitInline(value.slice(1, -1))) {
+      const colon = part.indexOf(':')
+      if (colon <= 0) continue
+      const key = part.slice(0, colon).trim()
+      result[key] = parseScalar(part.slice(colon + 1).trim())
+    }
+    return result
+  }
+  return value
+}
+
+function isMap(value: YamlValue | undefined): value is YamlMap {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function mergeMaps(base: YamlMap, incoming: YamlMap): YamlMap {
+  for (const [key, value] of Object.entries(incoming)) {
+    const previous = base[key]
+    base[key] = isMap(previous) && isMap(value) ? mergeMaps(previous, value) : value
+  }
+  return base
+}
+
+function tokenize(text: string): { tokens: Token[]; notes: string[] } {
+  const tokens: Token[] = []
+  const notes: string[] = []
+  const lines = text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n').split('\n')
+  for (let index = 0; index < lines.length; index += 1) {
+    const raw = lines[index] ?? ''
+    if (/^[ \t]*$/u.test(raw) || /^[ \t]*#/u.test(raw)) continue
+    const leading = /^[ \t]*/u.exec(raw)?.[0] ?? ''
+    if (leading.includes('\t')) {
+      notes.push(`tab indentation on line ${index + 1}`)
+      continue
+    }
+    const trimmed = stripComment(raw.slice(leading.length)).trimEnd()
+    if (trimmed.length === 0 || trimmed === '---' || trimmed === '...') continue
+    tokens.push({ indent: leading.length, text: trimmed.trimStart(), line: index + 1 })
+  }
+  return { tokens, notes }
+}
+
+class Parser {
+  private index = 0
+
+  constructor(private readonly tokens: Token[]) {}
+
+  parse(): YamlValue {
+    const first = this.tokens[0]
+    if (first === undefined) return {}
+    const value = this.node(first.indent)
+    return value
+  }
+
+  private node(indent: number): YamlValue {
+    const token = this.tokens[this.index]
+    if (token === undefined) return ''
+    if (token.text === '-' || token.text.startsWith('- ')) return this.sequence(indent)
+    return this.mapping(indent)
+  }
+
+  private mapping(indent: number): YamlMap {
+    const map: YamlMap = {}
+    while (this.index < this.tokens.length) {
+      const token = this.tokens[this.index]
+      if (token === undefined || token.indent < indent) break
+      if (token.indent > indent) {
+        this.index += 1
+        continue
+      }
+      if (token.text === '-' || token.text.startsWith('- ')) break
+      const colon = token.text.indexOf(':')
+      if (colon <= 0) {
+        this.index += 1
+        continue
+      }
+      const key = token.text.slice(0, colon).trim().replace(/^["']|["']$/gu, '')
+      const rest = token.text.slice(colon + 1).trim()
+      this.index += 1
+      let value: YamlValue
+      const next = this.tokens[this.index]
+      if (rest.length === 0) {
+        value = next !== undefined && next.indent > indent ? this.node(next.indent) : ''
+      } else if (/^[|>][+-]?$/u.test(rest)) {
+        value = ''
+        while (this.index < this.tokens.length) {
+          const child = this.tokens[this.index]
+          if (child === undefined || child.indent <= indent) break
+          this.index += 1
+        }
+      } else {
+        value = parseScalar(rest)
+        if (next !== undefined && next.indent > indent) {
+          while (this.index < this.tokens.length) {
+            const child = this.tokens[this.index]
+            if (child === undefined || child.indent <= indent) break
+            this.index += 1
+          }
+        }
+      }
+      const previous = map[key]
+      map[key] = isMap(previous) && isMap(value) ? mergeMaps(previous, value) : value
+    }
+    return map
+  }
+
+  private sequence(indent: number): YamlValue[] {
+    const list: YamlValue[] = []
+    while (this.index < this.tokens.length) {
+      const token = this.tokens[this.index]
+      if (token === undefined || token.indent < indent) break
+      if (token.indent > indent) {
+        this.index += 1
+        continue
+      }
+      if (token.text !== '-' && !token.text.startsWith('- ')) break
+      const rest = token.text.slice(1).trim()
+      this.index += 1
+      if (rest.length === 0) {
+        const next = this.tokens[this.index]
+        list.push(next !== undefined && next.indent > indent ? this.node(next.indent) : '')
+      } else {
+        list.push(parseScalar(rest))
+        while (this.index < this.tokens.length) {
+          const child = this.tokens[this.index]
+          if (child === undefined || child.indent <= indent) break
+          this.index += 1
+        }
+      }
+    }
+    return list
+  }
+}
+
+/** Parse a YAML subset from text. */
+export function parseYaml(text: string): { data: YamlMap; notes: string[] } {
+  const { tokens, notes } = tokenize(text)
+  const parsed = new Parser(tokens).parse()
+  return { data: isMap(parsed) ? parsed : {}, notes }
+}
+
+/** Read a YAML subset from a file without throwing. */
+export function readYaml(file: string): ParsedYaml {
+  let text: string
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    return { exists: false, empty: false, data: {}, notes: [] }
+  }
+  if (text.trim().length === 0) return { exists: true, empty: true, data: {}, notes: [] }
+  const parsed = parseYaml(text)
+  return { exists: true, empty: false, data: parsed.data, notes: parsed.notes }
+}
+
+export function lookup(data: YamlMap, dottedPath: string): YamlValue | undefined {
+  if (dottedPath.length === 0) return undefined
+  let current: YamlValue | undefined = data
+  for (const part of dottedPath.split('.')) {
+    if (!isMap(current) || !Object.hasOwn(current, part)) return undefined
+    current = current[part]
+  }
+  return current
+}
+
+/** Return a scalar config value, treating empty, null, lists and maps as unset. */
+export function scalarAt(data: YamlMap, dottedPath: string): string | undefined {
+  const value = lookup(data, dottedPath)
+  if (typeof value !== 'string' || value.trim().length === 0) return undefined
+  return value
+}
+
+export function arrayAt(data: YamlMap, dottedPath: string): string[] | undefined {
+  const value = lookup(data, dottedPath)
+  if (!Array.isArray(value)) return undefined
+  const strings = value.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
+  return strings.length === value.length && strings.length > 0 ? strings : undefined
+}
+
+export function childKeysAt(data: YamlMap, dottedPath: string): string[] {
+  const value = lookup(data, dottedPath)
+  return isMap(value) ? Object.keys(value) : []
+}

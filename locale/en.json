@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Game Studio",
+    "description": "AI-assisted game development studio for DeepSeek Harness. It combines adaptable studio workflows, specialist roles, rules and project-aware guardrails with native DSH capabilities and a foundation for independent features. Run /start to initialize a workspace. Initialization adds a managed runtime under .dsh without overwriting existing files; guardrails apply only to initialized workspaces."
+  }
+}

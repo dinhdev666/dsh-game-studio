@@ -1,0 +1,432 @@
+#!/usr/bin/env tsx
+/**
+ * Validate the generated DSH Game Studio content pack and its manifest.
+ *
+ * The verifier intentionally allows a small number of documented historical
+ * exceptions:
+ * - docs/dsh-differences.md may name `.claude/`, `CLAUDE.md`, upstream env
+ *   switches and `subagent_type` when explaining what changed.
+ * - Claude Code Game Studios is allowed as upstream provenance in provenance
+ *   lines of generated docs and role-card guidance.
+ * - scripts/compat-inventory.sh is an upstream compatibility scanner retained
+ *   as a maintenance helper; its literal detection tokens are data, not runtime
+ *   instructions. Other scripts are not scanned for model instructions.
+ * - The runtime manifest records upstream source paths such as `.claude/...`.
+ */
+
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = resolve(HERE, '..')
+const STUDIO = join(REPO_ROOT, 'studio')
+const UPSTREAM = process.env.DSH_GAME_STUDIO_UPSTREAM_DIR ?? join(REPO_ROOT, 'refers', 'Claude-Code-Game-Studios', '.claude')
+
+const EXPECTED = {
+  skills: 78,
+  agents: 49,
+  rules: 14,
+  scripts: 54,
+  docs: 134,
+  engines: 28,
+  genres: 74,
+} as const
+
+const issues: string[] = []
+const notes: string[] = []
+
+function fail(message: string): void {
+  issues.push(message)
+}
+
+function note(message: string): void {
+  notes.push(message)
+}
+
+// Built at runtime so this tracked verifier never embeds the forbidden names.
+const FORBIDDEN_PORT_NAMES = new RegExp(
+  [['deepseek', 'harness', 'game', 'studios'].join('-'), ['D', 'S', 'G', 'S'].join('')].join('|'),
+  'u',
+)
+
+function posix(path: string): string {
+  return path.split(sep).join('/')
+}
+
+function readText(path: string, label: string): string | undefined {
+  try {
+    const raw = readFileSync(path)
+    if (raw.includes(0)) {
+      fail(`${label}: contains NUL bytes (not a text file)`)
+      return undefined
+    }
+    const text = raw.toString('utf8')
+    if (text.includes('\r')) fail(`${label}: contains CR characters; generated text must be LF`)
+    if (text.startsWith('\uFEFF')) fail(`${label}: starts with a UTF-8 BOM`)
+    if (/\uFFFD/u.test(text)) fail(`${label}: is not valid UTF-8`)
+    if (/[\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/u.test(text)) fail(`${label}: contains CJK or full-width characters`)
+    return text
+  } catch (error) {
+    fail(`${label}: cannot read (${error instanceof Error ? error.message : String(error)})`)
+    return undefined
+  }
+}
+
+function walk(root: string, prefix = ''): string[] {
+  const out: string[] = []
+  if (!existsSync(root)) return out
+  for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const rel = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`
+    if (entry.isDirectory()) out.push(...walk(join(root, entry.name), rel))
+    else if (entry.isFile()) out.push(rel)
+  }
+  return out
+}
+
+function sha256(data: Buffer | string): string {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+function stripFenced(text: string): string {
+  return text.replace(/```[\s\S]*?```/gu, '')
+}
+
+function frontmatter(text: string, label: string): { raw: string; keys: string[]; fields: Map<string, string>; body: string } {
+  const match = /^---\n([\s\S]*?)\n---\n?/u.exec(text)
+  if (match === null) {
+    fail(`${label}: missing YAML frontmatter`)
+    return { raw: '', keys: [], fields: new Map(), body: text }
+  }
+  const raw = match[1] ?? ''
+  const keys: string[] = []
+  const fields = new Map<string, string>()
+  for (const line of raw.split('\n')) {
+    if (line.length === 0 || /^\s/u.test(line) || line.startsWith('-') || line.startsWith('#')) continue
+    const colon = line.indexOf(':')
+    if (colon <= 0) {
+      fail(`${label}: frontmatter line is not key: value: ${line.slice(0, 80)}`)
+      continue
+    }
+    const key = line.slice(0, colon).trim()
+    keys.push(key)
+    fields.set(key, line.slice(colon + 1).trim())
+  }
+  return { raw, keys, fields, body: text.slice(match[0].length) }
+}
+
+function checkSkillFrontmatter(path: string, rel: string, expectedName: string): void {
+  const text = readText(path, rel)
+  if (text === undefined) return
+  const fm = frontmatter(text, rel)
+  const allowed = new Set(['name', 'description', 'whenToUse', 'user-invocable', 'disable-model-invocation', 'metadata'])
+  for (const key of fm.keys) if (!allowed.has(key)) fail(`${rel}: frontmatter key not allowed in DSH pack: ${key}`)
+  for (const required of ['name', 'description']) if (!fm.fields.get(required)) fail(`${rel}: frontmatter is missing ${required}`)
+  if (fm.fields.get('name') !== expectedName) fail(`${rel}: frontmatter name ${JSON.stringify(fm.fields.get('name'))} does not match directory ${expectedName}`)
+  if (fm.fields.has('user-invocable') && !/^(true|false)$/u.test(fm.fields.get('user-invocable') ?? '')) fail(`${rel}: user-invocable must be true or false`)
+  if (fm.fields.has('disable-model-invocation') && !/^(true|false)$/u.test(fm.fields.get('disable-model-invocation') ?? '')) fail(`${rel}: disable-model-invocation must be true or false`)
+}
+
+function checkAgentFrontmatter(path: string, rel: string, expectedName: string): void {
+  const text = readText(path, rel)
+  if (text === undefined) return
+  const fm = frontmatter(text, rel)
+  const allowed = new Set(['name', 'description'])
+  for (const key of fm.keys) if (!allowed.has(key)) fail(`${rel}: role-card frontmatter must be name/description only (found ${key})`)
+  if (fm.fields.get('name') !== expectedName) fail(`${rel}: frontmatter name does not match file name ${expectedName}`)
+  if (!fm.fields.get('description')) fail(`${rel}: role card is missing description`)
+}
+
+function checkSkillDirectories(): void {
+  const root = join(STUDIO, 'skills')
+  const dirs = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : []
+  if (dirs.length !== EXPECTED.skills) fail(`skills: expected ${EXPECTED.skills} directories, found ${dirs.length}`)
+  for (const name of dirs) {
+    const rel = `studio/skills/${name}/SKILL.md`
+    if (!existsSync(join(root, name, 'SKILL.md'))) {
+      fail(`${rel}: missing`)
+      continue
+    }
+    checkSkillFrontmatter(join(root, name, 'SKILL.md'), rel, name)
+  }
+  // The manifest hash check always covers packaged files. When the ignored
+  // upstream checkout is available locally, also compare against its tree.
+  if (existsSync(UPSTREAM)) {
+    const upstreamSkills = join(UPSTREAM, 'skills')
+    for (const name of readdirSync(upstreamSkills, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+      for (const file of walk(join(upstreamSkills, name))) {
+        const mapped = file === 'references/4-claude-md-stack.md' ? 'references/4-agents-md-stack.md' : file
+        const target = `studio/skills/${name}/${mapped}`
+        if (!existsSync(join(STUDIO, 'skills', name, mapped))) fail(`${target}: upstream skill auxiliary file is missing (source ${file})`)
+      }
+    }
+  } else note('ignored upstream checkout not present; auxiliary skill parity was verified from the packaged manifest only')
+}
+
+function checkAgents(): void {
+  const root = join(STUDIO, 'agents')
+  const files = existsSync(root) ? readdirSync(root).filter((f) => f.endsWith('.md')) : []
+  const cards = files.filter((f) => f !== 'README.md')
+  if (cards.length !== EXPECTED.agents) fail(`agents: expected ${EXPECTED.agents} role cards, found ${cards.length}`)
+  for (const file of cards) checkAgentFrontmatter(join(root, file), `studio/agents/${file}`, file.replace(/\.md$/u, ''))
+  const readme = join(root, 'README.md')
+  if (!existsSync(readme)) fail('studio/agents/README.md: missing')
+  else {
+    const text = readText(readme, 'studio/agents/README.md')
+    if (text !== undefined) {
+      for (const required of ['prompts, not auto-loaded agents', 'subagent', 'subagent_fork', 'ask_user_question']) {
+        if (!text.includes(required)) fail(`studio/agents/README.md: delegation convention is missing ${JSON.stringify(required)}`)
+      }
+      if (text.includes('subagent_type:')) fail('studio/agents/README.md: unresolved subagent_type selector')
+    }
+  }
+}
+
+function checkRules(): void {
+  const root = join(STUDIO, 'rules')
+  const files = existsSync(root) ? readdirSync(root).filter((f) => f.endsWith('.md')) : []
+  const ruleFiles = files.filter((f) => f !== 'INDEX.md')
+  if (ruleFiles.length !== EXPECTED.rules) fail(`rules: expected ${EXPECTED.rules} rule files, found ${ruleFiles.length}`)
+  const index = join(root, 'INDEX.md')
+  const indexText = existsSync(index) ? readText(index, 'studio/rules/INDEX.md') : undefined
+  if (indexText === undefined) fail('studio/rules/INDEX.md: missing')
+  for (const file of ruleFiles) {
+    const rel = `studio/rules/${file}`
+    const text = readText(join(root, file), rel)
+    if (text === undefined) continue
+    const fm = frontmatter(text, rel)
+    if (!fm.raw.includes('paths:')) fail(`${rel}: missing paths: frontmatter`)
+    const globs = fm.raw.split('\n').filter((line) => /^\s+- /u.test(line))
+    if (globs.length === 0) fail(`${rel}: paths: has no globs`)
+    if (indexText !== undefined && !indexText.includes(`(${file})`)) fail(`studio/rules/INDEX.md: does not list ${file}`)
+  }
+}
+
+function checkDocs(): void {
+  const root = join(STUDIO, 'docs')
+  const files = walk(root)
+  if (files.length < EXPECTED.docs) fail(`docs: expected at least ${EXPECTED.docs} mirrored document files, found ${files.length}`)
+  const required = ['dsh-differences.md', 'dsh-runtime.md', 'studio-rules.md', 'local-instructions-template.md']
+  for (const file of required) if (!existsSync(join(root, file))) fail(`studio/docs/${file}: missing generated document`)
+  if (existsSync(UPSTREAM)) {
+    const upstreamDocs = walk(join(UPSTREAM, 'docs'))
+    for (const source of upstreamDocs) {
+      const target = source === 'CLAUDE-local-template.md' ? 'local-instructions-template.md' : source
+      if (!existsSync(join(root, target))) fail(`studio/docs/${target}: upstream doc is missing`)
+    }
+  } else note('ignored upstream checkout not present; upstream docs parity was verified from the packaged manifest only')
+  const runtime = existsSync(join(root, 'dsh-runtime.md')) ? readText(join(root, 'dsh-runtime.md'), 'studio/docs/dsh-runtime.md') : undefined
+  if (runtime !== undefined) {
+    for (const requiredText of ['config resolve', 'ask_user_question', 'role cards', 'AGENTS.md', 'guardrails']) {
+      if (!runtime.includes(requiredText)) fail(`studio/docs/dsh-runtime.md: missing required runtime guidance: ${requiredText}`)
+    }
+  }
+  const differences = existsSync(join(root, 'dsh-differences.md')) ? readText(join(root, 'dsh-differences.md'), 'studio/docs/dsh-differences.md') : undefined
+  if (differences !== undefined) {
+    for (const requiredText of ['native provider', 'subagent_fork', 'model', 'guardrails', 'AGENTS.md', 'ask_user_question', 'pwsh']) {
+      if (!differences.includes(requiredText)) fail(`studio/docs/dsh-differences.md: missing required difference: ${requiredText}`)
+    }
+  }
+}
+
+function checkInventoryCounts(): void {
+  const counts: [string, number][] = [
+    ['skills', existsSync(join(STUDIO, 'skills')) ? readdirSync(join(STUDIO, 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).length : 0],
+    ['agents', existsSync(join(STUDIO, 'agents')) ? readdirSync(join(STUDIO, 'agents')).filter((f) => f.endsWith('.md') && f !== 'README.md').length : 0],
+    ['rules', existsSync(join(STUDIO, 'rules')) ? readdirSync(join(STUDIO, 'rules')).filter((f) => f.endsWith('.md') && f !== 'INDEX.md').length : 0],
+    ['scripts', walk(join(STUDIO, 'scripts')).length],
+    ['engines', walk(join(STUDIO, 'engines')).length],
+    ['genres', walk(join(STUDIO, 'genres')).length],
+  ]
+  for (const [label, actual] of counts) {
+    const expected = EXPECTED[label as keyof typeof EXPECTED]
+    if (expected !== undefined && actual !== expected) fail(`${label}: expected ${expected} files, found ${actual}`)
+  }
+  if (walk(join(STUDIO, 'docs')).length < EXPECTED.docs) fail('docs: mirrored document count is below the upstream count')
+}
+
+function checkRuntimeInstructions(): void {
+  const skillFiles = walk(join(STUDIO, 'skills')).filter((f) => f.endsWith('.md')).map((f) => `skills/${f}`)
+  const agentFiles = walk(join(STUDIO, 'agents')).filter((f) => f.endsWith('.md')).map((f) => `agents/${f}`)
+  for (const file of [...skillFiles, ...agentFiles]) {
+    const rel = `studio/${file}`
+    const text = readText(join(STUDIO, file), rel)
+    if (text === undefined) continue
+    const body = stripFenced(text)
+    if (/^!`/mu.test(body)) fail(`${rel}: contains a literal pre-execute line`)
+    if (text.includes('$ARGUMENTS')) fail(`${rel}: contains unresolved $ARGUMENTS`)
+    if (text.includes('${CLAUDE_SKILL_DIR}')) fail(`${rel}: contains unresolved ${'${CLAUDE_SKILL_DIR}'}`)
+    if (text.includes('subagent_type:')) fail(`${rel}: contains unresolved subagent_type selector`)
+    if (text.includes('yaml-helper')) fail(`${rel}: calls or names the removed yaml-helper`)
+    if (text.includes('.dsh/hooks')) fail(`${rel}: points at .dsh/hooks, which the pack does not ship`)
+    if (text.includes('.claude/')) fail(`${rel}: contains a .claude/ path`)
+    if (/bash\s+["']?\.dsh\/scripts\/game-studio\.mjs/u.test(text)) fail(`${rel}: invokes the Node CLI through bash`)
+    if (/CLAUDE_|AskUserQuestion|TodoWrite|WebSearch|WebFetch|TaskCreate|TaskGet|TaskUpdate|TaskList/u.test(text)) fail(`${rel}: contains an upstream Claude-only token`)
+    if (/(?:^|\n)\s*(?:allowed-tools|argument-hint|model):/u.test(text)) fail(`${rel}: contains an upstream frontmatter key in the body`)
+  }
+
+  const docFiles = walk(join(STUDIO, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)
+  for (const file of docFiles) {
+    if (file === 'docs/dsh-differences.md') continue // documented historical comparison
+    const rel = `studio/${file}`
+    const text = readText(join(STUDIO, file), rel)
+    if (text === undefined) continue
+    if (text.includes('.claude/')) fail(`${rel}: contains a .claude/ path (allowed only in docs/dsh-differences.md)`)
+    if (text.includes('${CLAUDE_SKILL_DIR}')) fail(`${rel}: contains unresolved ${'${CLAUDE_SKILL_DIR}'}`)
+    if (/\$ARGUMENTS/u.test(text)) fail(`${rel}: contains unresolved $ARGUMENTS`)
+    if (/bash\s+["']?\.dsh\/scripts\/game-studio\.mjs/u.test(text)) fail(`${rel}: invokes the Node CLI through bash`)
+    if (text.includes('.dsh/hooks/yaml-helper.sh')) fail(`${rel}: calls the removed yaml-helper hook`)
+  }
+
+  const ruleFiles = walk(join(STUDIO, 'rules')).filter((f) => f.endsWith('.md')).map((f) => `rules/${f}`)
+  for (const file of ruleFiles) {
+    const rel = `studio/${file}`
+    const text = readText(join(STUDIO, file), rel)
+    if (text === undefined) continue
+    if (text.includes('.claude/')) fail(`${rel}: contains a .claude/ path`)
+  }
+
+  // All concrete script references in skills must resolve.
+  const scriptRoot = join(STUDIO, 'scripts')
+  for (const file of skillFiles) {
+    const text = readText(join(STUDIO, file), `studio/${file}`)
+    if (text === undefined) continue
+    for (const match of text.matchAll(/\.dsh\/scripts\/([A-Za-z0-9._-]+)/gu)) {
+      const name = match[1] ?? ''
+      if (name.length === 0 || name.includes('<')) continue
+      if (name === 'game-studio.mjs') continue // installed by workspace initialization
+      if (!existsSync(join(scriptRoot, name))) fail(`studio/${file}: references missing helper .dsh/scripts/${name}`)
+    }
+  }
+
+  // The forbidden reference-port identifiers must not appear anywhere tracked.
+  for (const file of walk(STUDIO)) {
+    const text = readText(join(STUDIO, file), `studio/${file}`)
+    if (text !== undefined && FORBIDDEN_PORT_NAMES.test(text)) fail(`studio/${file}: contains a forbidden reference-port identifier`)
+  }
+  const lock = readText(join(REPO_ROOT, 'upstream.lock.json'), 'upstream.lock.json')
+  if (lock !== undefined && FORBIDDEN_PORT_NAMES.test(lock)) fail('upstream.lock.json: contains a forbidden reference-port identifier')
+  const generator = readText(join(REPO_ROOT, 'scripts', 'port-upstream.ts'), 'scripts/port-upstream.ts')
+  if (generator !== undefined && FORBIDDEN_PORT_NAMES.test(generator)) fail('scripts/port-upstream.ts: contains a forbidden reference-port identifier')
+  // This verifier's own source is not scanned for the two names: building the
+  // matcher at runtime above keeps them out of the file without self-reference.
+}
+
+function checkManifest(): void {
+  const manifestPath = join(STUDIO, 'runtime-manifest.json')
+  const text = readText(manifestPath, 'studio/runtime-manifest.json')
+  if (text === undefined) return
+  let manifest: Record<string, unknown>
+  try {
+    manifest = JSON.parse(text) as Record<string, unknown>
+  } catch (error) {
+    fail(`studio/runtime-manifest.json: invalid JSON (${error instanceof Error ? error.message : String(error)})`)
+    return
+  }
+  const files = manifest.files
+  if (!Array.isArray(files)) {
+    fail('studio/runtime-manifest.json: files must be an array')
+    return
+  }
+  const paths: string[] = []
+  let previous = ''
+  for (const entry of files) {
+    if (typeof entry !== 'object' || entry === null) {
+      fail('studio/runtime-manifest.json: non-object file entry')
+      continue
+    }
+    const record = entry as Record<string, unknown>
+    const path = record.path
+    const source = record.source
+    const hash = record.sha256
+    const bytes = record.bytes
+    if (typeof path !== 'string' || !path.startsWith('studio/')) {
+      fail('studio/runtime-manifest.json: file entry path must be studio/-relative')
+      continue
+    }
+    if (path < previous) fail(`studio/runtime-manifest.json: files are not sorted at ${path}`)
+    previous = path
+    paths.push(path)
+    if (source !== null && (typeof source !== 'string' || source.startsWith('/') || source.includes('..'))) fail(`studio/runtime-manifest.json: source must be a relative upstream path or null at ${path}`)
+    if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/u.test(hash)) fail(`studio/runtime-manifest.json: invalid sha256 at ${path}`)
+    if (typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes < 0) fail(`studio/runtime-manifest.json: invalid byte count at ${path}`)
+    const full = join(STUDIO, path.slice('studio/'.length))
+    if (!existsSync(full)) {
+      fail(`studio/runtime-manifest.json: listed file is missing: ${path}`)
+      continue
+    }
+    const data = readFileSync(full)
+    if (sha256(data) !== hash) fail(`studio/runtime-manifest.json: sha256 mismatch at ${path}`)
+    if (data.byteLength !== bytes) fail(`studio/runtime-manifest.json: byte count mismatch at ${path}`)
+  }
+  const actual = walk(STUDIO).map((p) => `studio/${p}`).filter((p) => p !== 'studio/runtime-manifest.json').sort()
+  const listed = paths.slice().sort()
+  if (actual.join('\n') !== listed.join('\n')) {
+    const missing = actual.filter((p) => !listed.includes(p))
+    const extra = listed.filter((p) => !actual.includes(p))
+    if (missing.length > 0) fail(`studio/runtime-manifest.json: not listing ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ` and ${missing.length - 5} more` : ''}`)
+    if (extra.length > 0) fail(`studio/runtime-manifest.json: lists missing ${extra.slice(0, 5).join(', ')}${extra.length > 5 ? ` and ${extra.length - 5} more` : ''}`)
+  }
+  const counts = manifest.counts
+  if (typeof counts !== 'object' || counts === null) fail('studio/runtime-manifest.json: counts must be an object')
+  else {
+    const c = counts as Record<string, unknown>
+    if (c.skills !== EXPECTED.skills) fail(`studio/runtime-manifest.json: skills count ${String(c.skills)} != ${EXPECTED.skills}`)
+    if (c.agentCards !== EXPECTED.agents) fail(`studio/runtime-manifest.json: agentCards count ${String(c.agentCards)} != ${EXPECTED.agents}`)
+    if (c.rules !== EXPECTED.rules) fail(`studio/runtime-manifest.json: rules count ${String(c.rules)} != ${EXPECTED.rules}`)
+    if (c.totalFiles !== actual.length + 1) fail(`studio/runtime-manifest.json: totalFiles ${String(c.totalFiles)} != ${actual.length + 1}`)
+  }
+  if (text.includes('/Users/') || text.includes('/home/') || /20\d\d-\d\d-\d\dT/u.test(text)) fail('studio/runtime-manifest.json: contains a local absolute path or timestamp')
+  const lockPath = join(REPO_ROOT, 'upstream.lock.json')
+  const lockText = readText(lockPath, 'upstream.lock.json')
+  if (lockText === undefined) return
+  try {
+    const lock = JSON.parse(lockText) as Record<string, unknown>
+    if (lock.version !== '1.3.0') fail('upstream.lock.json: version must be 1.3.0')
+    if (lock.commit !== 'abc0de79d6ceb0b5d7aa693945849b3937afbe6a') fail('upstream.lock.json: pinned commit changed')
+    if (lock.license !== 'MIT') fail('upstream.lock.json: license must be MIT')
+    if (lock.repository !== 'https://github.com/Donchitos/Claude-Code-Game-Studios') fail('upstream.lock.json: repository URL changed')
+    if (lockText.includes('/Users/') || lockText.includes('/home/')) fail('upstream.lock.json: contains a local absolute path')
+  } catch (error) {
+    fail(`upstream.lock.json: invalid JSON (${error instanceof Error ? error.message : String(error)})`)
+  }
+}
+
+function checkPlainContent(): void {
+  // Every emitted text file is UTF-8 LF and free of CJK, not just Markdown.
+  for (const file of walk(STUDIO)) {
+    if (file === 'runtime-manifest.json') continue
+    readText(join(STUDIO, file), `studio/${file}`)
+  }
+  const lockPath = join(REPO_ROOT, 'upstream.lock.json')
+  if (existsSync(lockPath)) readText(lockPath, 'upstream.lock.json')
+}
+
+function main(): void {
+  if (!existsSync(STUDIO)) {
+    process.stderr.write('verify-content: studio/ does not exist; run `pnpm run generate:studio` first\n')
+    process.exitCode = 1
+    return
+  }
+  checkSkillDirectories()
+  checkAgents()
+  checkRules()
+  checkDocs()
+  checkInventoryCounts()
+  checkRuntimeInstructions()
+  checkManifest()
+  checkPlainContent()
+
+  note('Allowed exceptions: historical .claude/ and subagent_type mentions in docs/dsh-differences.md; Claude Code Game Studios provenance lines; compat-inventory.sh detection tokens (a maintenance scanner, not runtime instructions); .claude/ source paths in runtime-manifest.json.')
+  if (issues.length > 0) {
+    process.stderr.write(`verify-content: ${issues.length} defect(s)\n`)
+    for (const issue of issues) process.stderr.write(`- ${issue}\n`)
+    process.exitCode = 1
+    return
+  }
+  process.stdout.write(`verify-content: PASS (${EXPECTED.skills} skills, ${EXPECTED.agents} role cards, ${EXPECTED.rules} rules, ${EXPECTED.docs}+ docs, ${EXPECTED.scripts} helper scripts)\n`)
+  for (const message of notes) process.stdout.write(`note: ${message}\n`)
+}
+
+main()

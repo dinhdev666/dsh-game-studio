@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, it } from 'node:test'
+import { apply, inject, name, STUDIO_HOOK_CAPABILITIES } from '../src/index.js'
+import type { HostContext, SkillProvider } from '../src/dsh.js'
+
+const PACKAGE_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const temporary: string[] = []
+afterEach(() => {
+  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+describe('built plugin bundle', () => {
+  it('exports the native DSH Host plugin surface', () => {
+    assert.equal(name, 'dsh-game-studio')
+    assert.deepEqual(inject, ['skills'])
+    assert.equal(typeof apply, 'function')
+    assert.ok(STUDIO_HOOK_CAPABILITIES.some((capability) => capability.id === 'rule-advisories'))
+  })
+
+  it('registers all 78 packaged skills and native guardrails through apply()', async () => {
+    let provider: SkillProvider | undefined
+    const listeners = new Set<() => void>()
+    const context = {
+      skills: {
+        registerProvider(create: (control: { signal: AbortSignal; invalidate: () => void }) => SkillProvider) {
+          provider = create({ signal: new AbortController().signal, invalidate: () => {} })
+          return () => {}
+        },
+      },
+      on(event: string) {
+        assert.ok(['tools/pre-execute', 'tools/post-execute', 'agent/created', 'agent/disposed'].includes(event), event)
+        const dispose = (): void => {}
+        listeners.add(dispose)
+        return dispose
+      },
+      effect(callback: () => (() => void) | void) {
+        const dispose = callback()
+        return () => { dispose?.() }
+      },
+    } as unknown as HostContext
+    apply(context)
+    assert.ok(provider !== undefined)
+    const listed = await provider.list({})
+    assert.ok(!Array.isArray(listed))
+    if (Array.isArray(listed)) return
+    assert.equal(listed.complete, true)
+    assert.equal(listed.candidates.length, 78)
+    assert.equal(new Set(listed.candidates.map((candidate) => candidate.name)).size, 78)
+    assert.ok(listed.candidates.some((candidate) => candidate.name === 'start'))
+    assert.ok(listed.candidates.some((candidate) => candidate.name === 'prototype'))
+    assert.ok(listed.candidates.some((candidate) => candidate.name === 'story-done'))
+    assert.equal(listeners.size, 4)
+    const start = listed.candidates.find((candidate) => candidate.name === 'start')
+    assert.ok(start !== undefined)
+    const loaded = await provider.get(start, {})
+    assert.ok(loaded !== undefined)
+    assert.match(loaded.content, /^> \*\*DSH Game Studio runtime\.\*\*/u)
+    assert.match(loaded.content, /init --target \./u)
+    assert.equal(await provider.get({ ...start, locator: { directory: PACKAGE_ROOT, path: join(PACKAGE_ROOT, 'SKILL.md') } }, {}), undefined)
+  })
+})
+
+describe('compiled CLI and copied project runtime', () => {
+  it('initializes a fresh project, resolves config through the launcher, and stays idempotent', () => {
+    const target = mkdtempSync(join(tmpdir(), 'dsh-game-studio-integration-'))
+    temporary.push(target)
+    const cli = join(PACKAGE_ROOT, 'dist', 'cli.js')
+    const first = spawnSync(process.execPath, [cli, 'init', '--target', target, '--json'], { encoding: 'utf8' })
+    assert.equal(first.status, 0, first.stderr)
+    const result = JSON.parse(first.stdout) as { copied: string[]; version: string; alreadyInitialized: boolean }
+    assert.equal(result.version, '1.3.0')
+    assert.equal(result.alreadyInitialized, false)
+    assert.ok(result.copied.length > 500, `expected packaged studio files, got ${result.copied.length}`)
+    assert.ok(existsSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md')))
+    assert.ok(existsSync(join(target, '.dsh', 'agents', 'game-designer.md')))
+    assert.ok(existsSync(join(target, '.dsh', 'rules', 'INDEX.md')))
+    assert.ok(existsSync(join(target, '.dsh', 'docs', 'dsh-differences.md')))
+    assert.ok(existsSync(join(target, '.dsh', 'runtime', 'cli.js')))
+    assert.ok(existsSync(join(target, '.dsh', 'game-studio.json')))
+    assert.match(readFileSync(join(target, 'project.yaml'), 'utf8'), /schema_version: 1/u)
+    assert.doesNotMatch(readFileSync(join(target, '.dsh', 'scripts', 'game-studio.mjs'), 'utf8'), new RegExp(PACKAGE_ROOT.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u'))
+
+    const launcher = join(target, '.dsh', 'scripts', 'game-studio.mjs')
+    const config = spawnSync(process.execPath, [launcher, 'config', 'resolve', '--root', target, '--keys', 'workflow,automation,qa.level'], { encoding: 'utf8' })
+    assert.equal(config.status, 0, config.stderr)
+    assert.match(config.stdout, /workflow: minimal \(rigor:minimal\)/u)
+    assert.match(config.stdout, /automation: collaborative \(default\)/u)
+    assert.match(config.stdout, /qa\.level: minimal \(rigor:minimal\)/u)
+
+    const status = spawnSync(process.execPath, [cli, 'status', '--target', target, '--json'], { encoding: 'utf8' })
+    assert.equal(status.status, 0, status.stderr)
+    const observed = JSON.parse(status.stdout) as { initialized: boolean; stage: string; rigor: string; skillsInstalled: number }
+    assert.equal(observed.initialized, true)
+    assert.equal(observed.stage, 'unset')
+    assert.equal(observed.rigor, 'minimal')
+    assert.equal(observed.skillsInstalled, 78)
+
+    const second = spawnSync(process.execPath, [cli, 'init', '--target', target, '--json'], { encoding: 'utf8' })
+    assert.equal(second.status, 0, second.stderr)
+    const repeated = JSON.parse(second.stdout) as { copied: string[]; alreadyInitialized: boolean }
+    assert.equal(repeated.alreadyInitialized, true)
+    assert.deepEqual(repeated.copied, [])
+  })
+
+  it('exit code 2 on usage errors', () => {
+    const result = spawnSync(process.execPath, [join(PACKAGE_ROOT, 'dist', 'cli.js'), 'unknown-command'], { encoding: 'utf8' })
+    assert.equal(result.status, 2)
+    assert.match(result.stderr, /unknown command/u)
+  })
+})

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Game Studio",
+    "description": "Studio phát triển game có AI hỗ trợ dành cho DeepSeek Harness. Plugin kết hợp quy trình studio linh hoạt, vai trò chuyên gia, quy tắc và cơ chế bảo vệ theo ngữ cảnh dự án với các khả năng gốc của DSH, cùng nền tảng để phát triển các tính năng độc lập. Chạy /start để khởi tạo workspace. Khởi tạo sẽ thêm runtime được quản lý trong .dsh mà không ghi đè tệp hiện có; cơ chế bảo vệ chỉ áp dụng cho workspace đã khởi tạo."
+  }
+}

@@ -1,0 +1,6 @@
+# DSH Game Studio bundle patch.
+# The Host plugin registers the packaged studio skills and project-scoped guardrails.
+- insert:
+    - id: dsh-game-studio
+      name: dsh-game-studio
+      config: {}
