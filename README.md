@@ -292,7 +292,9 @@ pnpm run generate:studio
 
 Generator inputs are recorded in `upstream.lock.json`. Generated files under
 `studio/` are committed so installing or packing the plugin never needs the
-ignored `refers/` directory.
+ignored `refers/` directory. `pnpm run verify:content` validates the packaged
+manifest without that directory; when the upstream checkout is available
+locally, it also compares the packaged files against the upstream tree.
 
 ### Source layout
 
