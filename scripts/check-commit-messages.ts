@@ -2,10 +2,14 @@
 /**
  * Validate commit messages against the standard documented in CONTRIBUTING.md.
  *
- * Usage: pnpm run check:commits -- <git-revision-range>
+ * Usage:
+ *   pnpm run check:commits -- <git-revision-range>
+ *   pnpm run check:commits -- --message "<commit message>"
  * Example: pnpm run check:commits -- origin/main..HEAD
  *
  * The final revision is included when a single revision is supplied.
+ * Every commit is validated, including merge commits. The message form is
+ * used by CI to validate a pull request title before it becomes a squash commit.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -46,7 +50,7 @@ export interface CommitValidation {
 
 /**
  * Validate one full commit message (header, optional body and footers).
- * Merge commits are handled by the range collector, not by this function.
+ * Merge commits use the same rules as every other commit.
  */
 export function validateCommitMessage(message: string): CommitValidation {
   const normalized = message.replace(/\r\n?/gu, '\n').replace(/\n+$/u, '')
@@ -195,11 +199,28 @@ function main(argv: readonly string[]): number {
   // pnpm forwards the conventional `--` separator to the script in argv.
   const args = argv[0] === '--' ? argv.slice(1) : argv
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
-    process.stdout.write('Usage: pnpm run check:commits -- <git-revision-range>\n')
+    process.stdout.write('Usage:\n  pnpm run check:commits -- <git-revision-range>\n  pnpm run check:commits -- --message "<commit message>"\n')
     return 0
   }
+  if (args[0] === '--message') {
+    const message = args[1]
+    if (args.length !== 2 || message === undefined || message.trim().length === 0) {
+      process.stderr.write('check-commit-messages: --message needs exactly one non-empty commit message\n')
+      return 2
+    }
+    const subject = (message.split(/\r?\n/u)[0] ?? '').trim()
+    const result = validateCommitMessage(message)
+    if (result.valid) {
+      process.stdout.write(`PASS message: ${subject}\nCommit message check: message passed.\n`)
+      return 0
+    }
+    process.stderr.write(`FAIL message: ${subject}\n`)
+    for (const issue of result.issues) process.stderr.write(`  - [${issue.code}] ${issue.message}\n`)
+    process.stderr.write('Commit message check: message failed.\n')
+    return 1
+  }
   if (args.length !== 1 || args[0] === undefined) {
-    process.stderr.write('check-commit-messages: pass exactly one Git revision range, for example origin/main..HEAD\n')
+    process.stderr.write('check-commit-messages: pass one Git revision range or --message "<commit message>"\n')
     return 2
   }
   const range = args[0]
@@ -216,15 +237,9 @@ function main(argv: readonly string[]): number {
   }
   let passed = 0
   let failed = 0
-  let skipped = 0
   for (const commit of commits) {
     const short = commit.sha.slice(0, 8)
     const subject = (commit.message.split(/\r?\n/u)[0] ?? '').trim()
-    if (commit.parents.length >= 2) {
-      skipped += 1
-      process.stdout.write(`SKIP ${short} merge commit: ${subject}\n`)
-      continue
-    }
     const result = validateCommitMessage(commit.message)
     if (result.valid) {
       passed += 1
@@ -235,7 +250,7 @@ function main(argv: readonly string[]): number {
     process.stderr.write(`FAIL ${short} ${subject}\n`)
     for (const issue of result.issues) process.stderr.write(`  - [${issue.code}] ${issue.message}\n`)
   }
-  const summary = `Commit message check: ${passed} passed, ${failed} failed, ${skipped} merge commits skipped.\n`
+  const summary = `Commit message check: ${passed} passed, ${failed} failed.\n`
   if (failed > 0) {
     process.stderr.write(summary)
     return 1

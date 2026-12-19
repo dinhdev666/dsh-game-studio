@@ -111,6 +111,7 @@ check('CONTRIBUTING documents Conventional Commits', contributing.includes('Conv
 check('CONTRIBUTING includes breaking-change and example commits', contributing.includes('BREAKING CHANGE:') && contributing.includes('feat(skills):'))
 check('CONTRIBUTING requires pnpm', contributing.includes('Use [pnpm]') && contributing.includes('Do not\nuse npm'))
 check('CONTRIBUTING documents local and CI commit checks', contributing.includes('pnpm run check:commits --') && contributing.includes('GitHub Actions'))
+check('CONTRIBUTING does not exempt merge commits', contributing.includes('Merge commits are **not** exempt') && !contributing.includes('Merge commits are skipped'))
 check('CONTRIBUTING uses the forward-looking studio generator command', contributing.includes('pnpm run generate:studio') && !contributing.includes('pnpm run port'))
 check('CONTRIBUTING is English-only', !CJK.test(contributing))
 
@@ -131,10 +132,14 @@ const workflow = read('.github/workflows/ci.yml')
 check('CI runs on pushes, pull requests, and manual dispatch', /^  push:/mu.test(workflow) && /^  pull_request:/mu.test(workflow) && /^  workflow_dispatch:/mu.test(workflow))
 check('CI runs the full project check', workflow.includes('pnpm run check'))
 check('CI has a dedicated commit message job', /^  commit-messages:/mu.test(workflow) && workflow.includes('pnpm run check:commits -- "$range"'))
+check('CI validates pull request titles as squash commit messages', workflow.includes('PR_TITLE:') && workflow.includes('squash_title="${PR_TITLE} (#${PR_NUMBER})"') && workflow.includes('pnpm run check:commits -- --message "$squash_title"'))
+check('CI reruns commit checks when a pull request title is edited', /types:\s*\n\s*- opened\s*\n\s*- synchronize\s*\n\s*- reopened\s*\n\s*- edited/u.test(workflow))
 check('CI fetches complete history for commit checks', /fetch-depth: 0/u.test(workflow))
 check('CI validates pull request and push ranges', workflow.includes('PR_BASE_SHA') && workflow.includes('PUSH_BEFORE_SHA') && workflow.includes('DISPATCH_RANGE'))
 check('CI uses pnpm and a frozen lockfile', workflow.includes('pnpm/action-setup@v4') && workflow.includes('pnpm install --frozen-lockfile') && !/\bnpm (?:install|ci)\b/u.test(workflow))
 check('CI permissions are read-only', /permissions:\s*\n\s*contents: read/u.test(workflow))
+const commitChecker = read('scripts/check-commit-messages.ts')
+check('commit checker validates every commit without a merge exemption', !commitChecker.includes('merge commits skipped') && !commitChecker.includes('parents.length >= 2'))
 
 if (failures.length > 0) {
   console.error(`Package verification failed (${failures.length}):`)

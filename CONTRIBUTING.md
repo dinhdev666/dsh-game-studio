@@ -116,9 +116,14 @@ The same rules are enforced in CI. To check your branch locally before pushing:
 pnpm run check:commits -- origin/main..HEAD
 ```
 
-Merge commits are skipped because Git generates their messages. Every other
-commit in the checked range must pass, including its header, body line length,
-and breaking-change footer rules.
+Every commit in the checked range must pass, including its header, body line
+length, and breaking-change footer rules. Merge commits are **not** exempt:
+GitHub's default `Merge pull request #…` message does not meet this standard.
+
+This repository uses squash merges. The pull request title becomes the squash
+commit title with a `(#<number>)` suffix, so CI validates both the PR title and
+every commit on the branch. Keep the title in the same Conventional Commits
+format and keep the resulting header within 72 characters.
 
 ## Pull requests
 
