@@ -1,0 +1,4589 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/port-upstream.ts",
+  "upstream": {
+    "name": "Claude Code Game Studios",
+    "repository": "https://github.com/Donchitos/Claude-Code-Game-Studios",
+    "version": "1.3.0",
+    "commit": "abc0de79d6ceb0b5d7aa693945849b3937afbe6a",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 Donchitos"
+  },
+  "counts": {
+    "skills": 78,
+    "skillFiles": 209,
+    "agentCards": 49,
+    "agentFiles": 50,
+    "rules": 14,
+    "ruleFiles": 15,
+    "docs": 137,
+    "scripts": 54,
+    "engines": 28,
+    "genres": 74,
+    "templates": 3,
+    "listedFiles": 570,
+    "totalFiles": 571
+  },
+  "files": [
+    {
+      "path": "studio/agents/README.md",
+      "source": null,
+      "sha256": "87615eb8a5f4221f8c1c69954575d0033492f591c211b916f25cf493cf408818",
+      "bytes": 3092,
+      "kind": "agent-guide",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/agents/accessibility-specialist.md",
+      "source": ".claude/agents/accessibility-specialist.md",
+      "sha256": "713446ebb747a5ea414f8937c22d08fac4554928c45e43af2332f3cfbfcc1749",
+      "bytes": 8786,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ai-programmer.md",
+      "source": ".claude/agents/ai-programmer.md",
+      "sha256": "e9a0ac34fdaad05d94a2a62291c442bb6ba49e2ebc28ddb19f759eaea3b0d34e",
+      "bytes": 5365,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/analytics-engineer.md",
+      "source": ".claude/agents/analytics-engineer.md",
+      "sha256": "1a0ca5052fd31d86ac999742bf11361b53eb8f95b540e7db366d22a8ccc5c7e9",
+      "bytes": 5190,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/art-director.md",
+      "source": ".claude/agents/art-director.md",
+      "sha256": "3525f50a2d27f112166adf4702ce6b7e2d2c201589e0f9c1367b79c8f65f8c02",
+      "bytes": 7651,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/audio-director.md",
+      "source": ".claude/agents/audio-director.md",
+      "sha256": "9784c061186ce9cf8213fab8d479aaa3d3ab1a1efe65507b653d9e3397690c40",
+      "bytes": 5768,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/community-manager.md",
+      "source": ".claude/agents/community-manager.md",
+      "sha256": "a17a5e806d553554483d8945bcb891d3d1f486d3d41db77b5f0fc3afbcd60f73",
+      "bytes": 8540,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/creative-director.md",
+      "source": ".claude/agents/creative-director.md",
+      "sha256": "2ce5e6f909bbf3379b32b4828169c60266e6f4457b03695c7cac12cbea95e5c5",
+      "bytes": 18210,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/devops-engineer.md",
+      "source": ".claude/agents/devops-engineer.md",
+      "sha256": "6db742b3189591756f5ba0e9248bf65576e05be10f64edc49c2842f7f12c1710",
+      "bytes": 6085,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/economy-designer.md",
+      "source": ".claude/agents/economy-designer.md",
+      "sha256": "a1da96184ecf412f19c6b47f0d88b418fbaa23e9581534ae0d37d96c47f6fa76",
+      "bytes": 8037,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/engine-programmer.md",
+      "source": ".claude/agents/engine-programmer.md",
+      "sha256": "3cb54e9e06f664e8d1f46d08804a99b5a729c10d5a3ebc10e89706ede903a123",
+      "bytes": 6621,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/game-designer.md",
+      "source": ".claude/agents/game-designer.md",
+      "sha256": "5e3cc7351e98e53f795ce777a6b93ffabeba9f2dc628e1dc65fe2ce3a6e59e12",
+      "bytes": 13760,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/gameplay-programmer.md",
+      "source": ".claude/agents/gameplay-programmer.md",
+      "sha256": "6386f062d8ed57435f47b173372e9ca38d37acd610b65999a45963f93c9ac2c3",
+      "bytes": 8027,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/godot-csharp-specialist.md",
+      "source": ".claude/agents/godot-csharp-specialist.md",
+      "sha256": "195ed76f5122321afdce7a44b2e6d30b0191b507488034ae9e9bed5cbc01f6ae",
+      "bytes": 18794,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/godot-gdextension-specialist.md",
+      "source": ".claude/agents/godot-gdextension-specialist.md",
+      "sha256": "f719956c1df1113701491cba09cce44817f0a1bac8e78197ec64aa91a7988d37",
+      "bytes": 16260,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/godot-gdscript-specialist.md",
+      "source": ".claude/agents/godot-gdscript-specialist.md",
+      "sha256": "ab19fe8c60ceec1b44c62dce095dfac3b0be6c6e439f66d5483963867a4be488",
+      "bytes": 14924,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/godot-shader-specialist.md",
+      "source": ".claude/agents/godot-shader-specialist.md",
+      "sha256": "0557e2fd5cce5d8bb6f2db7cbc4ebdcfa63acefd66bb3a6c38e2224a054e068e",
+      "bytes": 13071,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/godot-specialist.md",
+      "source": ".claude/agents/godot-specialist.md",
+      "sha256": "3e2db3533081a023f58a1e4828af0be851a3f6691a1911148bf7f29d8ab2ce80",
+      "bytes": 12507,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/lead-programmer.md",
+      "source": ".claude/agents/lead-programmer.md",
+      "sha256": "4d106a6ba6d684dea7bf626a47eb3702b20f44ee1edbecc319a0b519e8cb72c7",
+      "bytes": 6570,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/level-designer.md",
+      "source": ".claude/agents/level-designer.md",
+      "sha256": "5e6046e35916a3a721101fd2b7b6eede47e1d87d994bad8b07a29e6360571e8c",
+      "bytes": 6379,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/live-ops-designer.md",
+      "source": ".claude/agents/live-ops-designer.md",
+      "sha256": "5135fe6437282d6df0b8c2f79d4bee981f3d3c8e2957e7ef4d3fcd6db0727a32",
+      "bytes": 10272,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/localization-lead.md",
+      "source": ".claude/agents/localization-lead.md",
+      "sha256": "39285d70cf446cdeeace056bd45c85cacc09d653a1b746fb234639c64c3ea635",
+      "bytes": 9449,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/narrative-director.md",
+      "source": ".claude/agents/narrative-director.md",
+      "sha256": "3453f7286fe632af4b59503290b1f9190d35fe6fd1dc9c31abcf9eff509ae410",
+      "bytes": 7194,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/network-programmer.md",
+      "source": ".claude/agents/network-programmer.md",
+      "sha256": "6877eb8b40a04d5f80dcd3db6e987120f7cc57efcc9af130b926e6d2380fce25",
+      "bytes": 6417,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/performance-analyst.md",
+      "source": ".claude/agents/performance-analyst.md",
+      "sha256": "65693fab34f4358a0bf76ded52aec9e2c634652986058c99008dd4b7530757ae",
+      "bytes": 5253,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/producer.md",
+      "source": ".claude/agents/producer.md",
+      "sha256": "3c4d74ec8094cf0bb625eb1ef986e6ef7b30713d08ceb01c63c4669f23f841d8",
+      "bytes": 7919,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/prototyper.md",
+      "source": ".claude/agents/prototyper.md",
+      "sha256": "31b9c32c8a2c01b64ba2f5739853f59d7625e8a5ac64417c67468a3020c8aa81",
+      "bytes": 14873,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/qa-lead.md",
+      "source": ".claude/agents/qa-lead.md",
+      "sha256": "b9e3884038095ca246306a48e5a2caadf6c0980dd6df8b6fe8eb67741a5b3842",
+      "bytes": 8419,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/qa-tester.md",
+      "source": ".claude/agents/qa-tester.md",
+      "sha256": "3753b576eb48bc9c58046b55c4cf91d9ee7f99636326718532e02bc3c24ef406",
+      "bytes": 10958,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/release-manager.md",
+      "source": ".claude/agents/release-manager.md",
+      "sha256": "c39274d8ad7cb8388fc59ecb607d0a123734683626a7487d8e8ac729fe9e211c",
+      "bytes": 8356,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/security-engineer.md",
+      "source": ".claude/agents/security-engineer.md",
+      "sha256": "8d49e48d0eff9d1961fcf5bc9f5ef7bf5e41d0b3394e71ce91e4ce57dfa52dfe",
+      "bytes": 8795,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/sound-designer.md",
+      "source": ".claude/agents/sound-designer.md",
+      "sha256": "9ddf3222ca791c640aaf84b849447366c5748e6d0eb39c3d01e58d8587fe1f1e",
+      "bytes": 4445,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/systems-designer.md",
+      "source": ".claude/agents/systems-designer.md",
+      "sha256": "916ac3b5c7cd99df2a32d032838a08bc9b56a6cb8e781d04062edc7e8af242c5",
+      "bytes": 8232,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/technical-artist.md",
+      "source": ".claude/agents/technical-artist.md",
+      "sha256": "2c1fcc488f049750da1cf42219401b6901993a879697a7dd0d3874b21b9ed078",
+      "bytes": 6503,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/technical-director.md",
+      "source": ".claude/agents/technical-director.md",
+      "sha256": "85af076edd2881661493729320bbab307f64143931ea48e5a7bcc7bb50006607",
+      "bytes": 8353,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/tools-programmer.md",
+      "source": ".claude/agents/tools-programmer.md",
+      "sha256": "180a017145c8845edd0522abfb852eeeec4a71b43e82ef81c4944351587cdaee",
+      "bytes": 6213,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ue-blueprint-specialist.md",
+      "source": ".claude/agents/ue-blueprint-specialist.md",
+      "sha256": "5524c4f3bdea63c57dd3b390ecd939a4876492d3735a559f341e8b96b94f3177",
+      "bytes": 10083,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ue-gas-specialist.md",
+      "source": ".claude/agents/ue-gas-specialist.md",
+      "sha256": "09fce91a7b5d4909272fe8394731f1d690c0ae7cb1d293023196a041346c1b80",
+      "bytes": 9625,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ue-replication-specialist.md",
+      "source": ".claude/agents/ue-replication-specialist.md",
+      "sha256": "2dab4fa2d6b9e841dacf05add242c13ef77d83fb0e895fd782561c22e349df80",
+      "bytes": 9394,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ue-umg-specialist.md",
+      "source": ".claude/agents/ue-umg-specialist.md",
+      "sha256": "b7c36937acdb7bac80997407b7b1716b219cae6857f2f0187b5d7af484804ad5",
+      "bytes": 9851,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ui-programmer.md",
+      "source": ".claude/agents/ui-programmer.md",
+      "sha256": "71a2892f7f3812e8ea68773a4cb9ede3f1927bb3c9ddf0527fbfb447b202e4f3",
+      "bytes": 6494,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/unity-addressables-specialist.md",
+      "source": ".claude/agents/unity-addressables-specialist.md",
+      "sha256": "99ee12ac5b614ec8ccba108633aa401977bbdcc376f60cea79a873480a3089b7",
+      "bytes": 11288,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/unity-dots-specialist.md",
+      "source": ".claude/agents/unity-dots-specialist.md",
+      "sha256": "97849ea3def033e73c3460aae147149944876361af4d1413abafae7a9b1216b6",
+      "bytes": 10286,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/unity-shader-specialist.md",
+      "source": ".claude/agents/unity-shader-specialist.md",
+      "sha256": "308d978027b58704aa48d5aee059243b8be14b33ff42ac2c25d8bc42d7c5ac03",
+      "bytes": 11082,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/unity-specialist.md",
+      "source": ".claude/agents/unity-specialist.md",
+      "sha256": "9f424b3d7ef66efa5f8824de6e60bb5219347117075eff5da48f4fa65779529b",
+      "bytes": 13023,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/unity-ui-specialist.md",
+      "source": ".claude/agents/unity-ui-specialist.md",
+      "sha256": "54a6ac020fcee36eb8bf61e955de63f506e154907e076e2649aeb0c9f0a31383",
+      "bytes": 12060,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/unreal-specialist.md",
+      "source": ".claude/agents/unreal-specialist.md",
+      "sha256": "f445f7a798e78905df2c6334b95eea0697ee7572686ab4baa84d7dcb1986de9f",
+      "bytes": 12120,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/ux-designer.md",
+      "source": ".claude/agents/ux-designer.md",
+      "sha256": "e1e4bd8c56c4ad24efe0336673f32443bc27f1376255e0344682dca34665866e",
+      "bytes": 5682,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/world-builder.md",
+      "source": ".claude/agents/world-builder.md",
+      "sha256": "95ca82d382b0f0fbb2795e2608f83c26315d1e3c95138626bc181bc5545bc25a",
+      "bytes": 6664,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/agents/writer.md",
+      "source": ".claude/agents/writer.md",
+      "sha256": "99faa3ffb907230e1107315f514c3eb85e18fe2f8b12b1be19e1dbc684cfeefd",
+      "bytes": 6702,
+      "kind": "agent",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/agent-roster.md",
+      "source": ".claude/docs/agent-roster.md",
+      "sha256": "fbdcacbfa142f767d70b55634d8e5cac7f999233e78495217aff73019e601635",
+      "bytes": 6095,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/agent-teams.md",
+      "source": ".claude/docs/agent-teams.md",
+      "sha256": "b234963cfce83d2aea004a4ef324603ed187751599a3ab22291215387fe8cbed",
+      "bytes": 2303,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/automation-modes.md",
+      "source": ".claude/docs/automation-modes.md",
+      "sha256": "0b5ddb17899efe4afa5b9579d3804827a3c578c86ae5ef5a76bac1ca65cacafd",
+      "bytes": 12226,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/code-root-resolution.md",
+      "source": ".claude/docs/code-root-resolution.md",
+      "sha256": "f96587480e035d6c3cb68bb029b1121957cbb4f1579ca034d115d41d4a9ed7da",
+      "bytes": 4788,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/coding-standards.md",
+      "source": ".claude/docs/coding-standards.md",
+      "sha256": "8347501a1cf094978850e6b4e2e7cb76d65fb3be908495b440e945e80e37254e",
+      "bytes": 5782,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/config-resolution.md",
+      "source": ".claude/docs/config-resolution.md",
+      "sha256": "66aa46e8fd723d2155b889d161ce2d91bc280aae4bc6235812459b3f3dd19892",
+      "bytes": 3668,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/context-management.md",
+      "source": ".claude/docs/context-management.md",
+      "sha256": "c6665a3923cc0313ed9dac3607a6ff66ef8e948c66d34b7bfcc0741f3adbd221",
+      "bytes": 5088,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/coordination-rules.md",
+      "source": ".claude/docs/coordination-rules.md",
+      "sha256": "093670f003d062b0844f08323c682381ea1c98d8dfb632d5e774607b3116a787",
+      "bytes": 2370,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/director-gates.md",
+      "source": ".claude/docs/director-gates.md",
+      "sha256": "a2bf5557b173c14b96d6e001644fe3e9bffe3763ad8f3e138e6211c74c12bd49",
+      "bytes": 11379,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/ad-art-bible.md",
+      "source": ".claude/docs/director-gates/ad-art-bible.md",
+      "sha256": "24623e5d2af24b8033e60a49f0ed91724fea5a2069a4f2f028f1f644de900293",
+      "bytes": 1618,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/ad-concept-visual.md",
+      "source": ".claude/docs/director-gates/ad-concept-visual.md",
+      "sha256": "cc27b36bf0b0d4592c39873f18d04bfe8ca92fabc0c2642887bbfe8389e6ec2c",
+      "bytes": 1564,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/ad-phase-gate.md",
+      "source": ".claude/docs/director-gates/ad-phase-gate.md",
+      "sha256": "11187ce2803e19b406c6ff25314487711f5a45093655a3e1d3ff660fc2ead27b",
+      "bytes": 2056,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/ad-visual.md",
+      "source": ".claude/docs/director-gates/ad-visual.md",
+      "sha256": "09801e2ed6b23576fb7aa4f256ee30abf922386011a40ddaf61171a796e43205",
+      "bytes": 1088,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/cd-gdd-align.md",
+      "source": ".claude/docs/director-gates/cd-gdd-align.md",
+      "sha256": "04dca340d431770dcafa3849f5a4acf0852de70aa462d6b52780614ca9aff3f0",
+      "bytes": 1116,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/cd-narrative.md",
+      "source": ".claude/docs/director-gates/cd-narrative.md",
+      "sha256": "2b3653b0dad85f750547be363bd7f04b48041cd6e52918be7603c559662791c7",
+      "bytes": 1115,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/cd-phase-gate.md",
+      "source": ".claude/docs/director-gates/cd-phase-gate.md",
+      "sha256": "e5643d6838cb0169b38dfafdfbdd025ca7f87723b03c1922daa1c1e5b993d345",
+      "bytes": 1530,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/cd-pillars.md",
+      "source": ".claude/docs/director-gates/cd-pillars.md",
+      "sha256": "c3d89c7639b51d947845d202fb73f2a6d5d9dc0b1f2494c8a59e479d9167d7d4",
+      "bytes": 1103,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/cd-playtest.md",
+      "source": ".claude/docs/director-gates/cd-playtest.md",
+      "sha256": "c06460005440c2659dc7615bb9b408f240ec80d4415e0f6e90631d532d548cdc",
+      "bytes": 1167,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/cd-systems.md",
+      "source": ".claude/docs/director-gates/cd-systems.md",
+      "sha256": "6ffe572cf8269854e9cdc13c3154107eaa05fe0f2b6b89c08f5ebb5b0a33c89a",
+      "bytes": 1551,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/lp-code-review.md",
+      "source": ".claude/docs/director-gates/lp-code-review.md",
+      "sha256": "015e05c374db311f4c97d1bf9c5745aa09e7cb66bb3da076ec975f7444a0c3bb",
+      "bytes": 955,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/lp-feasibility.md",
+      "source": ".claude/docs/director-gates/lp-feasibility.md",
+      "sha256": "a4d67c7e79087eceed0375e7c4c3fc8794515da0acbc6faf45305238c3f78684",
+      "bytes": 1146,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/nd-consistency.md",
+      "source": ".claude/docs/director-gates/nd-consistency.md",
+      "sha256": "b2fcbfbf66a392d3c8fc2d89391b0f00e8ed02830a5e80a37c706d2739cb8bf7",
+      "bytes": 1045,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/pr-epic.md",
+      "source": ".claude/docs/director-gates/pr-epic.md",
+      "sha256": "250bf9fb1d22c119c9f90716ffee6774d1a1f97c9128239448c438213686a02f",
+      "bytes": 1690,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/pr-milestone.md",
+      "source": ".claude/docs/director-gates/pr-milestone.md",
+      "sha256": "6951266c747f8991ab053dd083ed8bceb4ae759d5ecb5c8451d37d69d6754dc6",
+      "bytes": 1045,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/pr-phase-gate.md",
+      "source": ".claude/docs/director-gates/pr-phase-gate.md",
+      "sha256": "799ad36dcc4e37eb230f82ec8ae38468da8116737c12783322d823b7a36deb7a",
+      "bytes": 1994,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/pr-scope.md",
+      "source": ".claude/docs/director-gates/pr-scope.md",
+      "sha256": "8c48f9903804ef1a1eba266aa68da69804752045c2d3b1b60525a07db5ee2a5a",
+      "bytes": 1162,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/pr-sprint.md",
+      "source": ".claude/docs/director-gates/pr-sprint.md",
+      "sha256": "855c719828f92d3788a22761b5cd2a9b2d008ffd0645e81b64fd78da6e374bf1",
+      "bytes": 1072,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/ql-story-ready.md",
+      "source": ".claude/docs/director-gates/ql-story-ready.md",
+      "sha256": "80d9b1c0de13915c4107beb32bb2cf21357bda01fefbf43f8ddbde9622846f11",
+      "bytes": 1436,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/ql-test-coverage.md",
+      "source": ".claude/docs/director-gates/ql-test-coverage.md",
+      "sha256": "70f04f2cccfb96d698b5f9e94c855ed08dd4a28e978ced3d26a901a5d9afe75f",
+      "bytes": 1079,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-adr.md",
+      "source": ".claude/docs/director-gates/td-adr.md",
+      "sha256": "a793f3b29a82e3ac7c11254456125f66c181161b762c18e80bc6c793597ebc34",
+      "bytes": 1033,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-architecture.md",
+      "source": ".claude/docs/director-gates/td-architecture.md",
+      "sha256": "059bdb845813471e397e65d95722a848628339870fe5e7174ece44b530918da8",
+      "bytes": 1176,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-change-impact.md",
+      "source": ".claude/docs/director-gates/td-change-impact.md",
+      "sha256": "f5cd7a8bc3c03dd024a8e2480347f78f3d7947ab9083e8c1cc095562202691e3",
+      "bytes": 1289,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-engine-risk.md",
+      "source": ".claude/docs/director-gates/td-engine-risk.md",
+      "sha256": "f529389fe90cf5c2dc19bb8647266fef3dc0d2c86f2b983ac58eada37e3afb66",
+      "bytes": 1108,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-feasibility.md",
+      "source": ".claude/docs/director-gates/td-feasibility.md",
+      "sha256": "a9fc59b79406daa233c5e03acc4731569441cccf9310e3184ed162e484154070",
+      "bytes": 1133,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-manifest.md",
+      "source": ".claude/docs/director-gates/td-manifest.md",
+      "sha256": "4f5415bdbefa53e615ae233e02a125a9133c1c926d839dad6dad02070f0fd97d",
+      "bytes": 1289,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-phase-gate.md",
+      "source": ".claude/docs/director-gates/td-phase-gate.md",
+      "sha256": "564aaecfc69f5265a4eabf4da52a55425a2abf6495f89677169e74f5f9437cdb",
+      "bytes": 1906,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/director-gates/td-system-boundary.md",
+      "source": ".claude/docs/director-gates/td-system-boundary.md",
+      "sha256": "1829a37b6eb780ca64b842708c50f0ed24628c5eec6bac23151c9916129663f5",
+      "bytes": 1785,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/directory-structure.md",
+      "source": ".claude/docs/directory-structure.md",
+      "sha256": "8389c10afced1dea178ba2fd9ad621c182d2fee2168ea47a07bbb2b3e677115d",
+      "bytes": 2773,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/dsh-differences.md",
+      "source": null,
+      "sha256": "0492a9abf98f94fd45ae1843b4db1c81200fd36b2b36b2a1958f6c80927162e6",
+      "bytes": 7561,
+      "kind": "doc",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/docs/dsh-runtime.md",
+      "source": null,
+      "sha256": "5d940faa5fccd25d4a07d902cc939e32ad752af6a019e15e1aff52e9091fab86",
+      "bytes": 4481,
+      "kind": "doc",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/docs/effects-map.md",
+      "source": ".claude/docs/effects-map.md",
+      "sha256": "9c49d4e4ceb3ab258a0cfc5995226ba49d68bca5f2e7d77866bf396a9ad00117",
+      "bytes": 132910,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/error-recovery-protocol.md",
+      "source": ".claude/docs/error-recovery-protocol.md",
+      "sha256": "54754c9b248fdd2c89069e0380bba40eb0247b95d66ed7cd709adbc675cdb0ae",
+      "bytes": 3407,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/hooks-reference.md",
+      "source": ".claude/docs/hooks-reference.md",
+      "sha256": "792927bbfb886f000ab096c6f2c095890b0c38fa5b001c08abd0d9fb855aa02f",
+      "bytes": 3279,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/hooks-reference/hook-input-schemas.md",
+      "source": ".claude/docs/hooks-reference/hook-input-schemas.md",
+      "sha256": "c293ef332419bc2419e3a0059f3f2538ba672cc89255a3ad2f93100d17fe033d",
+      "bytes": 6873,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/hooks-reference/post-merge-asset-validation.md",
+      "source": ".claude/docs/hooks-reference/post-merge-asset-validation.md",
+      "sha256": "4fd35c9683e6340336984ca8e832334c275b6e9f145c6c93b9feab37fcab94be",
+      "bytes": 3035,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/hooks-reference/post-sprint-retrospective.md",
+      "source": ".claude/docs/hooks-reference/post-sprint-retrospective.md",
+      "sha256": "16143b88e901f1c7bb49f96088a6220bf06fa0856e0ecc187f04f3ff398f0e5e",
+      "bytes": 2613,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/hooks-reference/pre-commit-code-quality.md",
+      "source": ".claude/docs/hooks-reference/pre-commit-code-quality.md",
+      "sha256": "c6fe15c9c2cd39c83552ea66ed641c0daaaba8fbe2a515154b4d0b4bdf8f39d0",
+      "bytes": 3330,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/hooks-reference/pre-commit-design-check.md",
+      "source": ".claude/docs/hooks-reference/pre-commit-design-check.md",
+      "sha256": "9553e95bedaca57b38b36ab1511f88536765155e4f9ef40684c779323b2b7e81",
+      "bytes": 2661,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/hooks-reference/pre-push-test-gate.md",
+      "source": ".claude/docs/hooks-reference/pre-push-test-gate.md",
+      "sha256": "ea4d5ead58232a920e2ab598c1e3be95eab1e425006bc11a68f4a0560db8c2ad",
+      "bytes": 2401,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/local-instructions-template.md",
+      "source": ".claude/docs/CLAUDE-local-template.md",
+      "sha256": "cdbb4c4f5ff8333f721823de6a30020b7da75ff88e0a744e1e0ee4ec59abaa2d",
+      "bytes": 1878,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/model-tiers.md",
+      "source": ".claude/docs/model-tiers.md",
+      "sha256": "972806da89c025e6dcc1e328596be1ccad6476fc997dfcf91c25d0d6edc37419",
+      "bytes": 2171,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/quick-start.md",
+      "source": ".claude/docs/quick-start.md",
+      "sha256": "5c76b5dfeb605052a8c19005c43b5cc3a7b8de3e5ab3458baf3744b16de56dd2",
+      "bytes": 19701,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/rules-reference.md",
+      "source": ".claude/docs/rules-reference.md",
+      "sha256": "76249213373c938e5c5bc39e48f3019e88ee84f2677479a7886dd5dd76f4f80e",
+      "bytes": 2521,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/run-and-observe.md",
+      "source": ".claude/docs/run-and-observe.md",
+      "sha256": "e67c99f8ded0cf148247195efdc619aca31df3c37b1b1cd70e2009436571a75d",
+      "bytes": 16093,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/settings-guidance.md",
+      "source": ".claude/docs/settings-guidance.md",
+      "sha256": "f90e003ae00c1d7217909b7f8ba9ac484721f3b9086f783a72b23304788cd47b",
+      "bytes": 6607,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/settings-local-template.md",
+      "source": ".claude/docs/settings-local-template.md",
+      "sha256": "c400261b06186aad3fd4ac9d21b6ae8f21904096eabe79dba3ea3d19f33fca9e",
+      "bytes": 1575,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/setup-requirements.md",
+      "source": ".claude/docs/setup-requirements.md",
+      "sha256": "b74c646bb2792cae2dd4d3e2f87b22b9b451acd701e2e3a4cf4ea430473d242c",
+      "bytes": 3025,
+      "kind": "doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/docs/share-link.md",
+      "source": ".claude/docs/share-link.md",
+      "sha256": "b386bb64c898092e9e7976d9349cebe671259b1d6ad673c724bd32e092ab7858",
+      "bytes": 4340,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/skills-reference.md",
+      "source": ".claude/docs/skills-reference.md",
+      "sha256": "e22458819ec4a83af18cff4de014b86dd8196d7577094a90c4dd5f49357f3c9c",
+      "bytes": 9594,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/studio-rules.md",
+      "source": "CLAUDE.md",
+      "sha256": "5ba6183ae9f7109c85c3dc82b4c3582458b1221aa3f45256cc676dc11384564b",
+      "bytes": 15433,
+      "kind": "doc",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/docs/technical-preferences.md",
+      "source": ".claude/docs/technical-preferences.md",
+      "sha256": "1701ea6e2a853f299ce687b5efe18fbd860feecc3b23ca4cc616e8572a1e1dc3",
+      "bytes": 3632,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/SKILL-CONTRACT-TEMPLATE.md",
+      "source": ".claude/docs/templates/SKILL-CONTRACT-TEMPLATE.md",
+      "sha256": "59adfde6cd36f3803f786cdce6e6267f8e1675b3c9716ff32137ef5f29caa68d",
+      "bytes": 17525,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/accessibility-requirements.md",
+      "source": ".claude/docs/templates/accessibility-requirements.md",
+      "sha256": "ad8aea61d1dc9d5531975514e0a639d73f14fc24219daab69febd77263ab600e",
+      "bytes": 24307,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/adoption-plan.md",
+      "source": ".claude/docs/templates/adoption-plan.md",
+      "sha256": "6c93f6a4be3ab97aa1d63a340c102db3aae25ae0c26aa09f0aae8cf5fad5bd09",
+      "bytes": 2253,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/adoption-summary.md",
+      "source": ".claude/docs/templates/adoption-summary.md",
+      "sha256": "c8aa0cadc36c0526f340e228a2351d4e4af93bc53fccf20d3ed823150d6ac1c5",
+      "bytes": 533,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/architecture-decision-record.md",
+      "source": ".claude/docs/templates/architecture-decision-record.md",
+      "sha256": "6a951a46a0b06f98b8e89d8ddeb04c27b9f5f29a9c85d25d74ced6bda1016467",
+      "bytes": 6595,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/architecture-doc-from-code.md",
+      "source": ".claude/docs/templates/architecture-doc-from-code.md",
+      "sha256": "cbe54e659d35be0f533d20a158836c97275fc82447c39daed11f1843949e4154",
+      "bytes": 6212,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/architecture-traceability.md",
+      "source": ".claude/docs/templates/architecture-traceability.md",
+      "sha256": "ab11b121a108af6c9f4e5cd232189318fafb2105fd00589c7ea695e79f02b00e",
+      "bytes": 3396,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/art-bible.md",
+      "source": ".claude/docs/templates/art-bible.md",
+      "sha256": "a28c30415db944f38fb08c27c05543cc79f207ccfd9b5343680b15ab7665e6f6",
+      "bytes": 2795,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/bug-closure-record.md",
+      "source": ".claude/docs/templates/bug-closure-record.md",
+      "sha256": "a07cde04ca837053fe611171c81b88399f38ee95ceb3b476353f1147700febcb",
+      "bytes": 406,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/bug-report.md",
+      "source": ".claude/docs/templates/bug-report.md",
+      "sha256": "ed115a7509082066bb4e059dac21183b674c0251979c9ca43e1aa7a717e8fd83",
+      "bytes": 1638,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/certification-console.md",
+      "source": ".claude/docs/templates/certification-console.md",
+      "sha256": "f635142588ec4d53ed863f4e4032c35db56f465f3d74ded493d12d33d19a51af",
+      "bytes": 453,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/certification-itch.md",
+      "source": ".claude/docs/templates/certification-itch.md",
+      "sha256": "bc1ffb11cc7f69bbb0ec7956d6a2a4c32baac10981c106705c6da7fffa8fa033",
+      "bytes": 298,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/certification-none.md",
+      "source": ".claude/docs/templates/certification-none.md",
+      "sha256": "705bbdb75a0d416a9b423bc887d667796f406aaec68a3776625e9b4392d4751f",
+      "bytes": 87,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/certification-steam.md",
+      "source": ".claude/docs/templates/certification-steam.md",
+      "sha256": "f07458b6f77820c557bb6ba29ae031db2d5754c3aebe48a09011007e4c93f521",
+      "bytes": 381,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/certification-unknown.md",
+      "source": ".claude/docs/templates/certification-unknown.md",
+      "sha256": "e845aa4171a019e82c0322ac0137fc627b5d68f1a7159e2691cabc066cc1ecdc",
+      "bytes": 199,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/changelog-internal.md",
+      "source": ".claude/docs/templates/changelog-internal.md",
+      "sha256": "c49595e5fac70f0920f3753b6c3c315a9fa0c94e107444095b9a336e938c8210",
+      "bytes": 1052,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/changelog-template.md",
+      "source": ".claude/docs/templates/changelog-template.md",
+      "sha256": "cc9a45f7b0dbede27fba78745c754f5fe29b7c90e4ea641a346191daba9457a1",
+      "bytes": 936,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/concept-doc-from-prototype.md",
+      "source": ".claude/docs/templates/concept-doc-from-prototype.md",
+      "sha256": "86e75a4b1ce254615d53e351be7f63a03452b9a6d697dedaed33dc27a755b123",
+      "bytes": 8234,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/design-doc-from-implementation.md",
+      "source": ".claude/docs/templates/design-doc-from-implementation.md",
+      "sha256": "22cb02e89bb1cf67b84c506811d8caa0beb5aee974ddcece309289318b484d15",
+      "bytes": 6136,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/difficulty-curve.md",
+      "source": ".claude/docs/templates/difficulty-curve.md",
+      "sha256": "4aa7b30c66c2882110c3b1cd794594a52d8fd98666bf6c491921515993290279",
+      "bytes": 22588,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/economy-model.md",
+      "source": ".claude/docs/templates/economy-model.md",
+      "sha256": "22af6a9df657a17e8155a6130d04a8ce04c095e5dcb7ad5c2648449013b35a58",
+      "bytes": 4482,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/faction-design.md",
+      "source": ".claude/docs/templates/faction-design.md",
+      "sha256": "abe1d5720e68169e349156bbcb42db135ecca25bf1510dda5ddd1deb3980f257",
+      "bytes": 4653,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/game-brief.md",
+      "source": ".claude/docs/templates/game-brief.md",
+      "sha256": "cfc24a1f17734c142e4af646aa8c5ab68d70042fb749a51a90553f3fee077bb8",
+      "bytes": 7062,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/game-concept.md",
+      "source": ".claude/docs/templates/game-concept.md",
+      "sha256": "c25008912663c158d9ba01a2acf302b448f374628c5417f32d4edfbcf5ba8bca",
+      "bytes": 12808,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/game-design-document.md",
+      "source": ".claude/docs/templates/game-design-document.md",
+      "sha256": "9b36a348205b432216c6ee65c27bcc4289b7fcff87994aae14fbadb1b3cdac46",
+      "bytes": 1194,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/game-pillars.md",
+      "source": ".claude/docs/templates/game-pillars.md",
+      "sha256": "3603610be7704cdee1c421813cd248ce07a410969dc3416aa2b9e4959801d3c8",
+      "bytes": 12852,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/accessibility-requirements-guide.md",
+      "source": ".claude/docs/templates/guidance/accessibility-requirements-guide.md",
+      "sha256": "9e86f4bbd8d3b5d4dda65fa7a719af2c448f3037137b9742fcc39d1914518233",
+      "bytes": 13410,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/game-design-document-guide.md",
+      "source": ".claude/docs/templates/guidance/game-design-document-guide.md",
+      "sha256": "107a32667a114dbb6cd49d48bf14491899fbd8a77f34bb592011beef2615624a",
+      "bytes": 9937,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/hud-design-guide.md",
+      "source": ".claude/docs/templates/guidance/hud-design-guide.md",
+      "sha256": "68c7c3871c959408b5dbcd8a73a4c906f674f7e8d17c03f735f29e9549613e9a",
+      "bytes": 35185,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/interaction-pattern-library-guide-game-specific.md",
+      "source": ".claude/docs/templates/guidance/interaction-pattern-library-guide-game-specific.md",
+      "sha256": "2298ecf4a701a14e8ee861e3ce1787c2394221b36a9a410a993a232b6b0bc149",
+      "bytes": 12382,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/interaction-pattern-library-guide-navigation-feedback.md",
+      "source": ".claude/docs/templates/guidance/interaction-pattern-library-guide-navigation-feedback.md",
+      "sha256": "72f3e8f3e5a9347b171cb76d18ce9ae57478bdd61a9c9fcbbf1ae4aff83b0ebd",
+      "bytes": 9156,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/interaction-pattern-library-guide-standard-controls.md",
+      "source": ".claude/docs/templates/guidance/interaction-pattern-library-guide-standard-controls.md",
+      "sha256": "635ea81444d00fca02a17f9a0d4fef75149a9f0f103ebdf21f62ef313d3af55d",
+      "bytes": 41094,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/interaction-pattern-library-guide.md",
+      "source": ".claude/docs/templates/guidance/interaction-pattern-library-guide.md",
+      "sha256": "8f5730c63230cadc1f93270c87630b109586e9e1e16c1621e9e43355eb4a88dd",
+      "bytes": 1726,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/guidance/ux-spec-guide.md",
+      "source": ".claude/docs/templates/guidance/ux-spec-guide.md",
+      "sha256": "47f72f705ffef14cbf81fba6ebb5d914f992a9f06612ce04ec3e90da05a9dfb2",
+      "bytes": 32163,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/help-escalation.md",
+      "source": ".claude/docs/templates/help-escalation.md",
+      "sha256": "cf21208a0802df44ecfad611aaa8b8a5b176741cc6eadf2530c9647b0d260ba4",
+      "bytes": 588,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/help-where-you-are-minimal.md",
+      "source": ".claude/docs/templates/help-where-you-are-minimal.md",
+      "sha256": "55b71b55efa5f67d893729008041b41d657c88476b07e5ffe5038da5ac0e6cf9",
+      "bytes": 857,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/help-where-you-are.md",
+      "source": ".claude/docs/templates/help-where-you-are.md",
+      "sha256": "cd9d7e692d219dcc8087f7963162e921271b9d4240a79f6fc4bafcbf6ba091be",
+      "bytes": 704,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/hud-design.md",
+      "source": ".claude/docs/templates/hud-design.md",
+      "sha256": "44354f167d1c778d513977db90a953ab0c717dffc957277b855de04e982bc6ff",
+      "bytes": 18261,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/incident-response.md",
+      "source": ".claude/docs/templates/incident-response.md",
+      "sha256": "a332006b15e79a3e8a40bd20cbd6e3c88e79883c1deda3073be27df14402689e",
+      "bytes": 3938,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/interaction-pattern-library.md",
+      "source": ".claude/docs/templates/interaction-pattern-library.md",
+      "sha256": "69c6afe660953f0c4625c89e3d6bd7af77c8825cf011e935a1c24ec46a5446a2",
+      "bytes": 33383,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/launch-checklist.md",
+      "source": ".claude/docs/templates/launch-checklist.md",
+      "sha256": "f855bf09a82c228212a091e02980cb8d736be2f92ce922e35b71997cd31de53a",
+      "bytes": 7207,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/level-design-document.md",
+      "source": ".claude/docs/templates/level-design-document.md",
+      "sha256": "61b48448c070490ebb0bb5214cfbfa3a926683f687dc1f74c83d310dc063aacb",
+      "bytes": 3248,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/milestone-definition.md",
+      "source": ".claude/docs/templates/milestone-definition.md",
+      "sha256": "787462069d14754bb367a63ed41228cf15e78725326c5f4ca6638c1ea2e6932b",
+      "bytes": 2326,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/narrative-character-sheet.md",
+      "source": ".claude/docs/templates/narrative-character-sheet.md",
+      "sha256": "b40bb1cb386727a9c506cbbd76f037990e4461315554e0f78f896f0195cc79e2",
+      "bytes": 3197,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/one-shot-lean/config.js",
+      "source": ".claude/docs/templates/one-shot-lean/config.js",
+      "sha256": "e122e7f882314ef73278cf5f64b0533889932abca1666bafeada98f314755fca",
+      "bytes": 577,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/one-shot-lean/index.html",
+      "source": ".claude/docs/templates/one-shot-lean/index.html",
+      "sha256": "707763d0e848a89aa576239b82c75b93dcb05bf83ad42158c8cf48678ce43482",
+      "bytes": 8581,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/one-shot-lean/tune.js",
+      "source": ".claude/docs/templates/one-shot-lean/tune.js",
+      "sha256": "719aac0ad6a5222bfe21f1892aecd0b27a6e68e657e178b1a245f6a8be9dc9fe",
+      "bytes": 8599,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/patch-notes-brief.md",
+      "source": ".claude/docs/templates/patch-notes-brief.md",
+      "sha256": "7d87eda21b344ba1af19314fb22fc90e803d4eac2d64f10694f554e41fcbb998",
+      "bytes": 206,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/patch-notes-commentary.md",
+      "source": ".claude/docs/templates/patch-notes-commentary.md",
+      "sha256": "79dd00b7b422780b23df83f8f1d204a3d037be113bc5aa801bbda7f70fbd027e",
+      "bytes": 181,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/pitch-document.md",
+      "source": ".claude/docs/templates/pitch-document.md",
+      "sha256": "c316ceae886be7405946836db9e295591abae6ce9f4afbd0e455b0156f827293",
+      "bytes": 3876,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/player-journey.md",
+      "source": ".claude/docs/templates/player-journey.md",
+      "sha256": "fcb350eefe8fd77ce179880beff2e55023ec1e3101e3f48bff32cb8777a05be7",
+      "bytes": 18039,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/post-mortem.md",
+      "source": ".claude/docs/templates/post-mortem.md",
+      "sha256": "e7e2ea73be4295761c2a355ab542be620d5b947ca5749ad8efd43abdd9c16390",
+      "bytes": 1685,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/project-stage-report.md",
+      "source": ".claude/docs/templates/project-stage-report.md",
+      "sha256": "1b69bbf848758f639bec2579fb5e5e8c46b4b4c4d1191e7947614c0b9a4a26bb",
+      "bytes": 2236,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/prototype-report.md",
+      "source": ".claude/docs/templates/prototype-report.md",
+      "sha256": "2228475bd6122e826affd20039ab117acaea064872893a21b2b70e7f8d510145",
+      "bytes": 3177,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/quick-design-change.md",
+      "source": ".claude/docs/templates/quick-design-change.md",
+      "sha256": "59e13603547fa738e0ccae595a539e25934bb6769712334858f95ce77f46a038",
+      "bytes": 1371,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/quick-design-new-system.md",
+      "source": ".claude/docs/templates/quick-design-new-system.md",
+      "sha256": "c3f00e1388040a32fe4de840d97c42677db0ccf825791bd7ff34773f545c8445",
+      "bytes": 1341,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/quick-design-tuning.md",
+      "source": ".claude/docs/templates/quick-design-tuning.md",
+      "sha256": "148eff6e25710b4d37e71742d80f1471f1ea4f16ce37e89ba3b42e9eb22212f5",
+      "bytes": 730,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/release-checklist-template.md",
+      "source": ".claude/docs/templates/release-checklist-template.md",
+      "sha256": "072e19c39f25da822a220a3f9b4e4212795dc9b92e9caeecc5245e58f08a399a",
+      "bytes": 4120,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/release-notes.md",
+      "source": ".claude/docs/templates/release-notes.md",
+      "sha256": "636492331445f251a8529a060c8439c92a82ea039321cbacc9eb5ea72e0b9c9c",
+      "bytes": 750,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/release-platform-requirements.md",
+      "source": ".claude/docs/templates/release-platform-requirements.md",
+      "sha256": "a0da131cba4eda0a530c042eba6eda589412dfeb09d31bb9d695835fd4637731",
+      "bytes": 1475,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/risk-register-entry.md",
+      "source": ".claude/docs/templates/risk-register-entry.md",
+      "sha256": "0d4460ea5b5a3b2a87506fab8db2344efbffb9cf39b4ece285025038f9e0ff34",
+      "bytes": 1438,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/session-state.md",
+      "source": ".claude/docs/templates/session-state.md",
+      "sha256": "debd867604a8366b216c0ce6637db0658f65c8a4a085dcd1a12d07ee4b192312",
+      "bytes": 3121,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/soak-test-protocol.md",
+      "source": ".claude/docs/templates/soak-test-protocol.md",
+      "sha256": "30d1fae457a73c93b35642c5eab7956df14cd8494b174092189e329c0fc8f9ed",
+      "bytes": 4256,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/sound-bible.md",
+      "source": ".claude/docs/templates/sound-bible.md",
+      "sha256": "f15d102361545eb93c1e265a50bff958bdba1e276fe03ba701eddc168b99037f",
+      "bytes": 5296,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/sprint-plan.md",
+      "source": ".claude/docs/templates/sprint-plan.md",
+      "sha256": "95348349ebc0eeeb88016fb8cabeade73da866b3645b2e9a5071476e2710d17c",
+      "bytes": 1781,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/sprint-status.yaml",
+      "source": ".claude/docs/templates/sprint-status.yaml",
+      "sha256": "1fcf3b4e661d39777c383ea5e54597f6de164ade50a6bcee066f13c1512763d4",
+      "bytes": 946,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/start-paths.md",
+      "source": ".claude/docs/templates/start-paths.md",
+      "sha256": "cdc605ff59cf0efa48c28886bc7147283e44753f8113f52dc2acfdb8c1bc0fbf",
+      "bytes": 2786,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/story.md",
+      "source": ".claude/docs/templates/story.md",
+      "sha256": "5efd9f08d168f9054cf77f51d22a3f4866d2dcc7fffa87c88b1b807be417fa5b",
+      "bytes": 3960,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/systems-index.md",
+      "source": ".claude/docs/templates/systems-index.md",
+      "sha256": "a40a9957676be4adc79d36f654d17e98badb59bd12480dfa67bc47ac51e11d38",
+      "bytes": 5694,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/technical-design-document.md",
+      "source": ".claude/docs/templates/technical-design-document.md",
+      "sha256": "6823816cd83b7adf04dddb42ea34a1fd69b61824972004192f5ca7edda5629b9",
+      "bytes": 2879,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/test-evidence.md",
+      "source": ".claude/docs/templates/test-evidence.md",
+      "sha256": "528d2b742bd6d3a478aa4518905b953f7b2ffc2b776570ce9dae42039475e6a7",
+      "bytes": 3266,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/test-plan.md",
+      "source": ".claude/docs/templates/test-plan.md",
+      "sha256": "6c070dc7237e5624af0b9f8f89c4d7041b1320dbcbcc9e6823665229eaab2283",
+      "bytes": 5185,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/ux-spec.md",
+      "source": ".claude/docs/templates/ux-spec.md",
+      "sha256": "fbd7a3cc6733069ec39ef40319a38696b4d7fadac2ea55958dce81bae51b11c4",
+      "bytes": 16469,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/templates/vertical-slice-report.md",
+      "source": ".claude/docs/templates/vertical-slice-report.md",
+      "sha256": "fec321cce5380d3bd99a90175b6457ef22e7ca199fa0f04ff2636c344ff2ce47",
+      "bytes": 5492,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/workflow-catalog.yaml",
+      "source": ".claude/docs/workflow-catalog.yaml",
+      "sha256": "f49065f0bed49b129a01f18bc2acb392eb0551df2d38dbc246c9c0d8466f77cc",
+      "bytes": 21816,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/docs/workflow-modes.md",
+      "source": ".claude/docs/workflow-modes.md",
+      "sha256": "44fffb9866271484e3dc33533eefdafa391536f127e9862b8bff71953c8e17c0",
+      "bytes": 16425,
+      "kind": "doc",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/README.md",
+      "source": ".claude/engines/README.md",
+      "sha256": "1febf7bf9c0cbbf125ae4385d5f0963d7102700fe36e117ecc56abc2af6a7dc7",
+      "bytes": 1803,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/engines.tsv",
+      "source": ".claude/engines/engines.tsv",
+      "sha256": "a32474e3c67dbd23a24ffb3edc73afb353b0e4d28a2cc3b7e95a0f62704ce834",
+      "bytes": 469,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/README.md",
+      "source": ".claude/engines/web/README.md",
+      "sha256": "31cf1cfd7d5ea7de246cd49f47fc36b502b0bb007785140e63a60e2c24759d90",
+      "bytes": 5145,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/grow/config.js",
+      "source": ".claude/engines/web/grow/config.js",
+      "sha256": "ad6b57ea74a475b91c1ae6ca5e3976aabb0f009955a9ed46446e075c4fd28f89",
+      "bytes": 410,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/grow/tune.ts",
+      "source": ".claude/engines/web/grow/tune.ts",
+      "sha256": "98c6a0c1802023e4132bc8da6f164a926c5fad284477b5f915d0394c4684fcd0",
+      "bytes": 9401,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/.gitignore",
+      "source": ".claude/engines/web/scaffold/.gitignore",
+      "sha256": "2b5082a65fb1b6875852f3a98664c1c315a6440250d42eb4a5b975b818ee402e",
+      "bytes": 83,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/assets/provenance.yaml",
+      "source": ".claude/engines/web/scaffold/assets/provenance.yaml",
+      "sha256": "b460afa58a7bb8947e8b102ec89568316d1f3e60df54cdf4d3f8a2d9c122b08c",
+      "bytes": 958,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/data/config.json",
+      "source": ".claude/engines/web/scaffold/data/config.json",
+      "sha256": "fd7b6b06497ebcb9541bcbaf289b4de13d78fed3cac9cbdce8de23c0dff7280b",
+      "bytes": 142,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/index.html",
+      "source": ".claude/engines/web/scaffold/index.html",
+      "sha256": "d92f5fdbf1281e15aa7d6a0b3bf8553e02f689c3309589e695ad901240bfcc0d",
+      "bytes": 426,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/package-lock.json",
+      "source": ".claude/engines/web/scaffold/package-lock.json",
+      "sha256": "af15dfa7cc85e1a1300a923cdfbebde5d4bc06028b311f070a853046126d90a4",
+      "bytes": 51989,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/package.json",
+      "source": ".claude/engines/web/scaffold/package.json",
+      "sha256": "f5fee63ba82c7ddcde91545613f809e9b21b09a45a0c16f3d54493dd36ae9090",
+      "bytes": 670,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/playwright.config.ts",
+      "source": ".claude/engines/web/scaffold/playwright.config.ts",
+      "sha256": "9b7954ba054004d7c5fe5ab976867dbee1c411e723468c62220b158c527c38d2",
+      "bytes": 1957,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/src/game/rules.ts",
+      "source": ".claude/engines/web/scaffold/src/game/rules.ts",
+      "sha256": "c3eb0e09403d4bd68e1ae17adb6fe15b08fec6d7580baf429a6b0d276dacbe36",
+      "bytes": 1868,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/src/hook.ts",
+      "source": ".claude/engines/web/scaffold/src/hook.ts",
+      "sha256": "aef3257dd7a6f7bbdf8fdc5ba1911ec435f1d4206fa1234db8b898691ada8736",
+      "bytes": 2521,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/src/main.ts",
+      "source": ".claude/engines/web/scaffold/src/main.ts",
+      "sha256": "6cc57ae3a090f09f11b937ec3895a4fedd723b5e40b6e6f7101c799331814b37",
+      "bytes": 6509,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/tests/integration/boot.spec.ts.tmpl",
+      "source": ".claude/engines/web/scaffold/tests/integration/boot.spec.ts.tmpl",
+      "sha256": "c66cab7b7834661fefcde44213261f702cdfbaccdf86d687eef8b230efc26b50",
+      "bytes": 2299,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/tests/unit/rules.test.ts.tmpl",
+      "source": ".claude/engines/web/scaffold/tests/unit/rules.test.ts.tmpl",
+      "sha256": "39d436b22946a598912a3d67f3235dbd9e3fe79f69f41e819d7ad3d263517862",
+      "bytes": 1085,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/tsconfig.json",
+      "source": ".claude/engines/web/scaffold/tsconfig.json",
+      "sha256": "622b338b86fcf2498f2d883bc0cb2e53ec83fb1b9c747f02ec157513f9125da0",
+      "bytes": 358,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/scaffold/vite.config.ts",
+      "source": ".claude/engines/web/scaffold/vite.config.ts",
+      "sha256": "c4f69832d007c5be4a07025b688e53696cfad1e2d16d1087882cc11f6747cbee",
+      "bytes": 1131,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/phaser/package-lock.json",
+      "source": ".claude/engines/web/starters/phaser/package-lock.json",
+      "sha256": "e62c23ff152af047d642ec383f143ef7c7848cb15f7753ff53bdf607e5e036ab",
+      "bytes": 52690,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/phaser/package.json",
+      "source": ".claude/engines/web/starters/phaser/package.json",
+      "sha256": "972b28f5cfeecfb3904f7b015d5bb6353a63d0aa707aa345ab41c6518cd0533e",
+      "bytes": 717,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/phaser/src/main.ts",
+      "source": ".claude/engines/web/starters/phaser/src/main.ts",
+      "sha256": "d6fd67e37df5ff97b91b7251045f6eb823af56d0fcd17fc2d5e81734c2bd8487",
+      "bytes": 7428,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/pixi/package-lock.json",
+      "source": ".claude/engines/web/starters/pixi/package-lock.json",
+      "sha256": "c8133b59d14481f0d4d7cfba07d9567baf889ca4d68fe3072863f950e29f44ac",
+      "bytes": 56316,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/pixi/package.json",
+      "source": ".claude/engines/web/starters/pixi/package.json",
+      "sha256": "e2340a0255b96ad48886fde8eef4396f2fb6357191bbc58fe0557d28b58e5636",
+      "bytes": 719,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/pixi/src/main.ts",
+      "source": ".claude/engines/web/starters/pixi/src/main.ts",
+      "sha256": "1952c9113a086809e9024595e1fb7700f3cf600a56426fbd5593b08cdb578a37",
+      "bytes": 7348,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/three/package-lock.json",
+      "source": ".claude/engines/web/starters/three/package-lock.json",
+      "sha256": "82ecdaf9ceeacbe03b817af2164d226464b6cdb33cacc06ac893e3f09fca9565",
+      "bytes": 54838,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/three/package.json",
+      "source": ".claude/engines/web/starters/three/package.json",
+      "sha256": "7e8c7e4b630692f4c6be9570e6e9abf611c39a16f00efdab5df96cd3fda9af18",
+      "bytes": 749,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/engines/web/starters/three/src/main.ts",
+      "source": ".claude/engines/web/starters/three/src/main.ts",
+      "sha256": "1941dbfe076c83e9da9368e042ad040e6e00107e0a9bf9bec044327dfd51da1f",
+      "bytes": 7456,
+      "kind": "engine",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/art-direction.md",
+      "source": ".claude/genres/art-direction.md",
+      "sha256": "47352216483c19bacb00339202e89365f07bfc991a165056fc3e830a77100840",
+      "bytes": 6965,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets.yaml",
+      "source": ".claude/genres/chipsets.yaml",
+      "sha256": "c1563e75bfbf7f4ab4378e0f039ab3039af0b26ad79e51498dc4d77e80f56d5f",
+      "bytes": 16356,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/action-adventure.md",
+      "source": ".claude/genres/chipsets/action-adventure.md",
+      "sha256": "767e358fc98f5efd09f1dc59912587fdf97293a709f64c2f9d6af2d51d0abb9a",
+      "bytes": 4391,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/action-roguelite.md",
+      "source": ".claude/genres/chipsets/action-roguelite.md",
+      "sha256": "16d1407902a20e0adbd74425e7f79ec4e9d5260960fdd31bceda2d9178bc0919",
+      "bytes": 3552,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/action-rpg.md",
+      "source": ".claude/genres/chipsets/action-rpg.md",
+      "sha256": "42efbdb86a4c4aa6145931e3bfc75f0d6f0bae590caa1d09549c075a53f94d7d",
+      "bytes": 4230,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/arcade-classic.md",
+      "source": ".claude/genres/chipsets/arcade-classic.md",
+      "sha256": "ecc1905036b28be1496b9bc4be4c64d532792898186bc511630d715c30d938ad",
+      "bytes": 3989,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/arcade-sports.md",
+      "source": ".claude/genres/chipsets/arcade-sports.md",
+      "sha256": "34ae0976cf09347cb6276e58f97c4af2bf538511d71b2bcb85ae8ff843e1c151",
+      "bytes": 3963,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/async-multiplayer.md",
+      "source": ".claude/genres/chipsets/async-multiplayer.md",
+      "sha256": "49a06b9752133bff16e4c87eef65098beff59402073be9c15f0f491b212b2593",
+      "bytes": 4215,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/auto-battler.md",
+      "source": ".claude/genres/chipsets/auto-battler.md",
+      "sha256": "739a36dd84c2926313944240d9657f7d23c8c9095854c3101b6aa076cac39fe4",
+      "bytes": 4050,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/battle-royale.md",
+      "source": ".claude/genres/chipsets/battle-royale.md",
+      "sha256": "76009545551b4e618024cb634b9742e3d17f8c23013e1591a1a38fc40f3e5b5c",
+      "bytes": 3876,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/beat-em-up.md",
+      "source": ".claude/genres/chipsets/beat-em-up.md",
+      "sha256": "cf107e1c98a78dd5bb9b75124e13d27c730546637dbacaf9a817fbe1e77bc325",
+      "bytes": 3784,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/board-and-abstract.md",
+      "source": ".claude/genres/chipsets/board-and-abstract.md",
+      "sha256": "bbeece75ce604ff892724322c36652c8ecadc85028c1fe3c612b864bdd7f1ac8",
+      "bytes": 3886,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/card-battler.md",
+      "source": ".claude/genres/chipsets/card-battler.md",
+      "sha256": "6185f5e2dae3f6b37b0dc21361fc176096589f42c0008d0b4ebcd53c6ed85ff1",
+      "bytes": 4399,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/character-action.md",
+      "source": ".claude/genres/chipsets/character-action.md",
+      "sha256": "f78d6c133f581ca3e42d959d0f3a27a20e5e233b81bde87d5bee3ae885ee2d45",
+      "bytes": 3745,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/city-builder.md",
+      "source": ".claude/genres/chipsets/city-builder.md",
+      "sha256": "0261f2e82bac981b875881c16fe93e939109244738ff79764cf2bd5634bbe1ce",
+      "bytes": 4270,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/co-op.md",
+      "source": ".claude/genres/chipsets/co-op.md",
+      "sha256": "3096ec0c0f358fc83f5cc0012628eb3ef9b8e86414ac2d01dcb15537c5101e7c",
+      "bytes": 4489,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/colony-sim.md",
+      "source": ".claude/genres/chipsets/colony-sim.md",
+      "sha256": "8f1f190eb0f0ead7de54ed47182e9e28ae6b8a61f19921ba716cb8e1b0c59798",
+      "bytes": 4276,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/competitive-multiplayer.md",
+      "source": ".claude/genres/chipsets/competitive-multiplayer.md",
+      "sha256": "1e67518bb5cb7d6a6453b8aacb27ebe481f4ecf851cb93b5eda7a76a806671bd",
+      "bytes": 4217,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/cozy-cleanup.md",
+      "source": ".claude/genres/chipsets/cozy-cleanup.md",
+      "sha256": "28c63a1cad4e86c9696faf7f5ad7fcbb2edad26e30e4b08e33e90529dd3f6071",
+      "bytes": 3788,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/creature-collector.md",
+      "source": ".claude/genres/chipsets/creature-collector.md",
+      "sha256": "9e7e3af6ae53401363b390aee2e5bc71c97792a57be8e122d5e8ac787f58f9e6",
+      "bytes": 3871,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/detective.md",
+      "source": ".claude/genres/chipsets/detective.md",
+      "sha256": "32b3ed9f968b1bf222f7c1a9adad6d741440cf93adedfa33285e9c312140ad19",
+      "bytes": 4060,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/dungeon-crawler.md",
+      "source": ".claude/genres/chipsets/dungeon-crawler.md",
+      "sha256": "71792e7f81cf183e1e26c33a8be6247795b1a178b1c62f2f419f90226e2e9ee6",
+      "bytes": 3230,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/endless-runner.md",
+      "source": ".claude/genres/chipsets/endless-runner.md",
+      "sha256": "02a64ddff67913126b1d68d1375496b344e33c42a7c40fae86a036e2584b1d10",
+      "bytes": 3543,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/extraction.md",
+      "source": ".claude/genres/chipsets/extraction.md",
+      "sha256": "a571b96789bbe7170fe6c2995c1c2ae3a5c4112730f2149784457b62f9ba2e53",
+      "bytes": 4260,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/factory-automation.md",
+      "source": ".claude/genres/chipsets/factory-automation.md",
+      "sha256": "f4f9f8e4b763aca24855dee3234662915b89c15eec3ccd7cab736d90d77d31d2",
+      "bytes": 4214,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/falling-block-puzzle.md",
+      "source": ".claude/genres/chipsets/falling-block-puzzle.md",
+      "sha256": "ef220818d1128c3b0ec3c1708a69276d5de38b007d2dbae623557749cab78f9d",
+      "bytes": 3227,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/farming-life-sim.md",
+      "source": ".claude/genres/chipsets/farming-life-sim.md",
+      "sha256": "6a3500a2f35e4b08c1fb8cffbf7a005de8793093754fd40124664ea5f5e10fb8",
+      "bytes": 4360,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/fighting.md",
+      "source": ".claude/genres/chipsets/fighting.md",
+      "sha256": "e4746d77858f1a3ca3dc8dbbae039342199d153c61198c7f45a8970fe13096b1",
+      "bytes": 4050,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/first-person-shooter.md",
+      "source": ".claude/genres/chipsets/first-person-shooter.md",
+      "sha256": "043b98a878427ae30908e3237f0b922dcf588a8492edc5145190e09ccf04d852",
+      "bytes": 3830,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/fishing.md",
+      "source": ".claude/genres/chipsets/fishing.md",
+      "sha256": "5280555485947ec48e19be17bdb3fed64d603b018b763955488f798080fb2747",
+      "bytes": 3763,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/flight.md",
+      "source": ".claude/genres/chipsets/flight.md",
+      "sha256": "25ab104a04673c0d73b7100c68b67a2515db1cb72fb16f2b0e93a79ec9165f1f",
+      "bytes": 4187,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/grid-puzzle.md",
+      "source": ".claude/genres/chipsets/grid-puzzle.md",
+      "sha256": "a7e40d4b35698d5808d3b87ac6a9333e8da8f19a2d970d4ead1c687eec0c85f1",
+      "bytes": 4228,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/hidden-object.md",
+      "source": ".claude/genres/chipsets/hidden-object.md",
+      "sha256": "8c38d199a1494f1301284f78d7f6363ec831a17cefac2e80e0840a808b2139da",
+      "bytes": 3159,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/idle-incremental.md",
+      "source": ".claude/genres/chipsets/idle-incremental.md",
+      "sha256": "1241f3da5b969d9b9a1b93ca0288a6a496d8765261ba579c2556b55ec67b0cd3",
+      "bytes": 4219,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/level-maker.md",
+      "source": ".claude/genres/chipsets/level-maker.md",
+      "sha256": "18f715fcd0ea7da43683c71c0578469ff7acaec3d5353f5b3c369b9d72039eff",
+      "bytes": 3825,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/logic-puzzle.md",
+      "source": ".claude/genres/chipsets/logic-puzzle.md",
+      "sha256": "32a6865594812783f5b0f7cd026a236a16319ce644ff1dc6b4c8626749cdebc6",
+      "bytes": 3570,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/management-tycoon.md",
+      "source": ".claude/genres/chipsets/management-tycoon.md",
+      "sha256": "9e2f348ab496e9b08211ac5877bf2886f33f333bf28ac27766f2b63560a91c0c",
+      "bytes": 3920,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/metroidvania.md",
+      "source": ".claude/genres/chipsets/metroidvania.md",
+      "sha256": "302e63459463af7b2cd37f9a60a4f65d6f68bfbef633e3929d56d21000080d03",
+      "bytes": 4009,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/mining.md",
+      "source": ".claude/genres/chipsets/mining.md",
+      "sha256": "d0df05709a85e1555ed9f9d59782c8c8e5088e2d9810ed0b8806d1be7bc75957",
+      "bytes": 3894,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/mmo.md",
+      "source": ".claude/genres/chipsets/mmo.md",
+      "sha256": "efdcf745afab30b92c9d55e2d661c3e936dbb44d6afc599cd2377d1cd39b0e80",
+      "bytes": 4647,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/moba.md",
+      "source": ".claude/genres/chipsets/moba.md",
+      "sha256": "92df5e41f379f518b9d3f9e9252ab1c7430327f20eb35f22ba38d4462eaca639",
+      "bytes": 4009,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/parkour.md",
+      "source": ".claude/genres/chipsets/parkour.md",
+      "sha256": "5d5e840434a3dae13c88e4a7417e34eedb65dc57baa3930081eecee6432b0d87",
+      "bytes": 3888,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/party-game.md",
+      "source": ".claude/genres/chipsets/party-game.md",
+      "sha256": "3f78aa289d68f7d42b0d4301475122ac85ab488fbe6d7af600d8650f510782f8",
+      "bytes": 4560,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/pet-raising.md",
+      "source": ".claude/genres/chipsets/pet-raising.md",
+      "sha256": "2e46977d95623251bd67dbdf5ce17885f6a97716dcde5240903de2c14c475cd4",
+      "bytes": 3358,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/physics-puzzle.md",
+      "source": ".claude/genres/chipsets/physics-puzzle.md",
+      "sha256": "3a4d1899bdccfdb9f7aa84bd02952628986295c56d67d9db8a2999225252943a",
+      "bytes": 4141,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/platformer.md",
+      "source": ".claude/genres/chipsets/platformer.md",
+      "sha256": "ba415c89dd02da089b458b46cd6844a88fb58ce226689a858484c4779ef160bd",
+      "bytes": 3156,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/point-and-click.md",
+      "source": ".claude/genres/chipsets/point-and-click.md",
+      "sha256": "2f21ee5c3d4031082114e631ea0bb39206ee33237e048d27d1110ea9b9d9e8b7",
+      "bytes": 4169,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/puzzle-platformer.md",
+      "source": ".claude/genres/chipsets/puzzle-platformer.md",
+      "sha256": "7e92325b71a9e3f598d8272fe22c9cd706cbbca43c7f24102b5cb02a03f42fa8",
+      "bytes": 3963,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/racing.md",
+      "source": ".claude/genres/chipsets/racing.md",
+      "sha256": "cc4322eb31e913a084ec24880d8aed93a538e2dbcb15562831928acd440af805",
+      "bytes": 4303,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/real-time-strategy.md",
+      "source": ".claude/genres/chipsets/real-time-strategy.md",
+      "sha256": "634abdeda4ad1d06148e6cb55ac68ce81a2e1bdf27eafbfc40e0b89128de88d6",
+      "bytes": 4257,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/rhythm.md",
+      "source": ".claude/genres/chipsets/rhythm.md",
+      "sha256": "faa16faab62170963d33a105ae778446af92f9e6a2e27b2185f0658595350154",
+      "bytes": 4420,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/roguelike-deckbuilder.md",
+      "source": ".claude/genres/chipsets/roguelike-deckbuilder.md",
+      "sha256": "b049426e03b3529e285ce1f7b87133cecb77b2a70f6731dac10afb1415541c34",
+      "bytes": 4400,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/sailing.md",
+      "source": ".claude/genres/chipsets/sailing.md",
+      "sha256": "582c53b67e475930a7c3c94256a69da3ba84d857a47a0c5f303ea528ebe0dd0c",
+      "bytes": 3410,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/sandbox.md",
+      "source": ".claude/genres/chipsets/sandbox.md",
+      "sha256": "17326bacb47f196de05d18b7196c4979c7ce6357bc52402993f3c868c8b5066a",
+      "bytes": 4416,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/shoot-em-up.md",
+      "source": ".claude/genres/chipsets/shoot-em-up.md",
+      "sha256": "197ea131b659a959545cca7442cd280d847a62fafe4618db3a9a6c0cedaf212c",
+      "bytes": 4042,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/skate-and-surf.md",
+      "source": ".claude/genres/chipsets/skate-and-surf.md",
+      "sha256": "09710b9db2d392a61a6e81e33dd4adf5ee3d9a459f19f792802a5ef93b5f41ba",
+      "bytes": 3683,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/soulslike.md",
+      "source": ".claude/genres/chipsets/soulslike.md",
+      "sha256": "3a7fb901243f4112ca37e08fb1429f67a947be81f4bcdede80b35c89a03caf54",
+      "bytes": 4078,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/stealth.md",
+      "source": ".claude/genres/chipsets/stealth.md",
+      "sha256": "95d5bc90be1bc80796891bed55291c137dc52c4af636cd87acb204c568498875",
+      "bytes": 4544,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/survival-crafting.md",
+      "source": ".claude/genres/chipsets/survival-crafting.md",
+      "sha256": "e3547728aae45c6f7653dcae7e40e00c9be6ede942bc23d76b21214919986b4c",
+      "bytes": 4313,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/survival-horror.md",
+      "source": ".claude/genres/chipsets/survival-horror.md",
+      "sha256": "a484a8aa1c31969b686d6a21d349fa6a58c1259f98bc140c8e2baba3441e8086",
+      "bytes": 4195,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/survivors-like.md",
+      "source": ".claude/genres/chipsets/survivors-like.md",
+      "sha256": "727ee12caf8f58baca0961b51d64724fad02d9e09e84159d0bd5196e36c34ec2",
+      "bytes": 4284,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/tactical-rpg.md",
+      "source": ".claude/genres/chipsets/tactical-rpg.md",
+      "sha256": "88359427346e7b7fe623da2187d2bfb845c4e8eba68f379bfc139a8de1fd207f",
+      "bytes": 4114,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/tower-defense.md",
+      "source": ".claude/genres/chipsets/tower-defense.md",
+      "sha256": "00a7f31e4f41ded66413f236351756faab79ba030541a227b6a0cafebe3ecc4f",
+      "bytes": 3962,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/traditional-roguelike.md",
+      "source": ".claude/genres/chipsets/traditional-roguelike.md",
+      "sha256": "797cb484d8f70d30cd9601cb7099882c1c3a9d191f33a2d96367473a91da59f5",
+      "bytes": 4514,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/trivia-quiz.md",
+      "source": ".claude/genres/chipsets/trivia-quiz.md",
+      "sha256": "0cc4ae601e8eef50dd5eca9ce8cb3002a5b21557e02f3fac8de5a08cca97dd55",
+      "bytes": 3150,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/turn-based-jrpg.md",
+      "source": ".claude/genres/chipsets/turn-based-jrpg.md",
+      "sha256": "da87a90cb4f52e761e075ab83ca3e08b186fc3e19fb948552cacd5de99aee97e",
+      "bytes": 3823,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/turn-based-strategy.md",
+      "source": ".claude/genres/chipsets/turn-based-strategy.md",
+      "sha256": "6444601992afe7273e843726ccc6f83b553adf20fc70d98961fce500652433c1",
+      "bytes": 4371,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/twin-stick-shooter.md",
+      "source": ".claude/genres/chipsets/twin-stick-shooter.md",
+      "sha256": "5607aaa148ed8a1fa1ff58ab53bf61762431cf76a97341141b0bfac12326bbce",
+      "bytes": 3787,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/visual-novel.md",
+      "source": ".claude/genres/chipsets/visual-novel.md",
+      "sha256": "ad1d82b4b087190e1759ecf645de7e7b65a9135db1046e532388ab6dbd20d8a7",
+      "bytes": 4319,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/walking-sim.md",
+      "source": ".claude/genres/chipsets/walking-sim.md",
+      "sha256": "9518043ce27db4a39fe017fe64b28a9da0f164464b03034474e94a727513efb2",
+      "bytes": 4461,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/chipsets/word-game.md",
+      "source": ".claude/genres/chipsets/word-game.md",
+      "sha256": "198e7f66f0a44e6d4d83b0520da66e7ebc40808746d8ee2623845608c090009b",
+      "bytes": 3579,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/mashups.md",
+      "source": ".claude/genres/mashups.md",
+      "sha256": "23eb81de24e854c6f316d5b201a6fbfe34ef709b91ce5605500b87ea4b825df0",
+      "bytes": 8758,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/online-and-devices.md",
+      "source": ".claude/genres/online-and-devices.md",
+      "sha256": "e240965223e7e18579285a35fb21f718794723c26a6a44409d018d5d2e5b3229",
+      "bytes": 2999,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/genres/sources.md",
+      "source": ".claude/genres/sources.md",
+      "sha256": "bb2a20d9d6a32a774f657171137960cd26ffd452b17e6f7de633c27c28125575",
+      "bytes": 17565,
+      "kind": "genre",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/gitattributes.template",
+      "source": ".gitattributes",
+      "sha256": "7ce17c67346ee68a2227ce8794136c8735acce3d3e60202fc4bfe304dd39a126",
+      "bytes": 1494,
+      "kind": "template",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/gitignore.template",
+      "source": ".gitignore",
+      "sha256": "380e0c2feb89516a27740686bc934086a8789ff42bbc0a90d93d6048e2f82982",
+      "bytes": 3295,
+      "kind": "template",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/project.yaml",
+      "source": "project.yaml",
+      "sha256": "6537591884ecbc736cf289a7ec8716ddec3d1e34870914ca2566fcf6b3f029a0",
+      "bytes": 1173,
+      "kind": "template",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/INDEX.md",
+      "source": null,
+      "sha256": "766c99f5aa36f3fa8ed687cf3a3bca244dfb50a67e0b5a03b7a47b6a7279d75a",
+      "bytes": 2094,
+      "kind": "rule-index",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/rules/agent-memory.md",
+      "source": ".claude/rules/agent-memory.md",
+      "sha256": "48320799cb984d598b66a866cc6f9ed529ebc90327d3e8fe1a2fa3695b001137",
+      "bytes": 3134,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/ai-code.md",
+      "source": ".claude/rules/ai-code.md",
+      "sha256": "23719730e64627bfd5f07dd75a8b1dcfc7f1b35543c24bed78e518430542b1b5",
+      "bytes": 753,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/data-files.md",
+      "source": ".claude/rules/data-files.md",
+      "sha256": "1639325ba78b04e7a447faae101932ea3bddf8a4d0917e920551691e7175eac1",
+      "bytes": 2491,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/design-docs.md",
+      "source": ".claude/rules/design-docs.md",
+      "sha256": "84e96e95d079fc20114530875252626f8c537f3bb2237758b933de4bab047b05",
+      "bytes": 2199,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/engine-code.md",
+      "source": ".claude/rules/engine-code.md",
+      "sha256": "0c4d68da1f3ae79619001e1115c054a9e6cdeccf02dee98d16c7fc4f5da757d5",
+      "bytes": 2035,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/gameplay-code.md",
+      "source": ".claude/rules/gameplay-code.md",
+      "sha256": "4f10ff5d6d0897a0301d8d8707fd806c42fe8fca113f9cbb218002467e9da366",
+      "bytes": 1482,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/narrative.md",
+      "source": ".claude/rules/narrative.md",
+      "sha256": "be8925e4d9a6242eb7db40fd918bdc94aa6f40e498f9e3aa8d7ffe27ede4a819",
+      "bytes": 755,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/network-code.md",
+      "source": ".claude/rules/network-code.md",
+      "sha256": "ff65f01bdaa2e571caca0dd025001fb6e043b3f2e16454eba36e24fbff8d12ca",
+      "bytes": 811,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/prototype-code.md",
+      "source": ".claude/rules/prototype-code.md",
+      "sha256": "99a075a65adea8f13a651edf26eab50dd8b9ea0b568228d0f8e59d92b3c1b619",
+      "bytes": 3170,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/scene-files.md",
+      "source": ".claude/rules/scene-files.md",
+      "sha256": "c184c693e5f31a21faa66512d305881f446b62209aaabfaf6b78749907ea480c",
+      "bytes": 1859,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/shader-code.md",
+      "source": ".claude/rules/shader-code.md",
+      "sha256": "e52f3a5fc123771c333038d141fc0053a34cf36495798e352b97e710e1c44e33",
+      "bytes": 2179,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/skill-authoring.md",
+      "source": ".claude/rules/skill-authoring.md",
+      "sha256": "62c5205180f7d97f8e512d252596e3453cb8d8b6d7bd389b08209d052907b28c",
+      "bytes": 4121,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/test-standards.md",
+      "source": ".claude/rules/test-standards.md",
+      "sha256": "9343cac59c1bcb10809e3ea3689206dfbdd71f923cfc73dcfc646fb8efb57ea0",
+      "bytes": 4359,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/rules/ui-code.md",
+      "source": ".claude/rules/ui-code.md",
+      "sha256": "3e956ed2b2995a3e20022f0bba08f6d8074e43c08fe3a1164801201271a9a524",
+      "bytes": 716,
+      "kind": "rule",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/adr-dep-graph.sh",
+      "source": ".claude/scripts/adr-dep-graph.sh",
+      "sha256": "3e095cdd5351e14c4062df817d0642e7ca721712b4b30f340da01043e0c6ada3",
+      "bytes": 8847,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/adr-status.sh",
+      "source": ".claude/scripts/adr-status.sh",
+      "sha256": "5f70bddfadcdbcaf526cb1f965ced66f88ac49d3ec96bd859166c404b03f810d",
+      "bytes": 13596,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/agent-check.sh",
+      "source": ".claude/scripts/agent-check.sh",
+      "sha256": "054e0003015e5e4e2de2427093c898134c96984e99ccc7a5d5a24fa7ca1a3447",
+      "bytes": 17035,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/artifact-check.sh",
+      "source": ".claude/scripts/artifact-check.sh",
+      "sha256": "a1767399107f76bad6039f0dcb8d67e6f182c0ebadf1dd7bb99fb7e232512da3",
+      "bytes": 13454,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/asset-scan.sh",
+      "source": ".claude/scripts/asset-scan.sh",
+      "sha256": "bd2ed73612fb43f634ca5ca5386f5ea1e597c6185585ad30c0a588a57a25ec22",
+      "bytes": 33803,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/bug-stats.sh",
+      "source": ".claude/scripts/bug-stats.sh",
+      "sha256": "300cd95d94a5df658a04c451216394a9c836af8e415f57a5944f49780c5ae11f",
+      "bytes": 10667,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/code-markers.sh",
+      "source": ".claude/scripts/code-markers.sh",
+      "sha256": "044e5d298dbc04e7d05546729510c32a8ed7dd3e7d24d8618cc7c6c8c37b17bf",
+      "bytes": 10533,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/compat-inventory.sh",
+      "source": ".claude/scripts/compat-inventory.sh",
+      "sha256": "15d3d501ee857e49de3c58e5cb8895528155a161380981c2e5c3c9389676a349",
+      "bytes": 24081,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/config-set.sh",
+      "source": ".claude/scripts/config-set.sh",
+      "sha256": "fb11c13351feebbfe5f9f26a67c92ac0045946424ca5c8e450209df1ff7d1829",
+      "bytes": 26755,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/content-count.sh",
+      "source": ".claude/scripts/content-count.sh",
+      "sha256": "809c681a145c729e0ac72240654a51bad29506a31d8ab4cba335f357ca522e48",
+      "bytes": 19955,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/cut-apply.sh",
+      "source": ".claude/scripts/cut-apply.sh",
+      "sha256": "0666316c5196a1dd3aede89a3c28fcc72d19d5ef0156a2c3940e29fae3f23da5",
+      "bytes": 17199,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/cut-read.sh",
+      "source": ".claude/scripts/cut-read.sh",
+      "sha256": "ae21f2d18e066ba266c29a26a0c13f229fd9e767f4d4c7a208c5b4f58588ca82",
+      "bytes": 13010,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/debt-register.sh",
+      "source": ".claude/scripts/debt-register.sh",
+      "sha256": "3178089ce268e6b37881d8aea812a310520d641b5291aa1ef59beffee576cf88",
+      "bytes": 22396,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/door-in.sh",
+      "source": ".claude/scripts/door-in.sh",
+      "sha256": "7e88cd7c7d2012d0bc590761ba9a2d1448264bb6e8a3a5a29b3d874e185aaba4",
+      "bytes": 19038,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/engine-row.awk",
+      "source": ".claude/scripts/engine-row.awk",
+      "sha256": "ec864b9e71698568fec71105abba76478aabfd917e93b15e29b6786289f4e539",
+      "bytes": 1492,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/flaky-stats.sh",
+      "source": ".claude/scripts/flaky-stats.sh",
+      "sha256": "dca2b905b0baa7a2a5bbc6d74e9e664bcb0cd1b295a30610c2bf60f68fa0f5fd",
+      "bytes": 17857,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/game-read.sh",
+      "source": ".claude/scripts/game-read.sh",
+      "sha256": "e6df933128a7c282d5f8973fb3243ac570b6f124c33d17d09d3918ba31851f60",
+      "bytes": 12631,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/gdd-structure-check.sh",
+      "source": ".claude/scripts/gdd-structure-check.sh",
+      "sha256": "b45d1d07f1ecbb2488eb86c861d75d99666b1fee0c425635d7f971a5268b6627",
+      "bytes": 6032,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/godot-parse-check.gd",
+      "source": ".claude/scripts/godot-parse-check.gd",
+      "sha256": "685cda0edab6e721399069ff0fa5a6685a61b024ddb8dff3c61783a1a1ade81f",
+      "bytes": 1238,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/hook-input.sh",
+      "source": ".claude/scripts/hook-input.sh",
+      "sha256": "7a0ec2638bb31eb10c4c81b36fed81ac11b067a9297c481212cc3b45835ac7b7",
+      "bytes": 12284,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/inputs-check.sh",
+      "source": ".claude/scripts/inputs-check.sh",
+      "sha256": "e1de6da6b4851fccf2cf8ac5fc86640367c0adbfbb21ded50858da5815b5140d",
+      "bytes": 7496,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/itch-zip.sh",
+      "source": ".claude/scripts/itch-zip.sh",
+      "sha256": "ab872a55497f0806740f40d11b15bb407e0d7bb58de8cc052d2ed272ac25f4ad",
+      "bytes": 6665,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/json-flat.awk",
+      "source": ".claude/scripts/json-flat.awk",
+      "sha256": "9ea94aa603a3e09e9932f5eb22ca9aeb88f50996a9a437e996fead92ee471919",
+      "bytes": 3429,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/md-section.sh",
+      "source": ".claude/scripts/md-section.sh",
+      "sha256": "4b441dc1352b283dd3428e9aed1a8d3d33cfbd6fd2c8994ebd8c7d8a8e9221d8",
+      "bytes": 17788,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/migrate-v1-config.sh",
+      "source": ".claude/scripts/migrate-v1-config.sh",
+      "sha256": "e6e1d391d5b7a9a48930a5928b3e58d40d31dcf5aff3d51191fcde55bd95dd96",
+      "bytes": 36221,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-check.sh",
+      "source": ".claude/scripts/one-shot-check.sh",
+      "sha256": "9d0e4b8cffffd0d160c7e0254652c6a832e1621c2ffc95f9fa7d21daa786b9c3",
+      "bytes": 31104,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-driver.js",
+      "source": ".claude/scripts/one-shot-driver.js",
+      "sha256": "3effaad08fbed1be6aa44ccd607ce7395b79283c5063f45bfef33aaec4ac36b7",
+      "bytes": 44979,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-grow.sh",
+      "source": ".claude/scripts/one-shot-grow.sh",
+      "sha256": "2d1dde09bc3cfa379d18b33245dba08993420c5dd77673e5d3d294cbae849d66",
+      "bytes": 28779,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-new.sh",
+      "source": ".claude/scripts/one-shot-new.sh",
+      "sha256": "21112a669e4737007dfcdac570489a7840acc5a8f9cf09cade53b23b80036416",
+      "bytes": 7825,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-run.sh",
+      "source": ".claude/scripts/one-shot-run.sh",
+      "sha256": "3de9551c6df483784cb9224240d037272f65ab018d053d98f82436fa8b62db05",
+      "bytes": 13066,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-share.sh",
+      "source": ".claude/scripts/one-shot-share.sh",
+      "sha256": "15aab945a25fb6b999051160d4282188814c82a84afd5702e2f5618971ea0023",
+      "bytes": 4158,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/one-shot-tune.sh",
+      "source": ".claude/scripts/one-shot-tune.sh",
+      "sha256": "ae2cc7798a365b09cf77295663190874f68fd62b99a48469891452d4b1e70855",
+      "bytes": 11233,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/page-shot.sh",
+      "source": ".claude/scripts/page-shot.sh",
+      "sha256": "68019371802634d7a3f04aba863f407f96ee349a2e8b0c9ba5cc954687b77ec4",
+      "bytes": 15221,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/plan-math.sh",
+      "source": ".claude/scripts/plan-math.sh",
+      "sha256": "056ae9e2b05b1ff9cbce3015bb6c89629819fbe1efbca0c2098bccaab4035237",
+      "bytes": 11445,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/project-coherence.sh",
+      "source": ".claude/scripts/project-coherence.sh",
+      "sha256": "d1405099ec8086d250ec72b6e76ef345de6631b8771f4eea9d7dce957f44b7b2",
+      "bytes": 17544,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/project-state.sh",
+      "source": ".claude/scripts/project-state.sh",
+      "sha256": "9362c820e4645f9c11d3b0af4466d5cae7bdefbe3cace16ad9b21a0867ff59ef",
+      "bytes": 14051,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/read-guard.sh",
+      "source": ".claude/scripts/read-guard.sh",
+      "sha256": "fea3167d8ff052e8d29d32787416326312e0cd19f787a380540b8a7cf7fcdc09",
+      "bytes": 6319,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/references-save.sh",
+      "source": ".claude/scripts/references-save.sh",
+      "sha256": "3c22e767335fd660b315ab7363704a9b01282c3e89aa87670a10711b2f207f47",
+      "bytes": 847,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/registry.sh",
+      "source": ".claude/scripts/registry.sh",
+      "sha256": "562195fa368f490803d23a093288750facb45b9b4707f2869ac6426f779bb3be",
+      "bytes": 35480,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/review-receipts.sh",
+      "source": ".claude/scripts/review-receipts.sh",
+      "sha256": "0e2e2efdfee5985e1b6c39b58167fbdfb581b36cfec355af12bfa96b0437c66d",
+      "bytes": 17764,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/review-scope.sh",
+      "source": ".claude/scripts/review-scope.sh",
+      "sha256": "38561af878e8a280d53a84104ac293d7bca9cceb1b931b9b672261df9f2a5c5b",
+      "bytes": 5123,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/rotate-session-state.sh",
+      "source": ".claude/scripts/rotate-session-state.sh",
+      "sha256": "d9cabffffee3043b239cba39c82614bfa1402bff152971116d3de33a3f1cd374",
+      "bytes": 6404,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/session-state.sh",
+      "source": ".claude/scripts/session-state.sh",
+      "sha256": "5742ff309f0c0d8c6ed252bf97dd766dda1347cc1b9a583efc832f02442fbba3",
+      "bytes": 9926,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/set-stage.sh",
+      "source": ".claude/scripts/set-stage.sh",
+      "sha256": "ce580f5943851e11f0655b0996a9e079318c151a6ee8ee096842ba767d863135",
+      "bytes": 13827,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/skill-lint.sh",
+      "source": ".claude/scripts/skill-lint.sh",
+      "sha256": "63b9cc3d4044ce3f62aaad50f21128d838933ceb282e69d2890584d143e5dd44",
+      "bytes": 12706,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/story-facts.sh",
+      "source": ".claude/scripts/story-facts.sh",
+      "sha256": "ce25dda16f16dd9ca204576f6d88e342cce3e35acaf0e774797d05a6486042cc",
+      "bytes": 15763,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/story-status.sh",
+      "source": ".claude/scripts/story-status.sh",
+      "sha256": "143e4092e7828cf576f421c873acda0b98fc440d2dc3933dc58e7c785107d562",
+      "bytes": 3587,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/test-run.sh",
+      "source": ".claude/scripts/test-run.sh",
+      "sha256": "28ea962ca5fbbc196d838553f99a021ff8b144f97f4969a90e20e8b04863406a",
+      "bytes": 38843,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/test-scaffold.sh",
+      "source": ".claude/scripts/test-scaffold.sh",
+      "sha256": "66553514d09f20d9d7f8416a95d3c0e25cccc761cf93680badf1f33f371785a3",
+      "bytes": 33217,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/vendor-three.sh",
+      "source": ".claude/scripts/vendor-three.sh",
+      "sha256": "af34f91cbb2009b64dc31bdcdbcd91e22e8635a8604aac0c22c1e5bbb99f8546",
+      "bytes": 6668,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/web-detect.sh",
+      "source": ".claude/scripts/web-detect.sh",
+      "sha256": "5f561930b9b28848fd5600d379c36b70d89607cda56c2f97f9736111d29492d9",
+      "bytes": 17349,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/web-scaffold.sh",
+      "source": ".claude/scripts/web-scaffold.sh",
+      "sha256": "e0c62714a65f13e1bdc4ecb3c346e176424e9bba39aeb5562609369af937f1bd",
+      "bytes": 9123,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/write-guard.sh",
+      "source": ".claude/scripts/write-guard.sh",
+      "sha256": "b645b4d9ca18bb937e5d62721a00ae38ab13ad2701372fd02c3da553f8ec1393",
+      "bytes": 22582,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scripts/yaml-get.awk",
+      "source": ".claude/scripts/yaml-get.awk",
+      "sha256": "f0931b2ac944d4c45d6a661e5ee98c3fb929ef6abf9cdf80bb1033e40785237b",
+      "bytes": 3516,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/SKILL.md",
+      "source": ".claude/skills/adopt/SKILL.md",
+      "sha256": "26f824e40e221c5cf3e2139e6900afc5779cbeddf052b37dacc88163655d6e48",
+      "bytes": 5023,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/1-detect.md",
+      "source": ".claude/skills/adopt/references/1-detect.md",
+      "sha256": "6ac8d561b6830013abf627a7cd78e96067dfd0f7b4f685fa89220fcde938195a",
+      "bytes": 3860,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/2-format-audit.md",
+      "source": ".claude/skills/adopt/references/2-format-audit.md",
+      "sha256": "c3f1154a0d633da5fa0af9f478572aa1d84377434e62cdda985c28958ae7b602",
+      "bytes": 10118,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/3-classify.md",
+      "source": ".claude/skills/adopt/references/3-classify.md",
+      "sha256": "ba708873c7a72055da515a7f290be80b6a6b8e63610b4f6a1549fab82ed9e042",
+      "bytes": 1298,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/4-migration-plan.md",
+      "source": ".claude/skills/adopt/references/4-migration-plan.md",
+      "sha256": "27386c73a5fde71606320013f80d55d093c3cbbdca0318dbcbf70d13a9f7b99e",
+      "bytes": 2767,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/5-summary.md",
+      "source": ".claude/skills/adopt/references/5-summary.md",
+      "sha256": "fb2285724ab1dc1731fb8971ff8f402fc1ba7291faba359ac07d496df54477eb",
+      "bytes": 1881,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/6-write.md",
+      "source": ".claude/skills/adopt/references/6-write.md",
+      "sha256": "41237efc5d0dc90ebe41d77a0e457f0d9fe73bb34e12de30e8a22c2023475de2",
+      "bytes": 3484,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/adopt/references/7-first-action.md",
+      "source": ".claude/skills/adopt/references/7-first-action.md",
+      "sha256": "2646ea21cdaeec1099cd40d83cbaed2c0af6a62cd6dd7e13d53c9fdb4657f1cc",
+      "bytes": 2758,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/CONTRACT.md",
+      "source": ".claude/skills/architecture-decision/CONTRACT.md",
+      "sha256": "3b29f4a657682fe65315f97f206758bcae5467da72e3a535948f6256f9e5a976",
+      "bytes": 10794,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/SKILL.md",
+      "source": ".claude/skills/architecture-decision/SKILL.md",
+      "sha256": "6b41a6951b77d6112af147f2ea59b0ddc2c225f6fa04d19171834c62af3bcb87",
+      "bytes": 6908,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/references/0-accept.md",
+      "source": ".claude/skills/architecture-decision/references/0-accept.md",
+      "sha256": "730093a27c39cd394f59c73549b952cb38c13186df9a11069bf8a4eed2761485",
+      "bytes": 5136,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/references/0-retrofit.md",
+      "source": ".claude/skills/architecture-decision/references/0-retrofit.md",
+      "sha256": "e8be44b2a1e86831b8c2e9f3035a380897ec2581b38ad006a01a0f05c8381ab8",
+      "bytes": 3734,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/references/1-engine-context.md",
+      "source": ".claude/skills/architecture-decision/references/1-engine-context.md",
+      "sha256": "0e0e4e96781ee752bff34d705c1dc26359fd662b50087ae7780495ddfaea353c",
+      "bytes": 1788,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/references/3-gather-context.md",
+      "source": ".claude/skills/architecture-decision/references/3-gather-context.md",
+      "sha256": "b2aa9e9b274a24dd57321a2600d6f6d504549d1a006abfe0655a3a4680eaa96c",
+      "bytes": 3561,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/references/4-decide.md",
+      "source": ".claude/skills/architecture-decision/references/4-decide.md",
+      "sha256": "fc258b5f91b22acb8dbd5b24a5e0e26ade999044378f66be3240320fcc2eb144",
+      "bytes": 3737,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-decision/references/5-generate.md",
+      "source": ".claude/skills/architecture-decision/references/5-generate.md",
+      "sha256": "94da27ee8b1d407fe01c757f9456794a0cf1d164facdb086db7896705c2d6494",
+      "bytes": 13010,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/SKILL.md",
+      "source": ".claude/skills/architecture-review/SKILL.md",
+      "sha256": "d7c28453dbfc8dd2eacd72f8b52bfce466c9d1261a0318c1b9b477b99180622e",
+      "bytes": 6028,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/1-load.md",
+      "source": ".claude/skills/architecture-review/references/1-load.md",
+      "sha256": "6fdbcb4713af410f81aa1e796fcfcc56e0bfbc20122f1f7068527e0343fd4a62",
+      "bytes": 10119,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/2-extract-requirements.md",
+      "source": ".claude/skills/architecture-review/references/2-extract-requirements.md",
+      "sha256": "c34e4466059db1c71ccbd42946a91ee62964db38f761f333288cb59db2a84263",
+      "bytes": 3505,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/3-traceability.md",
+      "source": ".claude/skills/architecture-review/references/3-traceability.md",
+      "sha256": "5aeeb54d51198fe0e429878f4adcb663904be372294579595c9fe7f18ede64f6",
+      "bytes": 5915,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/4-conflicts.md",
+      "source": ".claude/skills/architecture-review/references/4-conflicts.md",
+      "sha256": "86fb9427924e19fdf878d4bee9f5df78e6b5757ee04c2de75ce523b46fab6b12",
+      "bytes": 4008,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/5-engine.md",
+      "source": ".claude/skills/architecture-review/references/5-engine.md",
+      "sha256": "42714c77101951cd84c3021051a1e915f265ab3a017b15cd3bbc91dcdd962ae0",
+      "bytes": 5588,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/6-document-coverage.md",
+      "source": ".claude/skills/architecture-review/references/6-document-coverage.md",
+      "sha256": "f902dc64c01721cee13fd880a3670704c409cc82b9686eb7c0b7609dbdd5fcb7",
+      "bytes": 1044,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/7-report.md",
+      "source": ".claude/skills/architecture-review/references/7-report.md",
+      "sha256": "9e94874eaf3fc6252fc763dda1dc3798fdb90230ed4a3e0042a929b1743aca4c",
+      "bytes": 3777,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/8-write.md",
+      "source": ".claude/skills/architecture-review/references/8-write.md",
+      "sha256": "0864b1b8f3c41add5873f4cdd0d6c756986018e1ac5a7282e2370646c25954e9",
+      "bytes": 8537,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/9-handoff.md",
+      "source": ".claude/skills/architecture-review/references/9-handoff.md",
+      "sha256": "856109b4a9a6006c78d88844f54366754ce5ca3b74ddd8c840c9fb8bf8709a62",
+      "bytes": 2104,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/architecture-review/references/lens-engine.md",
+      "source": ".claude/skills/architecture-review/references/lens-engine.md",
+      "sha256": "86fae08efe3f23927d8203fd09c29899ed9bf7da0088d0a45842138babd85e2c",
+      "bytes": 3886,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/art-bible/SKILL.md",
+      "source": ".claude/skills/art-bible/SKILL.md",
+      "sha256": "123c308951145940baf9e3d43d0f838a812e76659794d2389f4a3e080260388a",
+      "bytes": 26078,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/art-bible/references/lens-art-director.md",
+      "source": ".claude/skills/art-bible/references/lens-art-director.md",
+      "sha256": "2a0cff86fe2fcfdd9daf4274489e252aebb4495037b7bf5a1b4ba5c88c116d7e",
+      "bytes": 4212,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/art-bible/references/lens-technical-artist.md",
+      "source": ".claude/skills/art-bible/references/lens-technical-artist.md",
+      "sha256": "e36526b5a4012ad07e767fb34e899f30c5999648dcfacfce419e2f528af28352",
+      "bytes": 1483,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/art-bible/references/lens-ux-designer.md",
+      "source": ".claude/skills/art-bible/references/lens-ux-designer.md",
+      "sha256": "a7381144df5014ebbfc115be154924553e9ff1b2397ca1be95b6fa88a2fd9398",
+      "bytes": 1249,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/asset-audit/SKILL.md",
+      "source": ".claude/skills/asset-audit/SKILL.md",
+      "sha256": "54bde6c6afa7e940854a32eafcbd0a51a329354134c7a6c465ac3913e69eeeaf",
+      "bytes": 8058,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/asset-spec/SKILL.md",
+      "source": ".claude/skills/asset-spec/SKILL.md",
+      "sha256": "da9926e365022420f43e3c0badbff099be1243dc78663686c54b87347bdcdec8",
+      "bytes": 20769,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/balance-check/SKILL.md",
+      "source": ".claude/skills/balance-check/SKILL.md",
+      "sha256": "aea42886769020a61ef3796f80c89de6533d7777984ab413897a75078edd7e45",
+      "bytes": 9401,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/brainstorm/SKILL.md",
+      "source": ".claude/skills/brainstorm/SKILL.md",
+      "sha256": "f5538f71e32a5f5cb6c59c028583841e7c8b5369fe6cc99e9852b002bb22a5d1",
+      "bytes": 7374,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/brainstorm/references/full-concept.md",
+      "source": ".claude/skills/brainstorm/references/full-concept.md",
+      "sha256": "39f29641114f3661e4796e8f8e07802247208f04607417b504ad2be5177aae18",
+      "bytes": 12816,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/bug-report/SKILL.md",
+      "source": ".claude/skills/bug-report/SKILL.md",
+      "sha256": "b89f80e725987b49b99865c7291ab36eacee8411bff83915f5e939c8199864ea",
+      "bytes": 10660,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/bug-triage/SKILL.md",
+      "source": ".claude/skills/bug-triage/SKILL.md",
+      "sha256": "64a45c477fa65c30dcc52752ce1d522223e4bc91fe4a2124f0d30fcbcecc4fdf",
+      "bytes": 9631,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/changelog/SKILL.md",
+      "source": ".claude/skills/changelog/SKILL.md",
+      "sha256": "86240c534a3d55e0ac46d760d92b7b81e6ae811ff0ae4c8079bb211599f12d5e",
+      "bytes": 700,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/code-review/SKILL.md",
+      "source": ".claude/skills/code-review/SKILL.md",
+      "sha256": "2e73bf70f8dd7dc910c8b5f5428df72675619cbc1553e43945227e9bfa798cf9",
+      "bytes": 14255,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/code-review/references/lens-engine.md",
+      "source": ".claude/skills/code-review/references/lens-engine.md",
+      "sha256": "eb51b32d2faa730fbceef3f578f22cf2202a56e82e518dcaf7ebf355b020bef5",
+      "bytes": 3771,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/consistency-check/SKILL.md",
+      "source": ".claude/skills/consistency-check/SKILL.md",
+      "sha256": "dee26b1ee9cef60ac75f512e5bb9c0d6df5bcdb391ef4796a2ec23f407807ad5",
+      "bytes": 15456,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/content-audit/SKILL.md",
+      "source": ".claude/skills/content-audit/SKILL.md",
+      "sha256": "2b43b60636f6631083dd995cf6d452c489bc779466d0b7c93d1b2124b98f21a0",
+      "bytes": 15044,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/SKILL.md",
+      "source": ".claude/skills/create-architecture/SKILL.md",
+      "sha256": "5297a0d2e81886ead6e95995d624767ec2b0d620fea2912d77e802f4f982e19c",
+      "bytes": 7315,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/0-load-context.md",
+      "source": ".claude/skills/create-architecture/references/0-load-context.md",
+      "sha256": "cf55f6e51efa3281c6f8fcf820aaea5c982ea92fb7e49edfca3ffcdda48ef481",
+      "bytes": 10558,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/1-layers.md",
+      "source": ".claude/skills/create-architecture/references/1-layers.md",
+      "sha256": "889231d49bd42e96bb0d4cd3bb052434bce83f5567ebf2d1567b82b3712a0f46",
+      "bytes": 2542,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/2-module-ownership.md",
+      "source": ".claude/skills/create-architecture/references/2-module-ownership.md",
+      "sha256": "1c373de52748ed4941a223092f6a6d17b251df32cac500f275672f4742ee5dff",
+      "bytes": 1147,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/3-data-flow.md",
+      "source": ".claude/skills/create-architecture/references/3-data-flow.md",
+      "sha256": "33664f68c24c751182df4a95eda3ae2740a94381d58a7806b1d2a40c2b96506a",
+      "bytes": 990,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/4-api-boundaries.md",
+      "source": ".claude/skills/create-architecture/references/4-api-boundaries.md",
+      "sha256": "dc914d8fa14cb7e80b46fbc4702d327ba473284744425272f854237645f6d0fd",
+      "bytes": 1017,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/5-adr-audit.md",
+      "source": ".claude/skills/create-architecture/references/5-adr-audit.md",
+      "sha256": "f2dffe08fe962b555cf87f62141cd82b12928ceb7fa67544f5a6c8f485b58e51",
+      "bytes": 1923,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/6-missing-adrs.md",
+      "source": ".claude/skills/create-architecture/references/6-missing-adrs.md",
+      "sha256": "d88aa82cabb0803e6b8d989664da8b219eed7f8e39de7fe66b9c635aefdf1ade",
+      "bytes": 715,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/7-write.md",
+      "source": ".claude/skills/create-architecture/references/7-write.md",
+      "sha256": "3b25a2660c1bc267003799fbd846876b0d6bd426506d108c8b1b4a8678e027f9",
+      "bytes": 5047,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-architecture/references/8-handoff.md",
+      "source": ".claude/skills/create-architecture/references/8-handoff.md",
+      "sha256": "dd6f3eb676c4497cf61383cee696d94db1dc7d22c73d5baa574a1f215229bf77",
+      "bytes": 2466,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-control-manifest/SKILL.md",
+      "source": ".claude/skills/create-control-manifest/SKILL.md",
+      "sha256": "0bcf43552aa0dae5b3c29c568d2f989b7f2f9279b4130960f1333911c12d049c",
+      "bytes": 13506,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-epics/CONTRACT.md",
+      "source": ".claude/skills/create-epics/CONTRACT.md",
+      "sha256": "a48adfb04175d21ba016118e614c11def9477ad76c06ca26acf767d3ad4139b3",
+      "bytes": 7533,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-epics/SKILL.md",
+      "source": ".claude/skills/create-epics/SKILL.md",
+      "sha256": "64b002d220e2427eab3963f85d93107fa83677d8fe9e50100ecb382f4bc0a48e",
+      "bytes": 12392,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-epics/references/pr-epic-gate.md",
+      "source": ".claude/skills/create-epics/references/pr-epic-gate.md",
+      "sha256": "990efdfb2d6955ace5c3562e4753a5a8599f63cb39a48e51366124bcbca4f6d3",
+      "bytes": 1657,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-stories/CONTRACT.md",
+      "source": ".claude/skills/create-stories/CONTRACT.md",
+      "sha256": "f273445220bb18f0e4664ce3b97a62b1c0e5773f9d5b451d1eb0df66164beb4b",
+      "bytes": 9005,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-stories/SKILL.md",
+      "source": ".claude/skills/create-stories/SKILL.md",
+      "sha256": "ed03ae77ffb66748f623a87f8afe28683adf1290f0d7b72144a9c7e619132015",
+      "bytes": 20690,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-stories/references/qa-lead-gate.md",
+      "source": ".claude/skills/create-stories/references/qa-lead-gate.md",
+      "sha256": "752d3bc7d4d5de0fa36031821d00128d5c7eb3f3bf66fd6f9e869e943e51eb98",
+      "bytes": 3110,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/cut/SKILL.md",
+      "source": ".claude/skills/cut/SKILL.md",
+      "sha256": "3ee3de19cb7b0cee9dee4131b7ad7ad2bf81a93079ea9eb48ed38bf113df1426",
+      "bytes": 10341,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/day-one-patch/SKILL.md",
+      "source": ".claude/skills/day-one-patch/SKILL.md",
+      "sha256": "e8080653ed926a31ee7933864a89f79177684361ebc19fac76144bbd69fbfaa7",
+      "bytes": 11673,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-review/SKILL.md",
+      "source": ".claude/skills/design-review/SKILL.md",
+      "sha256": "389412bebcd5522f46477ce3d0a8a7e0419aa7ac4884f75f0eca9ffb2763c0ce",
+      "bytes": 28045,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/SKILL.md",
+      "source": ".claude/skills/design-system/SKILL.md",
+      "sha256": "027bd2d8e2d7c20e21fe88eee3580564c6d22ce4a3154b05418f3e15cabb8482",
+      "bytes": 9381,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/1-parse-arguments.md",
+      "source": ".claude/skills/design-system/references/1-parse-arguments.md",
+      "sha256": "2cef5cce250b03896d50f14fbee6f626c6e81b96d5fa6fa84f7c6d882456ddda",
+      "bytes": 6938,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/2-gather-context.md",
+      "source": ".claude/skills/design-system/references/2-gather-context.md",
+      "sha256": "3bd64f6edf16ed08c79aadf478fcc181de80acef6c96319dbff2f65326be5983",
+      "bytes": 12281,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/3-file-skeleton.md",
+      "source": ".claude/skills/design-system/references/3-file-skeleton.md",
+      "sha256": "e0b3002779788e323e263541d5e8483af41452a269af217cca0642e6a4ce723a",
+      "bytes": 3166,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/4-section-design.md",
+      "source": ".claude/skills/design-system/references/4-section-design.md",
+      "sha256": "e72640fffe70937acbd349e880770b40f48e5631f859636254b65eb8c21366b0",
+      "bytes": 29686,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/5-post-design.md",
+      "source": ".claude/skills/design-system/references/5-post-design.md",
+      "sha256": "59888198fdfe9f921e2f60d9d29af6feb9fb6e1ab620543d25d3d95baa462d4d",
+      "bytes": 10838,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/lens-creative-director.md",
+      "source": ".claude/skills/design-system/references/lens-creative-director.md",
+      "sha256": "783ae4cb2a19bc79f9ced53cc8da5b19bc77a6a7fc08f83881e42bebcefbb9f7",
+      "bytes": 1836,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/lens-qa-lead.md",
+      "source": ".claude/skills/design-system/references/lens-qa-lead.md",
+      "sha256": "7a6a6e93a1d203039ab7e51da686cdfe93610c7361e71be7ffd1995d2a085dbe",
+      "bytes": 1274,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/lens-specialists.md",
+      "source": ".claude/skills/design-system/references/lens-specialists.md",
+      "sha256": "fd7ecf3ece06ea9c551bc2f89469038903a0c36f14daeefe34ac3307d062cfad",
+      "bytes": 3307,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/design-system/references/lens-systems-designer.md",
+      "source": ".claude/skills/design-system/references/lens-systems-designer.md",
+      "sha256": "0a779d324fa54981188dd4c144dcb97de53712f8363bddfebd7fed795d9a37f5",
+      "bytes": 2619,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/dev-story/CONTRACT.md",
+      "source": ".claude/skills/dev-story/CONTRACT.md",
+      "sha256": "4bc9d242c36e2a56c874feb9ae6a6ea2e4e2658fe4b8b2c4e8a9bd3385a55e8d",
+      "bytes": 13017,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/dev-story/SKILL.md",
+      "source": ".claude/skills/dev-story/SKILL.md",
+      "sha256": "db6fd44c2d52791193c9c215b6fff926379be99f7206b7d4c3ce788d4f441e4a",
+      "bytes": 21728,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/dev-story/references/engine-checks.md",
+      "source": ".claude/skills/dev-story/references/engine-checks.md",
+      "sha256": "c3ec789cc1c424366e5e85ebc56e5df317b5dfdd011f9e944e6242235640fdb4",
+      "bytes": 1528,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/dev-story/references/version-mismatch.md",
+      "source": ".claude/skills/dev-story/references/version-mismatch.md",
+      "sha256": "7695c23619994fa39d00a0325e839eaa1769a47cb629aec9ec2defac7f0cbe6d",
+      "bytes": 2121,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/estimate/SKILL.md",
+      "source": ".claude/skills/estimate/SKILL.md",
+      "sha256": "c714e2097aa382cff531de41632dcb99e561485e65542e6b795c45e0a5d44327",
+      "bytes": 5794,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/CONTRACT.md",
+      "source": ".claude/skills/gate-check/CONTRACT.md",
+      "sha256": "ec4e9e1b03aa60ac6df24cd9934b3a71e038320d6ee938d7719e594df962147c",
+      "bytes": 11725,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/SKILL.md",
+      "source": ".claude/skills/gate-check/SKILL.md",
+      "sha256": "81e523624c9f8faa682444e88b83789cc76aaf571385ab1f3050a643a0c87326",
+      "bytes": 9120,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/2b-workflow-tier.md",
+      "source": ".claude/skills/gate-check/references/2b-workflow-tier.md",
+      "sha256": "6c77235443d4727a0558aaef42d05686be8f024b0f4ef94e3c19fad024c05505",
+      "bytes": 7292,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/3-run-gate-check.md",
+      "source": ".claude/skills/gate-check/references/3-run-gate-check.md",
+      "sha256": "461e5b920cd34c7ce171fa5cffa475cf7149202695e05b3c7b3e3580b6dcfb41",
+      "bytes": 9368,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/4-assessment.md",
+      "source": ".claude/skills/gate-check/references/4-assessment.md",
+      "sha256": "870536db80fe1907e064a4b72416e1ac6fa030b53b6169d9645d9ca31b4d7118",
+      "bytes": 8161,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/5-verdict.md",
+      "source": ".claude/skills/gate-check/references/5-verdict.md",
+      "sha256": "2c748d011d57bdb38a8bd6236c4ad8ff5edc7b76002ba3ad2f18082f871913ea",
+      "bytes": 9027,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/6-update-stage.md",
+      "source": ".claude/skills/gate-check/references/6-update-stage.md",
+      "sha256": "f7f08bcbe4fe424256e66f0fbaa95d90338cb003f74a3d760764f58ddf5112c9",
+      "bytes": 3272,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/7-next-steps.md",
+      "source": ".claude/skills/gate-check/references/7-next-steps.md",
+      "sha256": "5a2a66842aea32d81f4f248b17965913e78599f2feb9b14bff9cc4c5e614b711",
+      "bytes": 7999,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/gate-polish.md",
+      "source": ".claude/skills/gate-check/references/gate-polish.md",
+      "sha256": "496faa39c1e9b7da1e05984470a6810fae91d843637b54489ebd8e140ca65258",
+      "bytes": 3549,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/gate-pre-production.md",
+      "source": ".claude/skills/gate-check/references/gate-pre-production.md",
+      "sha256": "4262562d6436bb47d9b2e762d19cd583a4e72c6abdd472612ba4d10be0ef7b3b",
+      "bytes": 5938,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/gate-production.md",
+      "source": ".claude/skills/gate-check/references/gate-production.md",
+      "sha256": "8457c5c37cb79ebb2dfc3ee98eae5c39fd50ac8a7c7af6cef8ff7a060f035833",
+      "bytes": 7995,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/gate-release.md",
+      "source": ".claude/skills/gate-check/references/gate-release.md",
+      "sha256": "3b8a069361c6945cf4c3ae3e5ae4ddd81e1dfb675e3336d11b282d5def15319d",
+      "bytes": 3567,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/gate-systems-design.md",
+      "source": ".claude/skills/gate-check/references/gate-systems-design.md",
+      "sha256": "6d54c2530016a7c8819b0b86eed180c100eac11c5c1cd43d8c18c25b5deb17ed",
+      "bytes": 1819,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/gate-check/references/gate-technical-setup.md",
+      "source": ".claude/skills/gate-check/references/gate-technical-setup.md",
+      "sha256": "8b84b1bc6940c44901e4be0ed89ec05462e81f4f7b2130b7e3aa3536239807c9",
+      "bytes": 2473,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/help/SKILL.md",
+      "source": ".claude/skills/help/SKILL.md",
+      "sha256": "99957b3d6e2c989e79da20d0de5b8c04c472e38118f18ccf5ac5a9515d00b3b3",
+      "bytes": 629,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/hotfix/SKILL.md",
+      "source": ".claude/skills/hotfix/SKILL.md",
+      "sha256": "24a5db1517dc547337652aa5f37e8cc6d321202a01938cd2ccce4e6cbabf2871",
+      "bytes": 11735,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/launch-checklist/SKILL.md",
+      "source": ".claude/skills/launch-checklist/SKILL.md",
+      "sha256": "94d944e005b016fe54c610603a2f0aeaf64b64350a62d0e03263f4655fb9f666",
+      "bytes": 16885,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/localize/SKILL.md",
+      "source": ".claude/skills/localize/SKILL.md",
+      "sha256": "0212ad6a113d5b2410e7ab2e6f6cee0b6eb2fbcf56f1c390fb8f0287a47a1479",
+      "bytes": 21376,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/map-systems/SKILL.md",
+      "source": ".claude/skills/map-systems/SKILL.md",
+      "sha256": "2dad9fcf0db60c7dce21b70b0b27f77a1b2ab7fd7f3dd32a36c7e8756a1c4d26",
+      "bytes": 22953,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/milestone-review/SKILL.md",
+      "source": ".claude/skills/milestone-review/SKILL.md",
+      "sha256": "2e899b8f83a1cb6fe4c68b4ba425d52c786392b80b9519cadd676aae33b9d910",
+      "bytes": 11263,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/next-step/SKILL.md",
+      "source": ".claude/skills/next-step/SKILL.md",
+      "sha256": "bf5799302c90d214f1f9149532174b1258356b7cb2fbca7d1f248a4ecbf16ea8",
+      "bytes": 23349,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/onboard/SKILL.md",
+      "source": ".claude/skills/onboard/SKILL.md",
+      "sha256": "57f71dd9a9bfcf5787d7f4fd4ea65a0c2dd1062e934512cf4da7b37b79b4ac57",
+      "bytes": 5648,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/patch-notes/SKILL.md",
+      "source": ".claude/skills/patch-notes/SKILL.md",
+      "sha256": "4cf2275b2f7c3d0863c938da6c7267222e9e1f92a278e617fc5ee33d5664ae16",
+      "bytes": 9784,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/perf-profile/SKILL.md",
+      "source": ".claude/skills/perf-profile/SKILL.md",
+      "sha256": "88984682468f4f5616793a8e9987286c5da3dd88fd01d9a4e3e9540e9e1e8212",
+      "bytes": 10218,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/playtest-report/SKILL.md",
+      "source": ".claude/skills/playtest-report/SKILL.md",
+      "sha256": "2010d1ac727b3979441ad949b8f8b109f3e212730e34093ace19d9d1919f00a3",
+      "bytes": 7096,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/project-settings/SKILL.md",
+      "source": ".claude/skills/project-settings/SKILL.md",
+      "sha256": "c3d486fb1807e35e18966b66d7f1e368354ddac5cd96091c7c76f8929d7531c8",
+      "bytes": 6772,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/project-stage-detect/SKILL.md",
+      "source": ".claude/skills/project-stage-detect/SKILL.md",
+      "sha256": "47ee1c3f7091d1e85df6ae03a4409c83b084b38077d7b764d5d3bb73fa3c377f",
+      "bytes": 12875,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/propagate-design-change/SKILL.md",
+      "source": ".claude/skills/propagate-design-change/SKILL.md",
+      "sha256": "5255a1351af4463b3e12e4ac56a98f092cf297f3f0d16c13220e8ef02e7b70e7",
+      "bytes": 11367,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/SKILL.md",
+      "source": ".claude/skills/prototype/SKILL.md",
+      "sha256": "346e24546ae2852c7fd5adf095496c966e90fb4893e1985110b1c19785826e06",
+      "bytes": 9162,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/1-question.md",
+      "source": ".claude/skills/prototype/references/1-question.md",
+      "sha256": "f18b6fcf27c13a3645e3d1e61ae3562415b2e7e4ffe84697abbd07cc6be5686b",
+      "bytes": 3403,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/2-load-context.md",
+      "source": ".claude/skills/prototype/references/2-load-context.md",
+      "sha256": "17644f63861f6bb096efe976930d478b154c990c42463aa40d268d73198edd33",
+      "bytes": 969,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/3-choose-path.md",
+      "source": ".claude/skills/prototype/references/3-choose-path.md",
+      "sha256": "ff29a05f7fef9491cee9366db3e50e435a8bd9fe604b0378c29a145980784762",
+      "bytes": 6464,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/4-plan.md",
+      "source": ".claude/skills/prototype/references/4-plan.md",
+      "sha256": "8e2c9901b370d38506cfc9253d6035de4f5796e91da2088b1511f51f5b9e0072",
+      "bytes": 1336,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/5-implement.md",
+      "source": ".claude/skills/prototype/references/5-implement.md",
+      "sha256": "4800a122afc9e64746833789ddc5257e904eff3c4cceaed21d4c2226221d1742",
+      "bytes": 3934,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/6-debrief.md",
+      "source": ".claude/skills/prototype/references/6-debrief.md",
+      "sha256": "d43732bfbcc0d4f50da5d63b50eea5db580ed55c5d32bc6c0ce45512f153e3fb",
+      "bytes": 2342,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/7-report.md",
+      "source": ".claude/skills/prototype/references/7-report.md",
+      "sha256": "a2cc11c358bc59fdb5fb8be543f5806c67ea4f7e28d03466346bfa66cf8e9fc2",
+      "bytes": 1244,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/8-cd-review.md",
+      "source": ".claude/skills/prototype/references/8-cd-review.md",
+      "sha256": "a79fea64bcf0f5501bd0149867fdbf7802b6df154ead4a638d2e9f9189e34851",
+      "bytes": 2570,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/9-summary.md",
+      "source": ".claude/skills/prototype/references/9-summary.md",
+      "sha256": "f503d0283f84a27b2d45862d8922fc17a0adcdcb36ef69649350875976eb96f0",
+      "bytes": 3713,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-0-door.md",
+      "source": ".claude/skills/prototype/references/one-shot-0-door.md",
+      "sha256": "4adac8719c68a332df9189021642f423229f8ae598e3a6709c9970a606393c42",
+      "bytes": 9310,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-1-card.md",
+      "source": ".claude/skills/prototype/references/one-shot-1-card.md",
+      "sha256": "1a55b269a319698831f91bb2cd69c0fcc4f6c636a19bd982372cb5ac30f40881",
+      "bytes": 16518,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-2-build.md",
+      "source": ".claude/skills/prototype/references/one-shot-2-build.md",
+      "sha256": "c99ab1b2cb78b78d88d9b93e12e91ecb7733318536cd5a884ceb45fc3bfc6147",
+      "bytes": 8658,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-2c-self-check.md",
+      "source": ".claude/skills/prototype/references/one-shot-2c-self-check.md",
+      "sha256": "09b223760f685767bd2563edcdb41bbdf15a2ce2ea0fae1c95ddc3f407006f80",
+      "bytes": 5684,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-3-handover.md",
+      "source": ".claude/skills/prototype/references/one-shot-3-handover.md",
+      "sha256": "44e9984d901a1b91e9e06b964f20fc4a9058292154415365599faebf7b58d37f",
+      "bytes": 7068,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-4-change.md",
+      "source": ".claude/skills/prototype/references/one-shot-4-change.md",
+      "sha256": "0e7d09b49b1ec0b0fdec27246b6ae70aa031dc29fade306bc282c4876683bfc2",
+      "bytes": 11176,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-5-grow.md",
+      "source": ".claude/skills/prototype/references/one-shot-5-grow.md",
+      "sha256": "defdf42537ff9da9827f6694f00a87f32c525708fe654430ae952f4ad2c24c56",
+      "bytes": 13576,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/one-shot-files.md",
+      "source": ".claude/skills/prototype/references/one-shot-files.md",
+      "sha256": "3bdccec0af7fb51563f693f187d1efc0c48bf1b7c2c0f1004d2aea54d4416277",
+      "bytes": 8351,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype/references/spike-mode.md",
+      "source": ".claude/skills/prototype/references/spike-mode.md",
+      "sha256": "16d03a37e1ae3a082bd17adc120dc3120c1df59c90262877eb0d1d9fe97e9b0c",
+      "bytes": 4038,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/qa-plan/SKILL.md",
+      "source": ".claude/skills/qa-plan/SKILL.md",
+      "sha256": "91052ea73213b438197b90dbf2aabbb9ec000380c3cec81b96584db1f361b724",
+      "bytes": 17714,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/quick-design/SKILL.md",
+      "source": ".claude/skills/quick-design/SKILL.md",
+      "sha256": "04380a5786e234801fe1eb3c67cb992aa048b41ec8248246ed12f7d7b169c6d5",
+      "bytes": 12045,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/regression-suite/SKILL.md",
+      "source": ".claude/skills/regression-suite/SKILL.md",
+      "sha256": "27de8089c5f185cdb0a138e2071961b171a3d7af0cb70cfda97b168e09a51991",
+      "bytes": 14320,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/release-checklist/SKILL.md",
+      "source": ".claude/skills/release-checklist/SKILL.md",
+      "sha256": "0d64c2d43deeb8c809a353459db68a08b9d5dac74b07bf48d7724835ff15033a",
+      "bytes": 15105,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/retrospective/SKILL.md",
+      "source": ".claude/skills/retrospective/SKILL.md",
+      "sha256": "561ea9efa6f906ab578198a266edaf9d0d2e2d0018a381d99a2c4072c4d316e5",
+      "bytes": 12577,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/reverse-document/SKILL.md",
+      "source": ".claude/skills/reverse-document/SKILL.md",
+      "sha256": "fad304ab490ccb230a62e62719d3ce47778ed2e26e807c9b103523309263df22",
+      "bytes": 16302,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/reverse-document/references/from-a-game.md",
+      "source": ".claude/skills/reverse-document/references/from-a-game.md",
+      "sha256": "092377e503ee0255c2224e2a70333c63c798580c5d47313cb01f15fd1f5ae4c4",
+      "bytes": 6293,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/SKILL.md",
+      "source": ".claude/skills/review-all-gdds/SKILL.md",
+      "sha256": "a61d1f0dd1a219e625aad6011ddacbfcd9f3e3a997bd1edd484142f172459cf4",
+      "bytes": 7553,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/1-load.md",
+      "source": ".claude/skills/review-all-gdds/references/1-load.md",
+      "sha256": "6916c865807e0fbeca7cbe75a327d6538a7b5dd5a1ae26a8d1650742b0ae4938",
+      "bytes": 5043,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/2-consistency.md",
+      "source": ".claude/skills/review-all-gdds/references/2-consistency.md",
+      "sha256": "38596caeb557efbca1ecb7b767f558865453b2266a35a59f7e34f173b44a2351",
+      "bytes": 6503,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/3-design-holism.md",
+      "source": ".claude/skills/review-all-gdds/references/3-design-holism.md",
+      "sha256": "8855ba326fc36a2406c15afbcbdb22f01875ed079e4cd1446d8ffed668e819ee",
+      "bytes": 7695,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/4-scenarios.md",
+      "source": ".claude/skills/review-all-gdds/references/4-scenarios.md",
+      "sha256": "6cbabdb03c253ab2c2fe384ae075d68fbeeef705fc5acd60fcb60f9784ae286d",
+      "bytes": 4485,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/5-report.md",
+      "source": ".claude/skills/review-all-gdds/references/5-report.md",
+      "sha256": "ae51d4b943c57dbedb5f08a78ec7b4608324c0a9bb97b509c40bb1772e4040cb",
+      "bytes": 4662,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/6-write.md",
+      "source": ".claude/skills/review-all-gdds/references/6-write.md",
+      "sha256": "7faa7fc4ef858bb0d8517b26e9a3589d5f827c4cfcba40a732d381187bf1db90",
+      "bytes": 2488,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/review-all-gdds/references/7-handoff.md",
+      "source": ".claude/skills/review-all-gdds/references/7-handoff.md",
+      "sha256": "a24886ef8079a670219f8d0f733503513207c3f9b661bcb3735f7ec48bd30ee4",
+      "bytes": 2054,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/scope-check/SKILL.md",
+      "source": ".claude/skills/scope-check/SKILL.md",
+      "sha256": "a0082e06c53c14906a4b41e764258609e647f0305eb4a69a3a10f99fcfdd1d1e",
+      "bytes": 6798,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/security-audit/SKILL.md",
+      "source": ".claude/skills/security-audit/SKILL.md",
+      "sha256": "e777037f26c82dd2d62b20ebf00681743a2f23317b8cf5034770e94abf0c9808",
+      "bytes": 22617,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/settings/SKILL.md",
+      "source": ".claude/skills/settings/SKILL.md",
+      "sha256": "a23f9fbd0e9578e7e02855331f224a01ecc4ce15d2c0a85b1ce49202c6620e25",
+      "bytes": 704,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/SKILL.md",
+      "source": ".claude/skills/setup-engine/SKILL.md",
+      "sha256": "e81b0ee9d13a8651f41a8066225393f9e45d907b2717b6e1cd872746df623fdd",
+      "bytes": 7734,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/11-upgrade.md",
+      "source": ".claude/skills/setup-engine/references/11-upgrade.md",
+      "sha256": "c7049523cb3b39ec323e6d80701e9cb0a1be07778c86bf128313c97aa16c3f2e",
+      "bytes": 4493,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/12-output-summary.md",
+      "source": ".claude/skills/setup-engine/references/12-output-summary.md",
+      "sha256": "16050af5361c2e13db6d28d1b58034c9e2efbf93f10b91561d4f412b3d59c0cb",
+      "bytes": 1711,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/2-guided-mode.md",
+      "source": ".claude/skills/setup-engine/references/2-guided-mode.md",
+      "sha256": "e720ca778042ea865403dfe5de7f1d734b2eb75023dd2dbd579b656ecbf6703e",
+      "bytes": 10164,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/3-version.md",
+      "source": ".claude/skills/setup-engine/references/3-version.md",
+      "sha256": "144789f5b3fd2de86a21b821334f53074d3705aae2f1939ece761154e09078a9",
+      "bytes": 2663,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/4-agents-md-stack.md",
+      "source": ".claude/skills/setup-engine/references/4-claude-md-stack.md",
+      "sha256": "99ed8bd970759db9972efcd640242e802d445d3d883dc3344d6a0451fc48e47e",
+      "bytes": 4003,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/5-technical-preferences.md",
+      "source": ".claude/skills/setup-engine/references/5-technical-preferences.md",
+      "sha256": "178de3a28880e3cd233335d8483ff98cf22f6e340106a777b938d366b291359f",
+      "bytes": 8726,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/5.5-project-yaml.md",
+      "source": ".claude/skills/setup-engine/references/5.5-project-yaml.md",
+      "sha256": "2299bfaf53b146fef7f70bcc6733271019e6bd3731f548fa969612bbab97edfc",
+      "bytes": 29341,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/6-knowledge-gap.md",
+      "source": ".claude/skills/setup-engine/references/6-knowledge-gap.md",
+      "sha256": "1c274bcfe1a986219b96fb863ada349c40c1d8b90bdfc6f6053c9ea1c7ea11f2",
+      "bytes": 1939,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/7-reference-docs.md",
+      "source": ".claude/skills/setup-engine/references/7-reference-docs.md",
+      "sha256": "09fae773ae6897431c492180e17b801ec39d0ec2a8bac33bcf37051b82c1d366",
+      "bytes": 6106,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/7.5-scaffold.md",
+      "source": ".claude/skills/setup-engine/references/7.5-scaffold.md",
+      "sha256": "1f8352e79b9c41c57e1f90bc139b7e76bd315e26caaf3a7b6257b7d8aec12520",
+      "bytes": 4183,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/8-verify.md",
+      "source": ".claude/skills/setup-engine/references/8-verify.md",
+      "sha256": "4bd1653b7e87b54a71697d9aaf2206b7de95886c54aca718c6447308353a2e0f",
+      "bytes": 3064,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/godot-language-config.md",
+      "source": ".claude/skills/setup-engine/references/godot-language-config.md",
+      "sha256": "f47e2066203050b8ac3da0c55a0a2f05b96ca67f6a1c5dd8474ea07ed75fb2bf",
+      "bytes": 7516,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/setup-engine/references/web.md",
+      "source": ".claude/skills/setup-engine/references/web.md",
+      "sha256": "2110a2ae151b02688e82189e4bbd62237e8a89e6894ff30648d4c3da9e8e77b9",
+      "bytes": 13471,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/skill-improve/SKILL.md",
+      "source": ".claude/skills/skill-improve/SKILL.md",
+      "sha256": "1bf3381ee743272f6a6bab11ec882c2da7d1ee0011de7950dce4ba2bf8be9753",
+      "bytes": 3062,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/skill-test/SKILL.md",
+      "source": ".claude/skills/skill-test/SKILL.md",
+      "sha256": "e53f43b0e5a0a34d9d82e63b2a37c0cbb334e7ee55e38fb3daff67d4c136d0bc",
+      "bytes": 3987,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/smoke-check/SKILL.md",
+      "source": ".claude/skills/smoke-check/SKILL.md",
+      "sha256": "61b4bf6ed7ea9f615cb8089988f2df5e28e131cb6a76657a7fac322584b27eba",
+      "bytes": 4943,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/smoke-check/references/1-detect-setup.md",
+      "source": ".claude/skills/smoke-check/references/1-detect-setup.md",
+      "sha256": "56c4cb65d1b0df41d37fd16dfcf09ddce28fcff56f613172fc173317083d2b3a",
+      "bytes": 5655,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/smoke-check/references/2-run-tests.md",
+      "source": ".claude/skills/smoke-check/references/2-run-tests.md",
+      "sha256": "4a3a0d69dd54627babd9627c5fe2750ca77cabc210a364bf95af831b292ddfa9",
+      "bytes": 13525,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/smoke-check/references/3-coverage.md",
+      "source": ".claude/skills/smoke-check/references/3-coverage.md",
+      "sha256": "34cee3af8199169ed5771a889174c96f955ed3a56cf26fd56077fada46d62224",
+      "bytes": 1656,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/smoke-check/references/4-manual-checks.md",
+      "source": ".claude/skills/smoke-check/references/4-manual-checks.md",
+      "sha256": "160d773ed338bf51eaf3f801ad4c64f05ef4b00f507e3c7fbeee58c8389aa979",
+      "bytes": 5774,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/smoke-check/references/5-report.md",
+      "source": ".claude/skills/smoke-check/references/5-report.md",
+      "sha256": "8db03263162f860f9c9a6cd79c18de7e30b9f951fc92ebc1be5288aa5b5b6b31",
+      "bytes": 6780,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/smoke-check/references/6-write-gate.md",
+      "source": ".claude/skills/smoke-check/references/6-write-gate.md",
+      "sha256": "304d2ddd3a1ae62cf0f52f0a04a9a5930fbef87d1eb1bface92348183f374e84",
+      "bytes": 4612,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/soak-test/SKILL.md",
+      "source": ".claude/skills/soak-test/SKILL.md",
+      "sha256": "88ead0c085f9c0b47dd6a52bcb655ba837c334a0c4a5a6eb40b3412654d2ad5b",
+      "bytes": 13036,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/sprint-plan/SKILL.md",
+      "source": ".claude/skills/sprint-plan/SKILL.md",
+      "sha256": "c089191145700bacde7b2380238e19d793616dc034dbd8e43cd2dd6d0d97d067",
+      "bytes": 20120,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/sprint-status/SKILL.md",
+      "source": ".claude/skills/sprint-status/SKILL.md",
+      "sha256": "36962baf875d95d8f58f242ec4920bfdfe10e35633672d1ea261ad4cefbd95bb",
+      "bytes": 12411,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/start/SKILL.md",
+      "source": ".claude/skills/start/SKILL.md",
+      "sha256": "e13d6da662294e6b06c3f7333669ac8738c840f96567a5c4281619c92774bacf",
+      "bytes": 19338,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-done/CONTRACT.md",
+      "source": ".claude/skills/story-done/CONTRACT.md",
+      "sha256": "8fc3ae9dd9bf8aac13d9be2ddfa6a5a8c86f800e08052629aec1e72caa8fbb75",
+      "bytes": 11874,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-done/SKILL.md",
+      "source": ".claude/skills/story-done/SKILL.md",
+      "sha256": "d139052f0ab93993cc52af0bdb18ebd0d066ed4808b9195312596e744f79c552",
+      "bytes": 22298,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-done/references/review-gates.md",
+      "source": ".claude/skills/story-done/references/review-gates.md",
+      "sha256": "49618b4e574a5db5dd9b25bc681b92d357b513ef9e05c760a4509d0471913741",
+      "bytes": 2464,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-done/references/sprint-next.md",
+      "source": ".claude/skills/story-done/references/sprint-next.md",
+      "sha256": "d18331c32a0e15ac6858d60ac4c9b220b81da607c3f5c83f69eaa691cc932c10",
+      "bytes": 1492,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-done/references/tech-debt-row.md",
+      "source": ".claude/skills/story-done/references/tech-debt-row.md",
+      "sha256": "9bc9090f96ee6b1e3e03a99fee382dcd5029647f07ce1bcdb6d730a492f8c31e",
+      "bytes": 1329,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-readiness/CONTRACT.md",
+      "source": ".claude/skills/story-readiness/CONTRACT.md",
+      "sha256": "9f72e5fad1591d91ddb19f295ef392ac31d227908c248354b7584327ebd73891",
+      "bytes": 6616,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-readiness/SKILL.md",
+      "source": ".claude/skills/story-readiness/SKILL.md",
+      "sha256": "3c4364461622f6db633e8c263a3db1787c0d03ba2fb43b86e6fde195a5bf22c8",
+      "bytes": 15507,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/story-readiness/references/qa-lead-gate.md",
+      "source": ".claude/skills/story-readiness/references/qa-lead-gate.md",
+      "sha256": "f919c5e0cfc94d1caccd0c68c4ab5b97b64fca75c24d1632ab6f2297a534c226",
+      "bytes": 1643,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-audio/SKILL.md",
+      "source": ".claude/skills/team-audio/SKILL.md",
+      "sha256": "2850c45cb542aa4c8e39527b02f712413aa3aa909358f27d2ed3897c70886586",
+      "bytes": 18067,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-combat/SKILL.md",
+      "source": ".claude/skills/team-combat/SKILL.md",
+      "sha256": "36d1206d01fa521c7fb982d4d3ea4ec5f78dc6bbc04152757494892cf67f8eb4",
+      "bytes": 19656,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-level/SKILL.md",
+      "source": ".claude/skills/team-level/SKILL.md",
+      "sha256": "b544d6ac209e396d4d102e4c6efae0010e68b7341f965f4a209e62c6a4a59e1e",
+      "bytes": 19595,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-live-ops/SKILL.md",
+      "source": ".claude/skills/team-live-ops/SKILL.md",
+      "sha256": "e57201a7cfb0dd9ff5e946bf411418dcb245f3ae7c9d328e5d10808e77118d38",
+      "bytes": 17462,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-narrative/SKILL.md",
+      "source": ".claude/skills/team-narrative/SKILL.md",
+      "sha256": "6eb8994364d2ecc4015d598f089c7755ef27c7b09f619d5b85f98b6fecd862bb",
+      "bytes": 18522,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-polish/SKILL.md",
+      "source": ".claude/skills/team-polish/SKILL.md",
+      "sha256": "021181599e731d7eff3ff2bb8c94fb54cd515d247045705fe17a1fe31df13b27",
+      "bytes": 18731,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-qa/SKILL.md",
+      "source": ".claude/skills/team-qa/SKILL.md",
+      "sha256": "796fd0302d635f744809e77418c505164eb37ab75b3e4f9d59c82ee0ad3f4b17",
+      "bytes": 26756,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-release/SKILL.md",
+      "source": ".claude/skills/team-release/SKILL.md",
+      "sha256": "b46ac26dcaafb9d92874fa0b776e924d6b247d45ea9ed34f64a1c1759fcbbed7",
+      "bytes": 23139,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/team-ui/SKILL.md",
+      "source": ".claude/skills/team-ui/SKILL.md",
+      "sha256": "95281259bd5734a8555504fcbba1555b6c14294f18148b68714af74862d67f55",
+      "bytes": 23148,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/tech-debt/SKILL.md",
+      "source": ".claude/skills/tech-debt/SKILL.md",
+      "sha256": "7e4cf4ce55c194b029bb4cbf6a1ca3666fbec192640be0aa6ae5d6deb1db12ed",
+      "bytes": 10274,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-evidence-review/SKILL.md",
+      "source": ".claude/skills/test-evidence-review/SKILL.md",
+      "sha256": "6a4271af37e591339ba23314af36026cd1664b6d045242a8531bd642ada23662",
+      "bytes": 16795,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-flakiness/SKILL.md",
+      "source": ".claude/skills/test-flakiness/SKILL.md",
+      "sha256": "5a06ab4faa23879e64a76cd799c2cf3cd7968d6541c3983716ce12795dd46996",
+      "bytes": 10618,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-helpers/SKILL.md",
+      "source": ".claude/skills/test-helpers/SKILL.md",
+      "sha256": "b959a61d8b310cc7f0723de9ba1295f2430f02a3cef9e66e64c8fd9f88ab1b0c",
+      "bytes": 18033,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/SKILL.md",
+      "source": ".claude/skills/test-setup/SKILL.md",
+      "sha256": "dbd1fd8569ab82acea4f583d44eec369864d47760e32f2bf6b7e3a3359010f85",
+      "bytes": 3475,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/references/1-detect.md",
+      "source": ".claude/skills/test-setup/references/1-detect.md",
+      "sha256": "f2a3a758cc0a1314242b6f32484ef3e8f230ad677f62bc04816636c21743bb04",
+      "bytes": 1937,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/references/2-plan.md",
+      "source": ".claude/skills/test-setup/references/2-plan.md",
+      "sha256": "75554e9eba090bb8a2d9a2e0e0c68583deaae6960e2adc7e0e80f88b5a924e58",
+      "bytes": 1704,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/references/3-directories.md",
+      "source": ".claude/skills/test-setup/references/3-directories.md",
+      "sha256": "cb786c525ccc068bb6391476f424ce553380ef1fb4f2a8795fc71905c10512a7",
+      "bytes": 13448,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/references/4-ci.md",
+      "source": ".claude/skills/test-setup/references/4-ci.md",
+      "sha256": "ef978253488bf57e0c81d280c1d8ac7c310dbfca68b3551c6ecf89b0df2b94e4",
+      "bytes": 6674,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/references/5-smoke-seed.md",
+      "source": ".claude/skills/test-setup/references/5-smoke-seed.md",
+      "sha256": "c2c4dabcf16bca70fa3d4170b5fbb6ea9ae92dae4567a23fc0066025f5c9ba6e",
+      "bytes": 1295,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/test-setup/references/6-summary.md",
+      "source": ".claude/skills/test-setup/references/6-summary.md",
+      "sha256": "68024b370fff56598affeb99726f71207df1dd2cf33efd941360709e032a855f",
+      "bytes": 2088,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/SKILL.md",
+      "source": ".claude/skills/ux-design/SKILL.md",
+      "sha256": "38ae9ac0cde50452c5feba463ce4810716f6cd10a080b470e0a14ac5be875d27",
+      "bytes": 9840,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/2-gather-context.md",
+      "source": ".claude/skills/ux-design/references/2-gather-context.md",
+      "sha256": "e83be73a51b15867c8f1d0ceeb364abf3f41f19c083135440df6c3f25d262526",
+      "bytes": 8414,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/3-file-skeleton.md",
+      "source": ".claude/skills/ux-design/references/3-file-skeleton.md",
+      "sha256": "25e8a0136aaec459ebeb1162c7b43501ccd25ecfcb31601bcaf8d1539fcdcd92",
+      "bytes": 5060,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/4-authoring.md",
+      "source": ".claude/skills/ux-design/references/4-authoring.md",
+      "sha256": "2054817351f54b787f9c83f98c3c0628847c38c94b645ee766587ab1503072ad",
+      "bytes": 1658,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/5-crossref-handoff.md",
+      "source": ".claude/skills/ux-design/references/5-crossref-handoff.md",
+      "sha256": "b3142fabfd9eb8dfc98710db4d3ead7481c94904b57e4cfcab5958a20185fb5b",
+      "bytes": 2915,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/sections-hud.md",
+      "source": ".claude/skills/ux-design/references/sections-hud.md",
+      "sha256": "d81b062349a095223a6a8a911c9caf49f8ea3fca074e4f2099cd8d17a318d57e",
+      "bytes": 7329,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/sections-patterns.md",
+      "source": ".claude/skills/ux-design/references/sections-patterns.md",
+      "sha256": "57a551f7d69061a14ca61aa10f1c4018326b46cb10c7abfd3668baf6962f37bf",
+      "bytes": 2020,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-design/references/sections-ux-spec.md",
+      "source": ".claude/skills/ux-design/references/sections-ux-spec.md",
+      "sha256": "fcd5dbf92c76b16e3e1e96072fec20552ba1a1689eedf94fe10a7609a0a2c842",
+      "bytes": 12169,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ux-review/SKILL.md",
+      "source": ".claude/skills/ux-review/SKILL.md",
+      "sha256": "cd604ca07d5620bc138fcf619e9a438edb5116087cd31f4baa1b43c4e99209aa",
+      "bytes": 15330,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/vertical-slice/SKILL.md",
+      "source": ".claude/skills/vertical-slice/SKILL.md",
+      "sha256": "5c3768c5d3b1115f14d5f8ed8ecd873aa7f1125688d920e00666d3b761c8f1a5",
+      "bytes": 21652,
+      "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/write-changelog/SKILL.md",
+      "source": ".claude/skills/write-changelog/SKILL.md",
+      "sha256": "a1166e891922c99abe4756c34fa1762ee58584926a33fa065d0122971d95ad25",
+      "bytes": 10971,
+      "kind": "skill",
+      "origin": "upstream"
+    }
+  ]
+}

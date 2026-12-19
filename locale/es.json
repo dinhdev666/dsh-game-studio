@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Game Studio",
+    "description": "Estudio de desarrollo de videojuegos asistido por IA para DeepSeek Harness. Combina flujos de trabajo de estudio adaptables, roles de especialistas, reglas y controles de protección específicos del proyecto con capacidades nativas de DSH y una base para funciones independientes. Ejecuta /start para inicializar un espacio de trabajo. La inicialización añade un entorno de ejecución gestionado en .dsh sin sobrescribir archivos existentes; los controles de protección solo se aplican a espacios de trabajo inicializados."
+  }
+}

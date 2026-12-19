@@ -1,0 +1,16 @@
+# Reference projects
+refers/
+
+# macOS
+.DS_Store
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tgz
+.pnpm-store/
+
+# Local studio runtime output
+production/session-logs/
+.verify-logs/

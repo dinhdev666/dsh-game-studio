@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Game Studio",
+    "description": "Studio de développement de jeux assisté par IA pour DeepSeek Harness. Il combine des workflows de studio adaptables, des rôles de spécialistes, des règles et des garde-fous liés au projet avec des capacités natives de DSH et une base pour des fonctionnalités indépendantes. Lancez /start pour initialiser un espace de travail. L’initialisation ajoute un environnement d’exécution géré sous .dsh sans écraser les fichiers existants ; les garde-fous ne s’appliquent qu’aux espaces de travail initialisés."
+  }
+}

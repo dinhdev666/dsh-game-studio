@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Game Studio",
+    "description": "KI-gestütztes Spieleentwicklungsstudio für DeepSeek Harness. Es kombiniert anpassbare Studio-Workflows, Spezialistenrollen, Regeln und projektbezogene Schutzmechanismen mit nativen DSH-Funktionen und einer Grundlage für eigenständige Erweiterungen. Führe /start aus, um einen Arbeitsbereich zu initialisieren. Die Initialisierung fügt eine verwaltete Laufzeit unter .dsh hinzu, ohne vorhandene Dateien zu überschreiben; die Schutzmechanismen gelten nur für initialisierte Arbeitsbereiche."
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "name": "dsh-game-studio",
+  "version": "1.3.0",
+  "description": "AI-assisted game development studio for DeepSeek Harness, combining adaptable studio workflows and native DSH guardrails with a foundation for independent features.",
+  "license": "MIT",
+  "author": "Phạm Văn Định",
+  "private": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "dsh-game-studio": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "studio",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "upstream.lock.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && tsx --test tests/*.test.ts",
+    "port": "tsx scripts/port-upstream.ts",
+    "generate:studio": "tsx scripts/port-upstream.ts",
+    "check:commits": "tsx scripts/check-commit-messages.ts",
+    "verify:content": "tsx scripts/verify-content.ts",
+    "verify:package": "tsx scripts/verify-package.ts",
+    "check": "pnpm run typecheck && pnpm run test && pnpm run verify:content && pnpm run verify:package",
+    "prepack": "pnpm run build"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "keywords": [
+    "deepseek-harness",
+    "deepseek",
+    "dsh",
+    "dsh-plugin",
+    "ai-game-development",
+    "game-development",
+    "game-studio",
+    "agent-workflows",
+    "agent-skills",
+    "developer-tools",
+    "typescript",
+    "pnpm"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
