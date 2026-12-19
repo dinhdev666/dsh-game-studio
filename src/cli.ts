@@ -8,12 +8,13 @@
  *   config resolve [--keys a,b] [--root DIR] [SYSTEM]
  *   config get PATH [--root DIR]
  *   config resolve-code-root [--root DIR]
+ *   config rigor [--root DIR]
  */
 
-import { readdirSync, readFileSync, realpathSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { readdirSync, realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { packageRootFrom } from './paths.js'
+import { packageRootFrom, packageVersionFrom } from './paths.js'
 import {
   loadStudioConfig,
   renderResolvedConfig,
@@ -76,15 +77,6 @@ function usage(): string {
   ].join('\n')
 }
 
-function versionOf(packageRoot: string): string {
-  try {
-    const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version?: unknown }
-    return typeof manifest.version === 'string' ? manifest.version : 'unknown'
-  } catch {
-    return 'unknown'
-  }
-}
-
 function rootOf(parsed: ParsedArguments): string {
   return resolve(parsed.values.get('root') ?? parsed.values.get('target') ?? process.cwd())
 }
@@ -97,10 +89,11 @@ function resolveCodeRoot(root: string): string {
   ]
   const engine = candidates.find((value): value is string => value !== undefined)
   if (engine !== undefined) {
+    const source = candidates[0] !== undefined ? 'project.local.yaml' : 'engine.name'
     const key = engine.toLowerCase()
-    if (key === 'godot') return `src\t${candidates[0] !== undefined ? 'project.local.yaml' : 'engine.name'}`
-    if (key === 'unity') return `Assets\t${candidates[0] !== undefined ? 'project.local.yaml' : 'engine.name'}`
-    if (key.startsWith('unreal')) return `Source\t${candidates[0] !== undefined ? 'project.local.yaml' : 'engine.name'}`
+    if (key === 'godot') return `src\t${source}`
+    if (key === 'unity') return `Assets\t${source}`
+    if (key.startsWith('unreal')) return `Source\t${source}`
   }
   const found: string[] = []
   try {
@@ -212,7 +205,7 @@ export function runCli(argv: readonly string[], options: { packageRoot?: string 
       return 0
     }
     if (command === '--version' || command === '-v') {
-      process.stdout.write(`${versionOf(packageRoot)}\n`)
+      process.stdout.write(`${packageVersionFrom(packageRoot) ?? 'unknown'}\n`)
       return 0
     }
     if (command === 'init') return runInit(rest, packageRoot)

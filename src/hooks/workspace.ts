@@ -7,10 +7,11 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
-import type { HookAgentLike, HookSessionLike, HooksHost, WorkingDirectoryLike } from './types.js'
+import { STUDIO_ID, STUDIO_MARKER, STUDIO_RULES_RELATIVE as STUDIO_RULES_DIR } from '../paths.js'
+import type { HookAgentLike, HooksHost, WorkingDirectoryLike } from './types.js'
 
-export const STUDIO_MARKER_RELATIVE = '.dsh/game-studio.json'
-export const STUDIO_RULES_RELATIVE = '.dsh/rules'
+export const STUDIO_MARKER_RELATIVE = STUDIO_MARKER
+export const STUDIO_RULES_RELATIVE = STUDIO_RULES_DIR
 export const STUDIO_AUDIT_RELATIVE = 'production/session-logs/agent-audit.log'
 
 export interface StudioWorkspace {
@@ -98,7 +99,7 @@ export function isInitializedStudio(root: string): boolean {
     const marker = join(root, STUDIO_MARKER_RELATIVE)
     if (!statSync(marker).isFile()) return false
     const parsed = asRecord(JSON.parse(readFileSync(marker, 'utf8')))
-    return parsed?.name === 'dsh-game-studio' && typeof parsed.version === 'string' && parsed.version.length > 0
+    return parsed?.name === STUDIO_ID && typeof parsed.version === 'string' && parsed.version.length > 0
   } catch {
     return false
   }
@@ -107,7 +108,7 @@ export function isInitializedStudio(root: string): boolean {
 /** Build the workspace descriptor for an existing directory, or undefined when not initialized. */
 export function workspaceAt(directory: string): StudioWorkspace | undefined {
   if (directory.length === 0) return undefined
-  const root = isAbsolute(directory) ? resolve(directory) : resolve(directory)
+  const root = resolve(directory)
   if (!existsSync(root)) return undefined
   if (!isInitializedStudio(root)) return undefined
   return { root, realRoot: canonicalPath(root) }
@@ -142,11 +143,6 @@ export function relativeToWorkspace(workspace: StudioWorkspace, candidate: strin
   return undefined
 }
 
-/** Resolve a tool-supplied path against the workspace root. */
-export function resolveInWorkspace(workspace: StudioWorkspace, path: string, base = workspace.root): string {
-  return isAbsolute(path) ? resolve(path) : resolve(base, path)
-}
-
 /** Resolve an agent id for audit records. */
 export function agentId(agent: HookAgentLike | undefined): string {
   return nonEmptyString(agent?.id) ?? nonEmptyString(agent?.session?.id) ?? 'unknown'
@@ -176,12 +172,4 @@ export function sessionFromPayload(payload: unknown): { agent?: HookAgentLike; s
     ...(agent === undefined ? {} : { agent }),
     ...(nonEmptyString(record?.source) === undefined ? {} : { source: nonEmptyString(record?.source) as string }),
   }
-}
-
-export function agentFromPayload(payload: unknown): HookAgentLike | undefined {
-  return asRecord(asRecord(payload)?.agent) as HookAgentLike | undefined
-}
-
-export function sessionLike(value: unknown): HookSessionLike | undefined {
-  return asRecord(value) as HookSessionLike | undefined
 }

@@ -8,7 +8,6 @@
  * network or an absolute machine path into generated content.
  */
 
-import { createHash } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -19,8 +18,9 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, posix, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sha256, toPosix, walkFiles } from './lib/fs-tree.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -60,28 +60,10 @@ interface OutFile {
 
 const outputs = new Map<string, OutFile>()
 
-function sha256(data: Buffer | string): string {
-  return createHash('sha256').update(data).digest('hex')
-}
-
-function toPosix(path: string): string {
-  return path.split(sep).join('/')
-}
-
 function emit(path: string, content: string | Buffer, meta: Omit<OutFile, 'path' | 'content' | 'mode'> & { mode?: number }): void {
   const data = typeof content === 'string' ? Buffer.from(content, 'utf8') : content
   if (outputs.has(path)) throw new Error(`port-upstream: duplicate output ${path}`)
   outputs.set(path, { path, content: data, mode: meta.mode ?? 0o644, source: meta.source, kind: meta.kind, origin: meta.origin })
-}
-
-function walkFiles(root: string, prefix = ''): string[] {
-  const out: string[] = []
-  for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    const rel = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`
-    if (entry.isDirectory()) out.push(...walkFiles(join(root, entry.name), rel))
-    else if (entry.isFile()) out.push(rel)
-  }
-  return out
 }
 
 function readUpstream(rel: string): string {
@@ -94,18 +76,8 @@ function normalizeText(text: string): string {
   return out
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-}
-
 function replaceLiteral(text: string, from: string, to: string): string {
   return text.split(from).join(to)
-}
-
-function applyPairs(text: string, pairs: readonly (readonly [string, string])[]): string {
-  let out = text
-  for (const [from, to] of pairs) out = replaceLiteral(out, from, to)
-  return out
 }
 
 // ---------------------------------------------------------------------------
@@ -117,8 +89,6 @@ interface MdContext {
   readonly skillName?: string
   readonly relPath: string
 }
-
-const TOOL_NAMES = 'Read|Write|Edit|Grep|Glob|Bash|PowerShell'
 
 /** Rewrite upstream agent-card questions about unavailable tools and grants. */
 function rewriteAgentDelegation(text: string): string {
@@ -190,9 +160,6 @@ function rewriteAgentReferences(text: string): string {
   out = out.replace(/`Agent`/gu, '`subagent`')
   return out
 }
-
-const PRE_EXEC_CONFIG = /^!`bash "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/hooks\/yaml-helper\.sh" resolve_config (.*)`\s*$/u
-const PRE_EXEC_ANY = /^!`(.+)`\s*$/u
 
 function commandInstruction(command: string, explanation: string): string {
   return [
@@ -282,10 +249,6 @@ function rewritePrototype(text: string, relPath: string): string {
       /2\. \*\*This session builds the game,\*\* from section 2 on, at its own effort\.[\s\S]*?4\. The handover's Effort line is the true one: `this session's`, `<effort> \(set on the\n   builder\)`, or `set by CLAUDE_CODE_EFFORT_LEVEL`\. Never a level nobody set\.\n5\. The report \(section 6\) is the handover's material: a builder's comes back to this session,\n   and built here, the lines go straight on the card\. Check that/gu,
       '2. **This session builds the game,** from section 2 on. DSH has no upstream-style per-subagent effort input and role cards do not pin a model, so do not launch a separate effort-level builder or consult an effort environment variable. Say one line as it starts, with the time `one-shot-new.sh` printed and no estimate: "Building since <time>".\n3. The handover has no Effort line. The report (section 6) is the handover\'s material: built here, its lines go straight on the card. Check that',
     )
-    out = out.replace(
-      "`socket() failed: Operation not permitted` usually means the shell is sandboxed: install the headless shell once,\n  outside the sandbox (`npx playwright install chromium-headless-shell`), and run the step again. Refused\n  or failed: go on, and the report names what could not run.",
-      "`socket() failed: Operation not permitted` usually means the shell is sandboxed: install the headless shell once,\n  outside the sandbox (`npx playwright install chromium-headless-shell`), and run the step again. Refused\n  or failed: go on, and the report names what could not run.",
-    )
   }
   if (relPath === 'skills/prototype/references/one-shot-3-handover.md') {
     out = out.replace("Effort: <the build's effort>\n", '')
@@ -304,6 +267,29 @@ function addUpstreamOnlyBanner(text: string, titlePattern: RegExp, banner: strin
 
 const UPSTREAM_ONLY_BANNER = '> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths below show the upstream layout with its runtime prefix normalized to `.dsh/` so they cannot be mistaken for live hook instructions.'
 
+function rewriteProvenance(text: string): string {
+  let out = replaceLiteral(text, 'Claude Code Game Studios', 'DSH Game Studio')
+  out = out.replace(/\bCCGS\b/gu, 'DSH Game Studio')
+  return out
+}
+
+function rewriteInstructionPaths(text: string): string {
+  let out = replaceLiteral(text, 'CLAUDE-local-template.md', 'local-instructions-template.md')
+  out = replaceLiteral(out, '.claude/', '.dsh/')
+  out = replaceLiteral(out, '.claude', '.dsh')
+  out = replaceLiteral(out, 'CLAUDE.md', 'AGENTS.md')
+  out = replaceLiteral(out, 'CLAUDE.local.md', 'AGENTS.local.md')
+  out = replaceLiteral(out, 'claude_md', 'agents_md')
+  return out
+}
+
+function rewriteYamlHelperHook(text: string): string {
+  let out = text.replace(/\.dsh\/hooks\/yaml-helper\.sh/gu, '.dsh/scripts/game-studio.mjs')
+  out = out.replace(/\bhooks\/yaml-helper\.sh\b/gu, 'scripts/game-studio.mjs')
+  out = out.replace(/\byaml-helper\.sh\b/gu, 'game-studio.mjs')
+  return out.replace(/\byaml-helper\b/gu, 'game-studio.mjs')
+}
+
 function rewriteMarkdown(raw: string, ctx: MdContext): string {
   let text = normalizeText(raw)
   const rel = ctx.relPath
@@ -315,28 +301,19 @@ function rewriteMarkdown(raw: string, ctx: MdContext): string {
   text = replaceLiteral(text, 'code.claude.com', '@@CODE_DOMAIN@@')
 
   // Runtime brand and provenance.
-  text = replaceLiteral(text, 'Claude Code Game Studios', 'DSH Game Studio')
-  text = text.replace(/\bCCGS\b/gu, 'DSH Game Studio')
+  text = rewriteProvenance(text)
 
   // Agent-card and delegation conventions use upstream tool names.
   if (ctx.kind === 'agent') text = rewriteAgentDelegation(text)
   text = rewriteAgentReferences(text)
 
   // Paths and runtime variables.
-  text = replaceLiteral(text, 'CLAUDE-local-template.md', 'local-instructions-template.md')
-  text = replaceLiteral(text, '.claude/', '.dsh/')
-  text = replaceLiteral(text, '.claude', '.dsh')
-  text = replaceLiteral(text, 'CLAUDE.md', 'AGENTS.md')
-  text = replaceLiteral(text, 'CLAUDE.local.md', 'AGENTS.local.md')
-  text = replaceLiteral(text, 'claude_md', 'agents_md')
+  text = rewriteInstructionPaths(text)
   text = text.replace(/\$\{CLAUDE_SKILL_DIR\}\/(?:\.\.\/)+scripts\//gu, '.dsh/scripts/')
   text = text.replace(/\$\{CLAUDE_SKILL_DIR\}\/(?:\.\.\/)+/gu, '.dsh/')
   text = text.replace(/\$\{CLAUDE_SKILL_DIR\}/gu, ctx.skillName === undefined ? '.dsh/skills/<skill-name>' : `.dsh/skills/${ctx.skillName}`)
   text = text.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/gu, 'the project root')
-  text = text.replace(/\.dsh\/hooks\/yaml-helper\.sh/gu, '.dsh/scripts/game-studio.mjs')
-  text = text.replace(/\bhooks\/yaml-helper\.sh\b/gu, 'scripts/game-studio.mjs')
-  text = text.replace(/\byaml-helper\.sh\b/gu, 'game-studio.mjs')
-  text = text.replace(/\byaml-helper\b/gu, 'game-studio.mjs')
+  text = rewriteYamlHelperHook(text)
   text = text.replace(/\bresolve_config\b/gu, 'config resolve')
 
   // Upstream argument placeholder becomes natural English.
@@ -463,22 +440,13 @@ function rewritePlainText(raw: string, rel: string): string {
   if (rel === 'scripts/references-save.sh') return authoredReferencesSave()
   if (rel === 'scripts/config-set.sh' || rel === 'scripts/write-guard.sh') text = embedYamlHelperConstants(text, rel)
 
-  text = replaceLiteral(text, 'Claude Code Game Studios', 'DSH Game Studio')
-  text = text.replace(/\bCCGS\b/gu, 'DSH Game Studio')
-  text = replaceLiteral(text, 'CLAUDE-local-template.md', 'local-instructions-template.md')
-  text = replaceLiteral(text, '.claude/', '.dsh/')
-  text = replaceLiteral(text, '.claude', '.dsh')
-  text = replaceLiteral(text, 'CLAUDE.md', 'AGENTS.md')
-  text = replaceLiteral(text, 'CLAUDE.local.md', 'AGENTS.local.md')
-  text = replaceLiteral(text, 'claude_md', 'agents_md')
+  text = rewriteProvenance(text)
+  text = rewriteInstructionPaths(text)
   text = text.replace(/\$\{CLAUDE_SKILL_DIR\}\/(?:\.\.\/)+/gu, '.dsh/')
   text = text.replace(/\$\{CLAUDE_SKILL_DIR\}/gu, '.dsh/skills/<skill-name>')
   text = replaceLiteral(text, 'CLAUDE_CODE_GIT_BASH_PATH', 'GAME_STUDIO_GIT_BASH_PATH')
   text = replaceLiteral(text, 'CLAUDE_CODE_EFFORT_LEVEL', 'GAME_STUDIO_EFFORT_LEVEL')
-  text = text.replace(/\.dsh\/hooks\/yaml-helper\.sh/gu, '.dsh/scripts/game-studio.mjs')
-  text = text.replace(/\bhooks\/yaml-helper\.sh\b/gu, 'scripts/game-studio.mjs')
-  text = text.replace(/\byaml-helper\.sh\b/gu, 'game-studio.mjs')
-  text = text.replace(/\byaml-helper\b/gu, 'game-studio.mjs')
+  text = rewriteYamlHelperHook(text)
   text = text.replace(/^#.*$/gmu, (line) => line.replaceAll('_yaml_helper_locally_overridable', 'the local override whitelist').replaceAll('_yaml_helper_enums', 'the enum table').replaceAll('_yaml_helper_defaults', 'the defaults table').replaceAll('_yaml_helper_rigor_expansion', 'the rigor table'))
   text = replaceLiteral(text, 'Claude Code', 'DSH')
   text = text.replace(/\bClaude\b/gu, 'DSH')
@@ -1885,11 +1853,9 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   ],
   'skills/setup-engine/SKILL.md': [
     ['references/4-claude-md-stack.md', 'references/4-agents-md-stack.md'],
-    ['## 4. Update AGENTS.md Technology Stack', '## 4. Update AGENTS.md Technology Stack'],
     ['## 8. Verify the AGENTS.md Import', '## 8. Verify the AGENTS.md Engine Reference'],
   ],
   'skills/setup-engine/references/4-agents-md-stack.md': [
-    ['# /setup-engine — Section 4: Update AGENTS.md Technology Stack', '# /setup-engine — Section 4: Update AGENTS.md Technology Stack'],
     ['### Engine reference import\n\nIn the same AGENTS.md write, set the **Engine Version Reference** import to the\nchosen engine. Find the `ENGINE-REFERENCE-IMPORT` comment. With an\n`@docs/engine-reference/<engine>/VERSION.md` line under it, Edit that line to point\nat the configured engine; a line already pointing there is left as it is. With\nnone (the template ships with no import until an engine is set), insert the line\non its own right after the comment\'s closing `-->`:\n- Godot → `@docs/engine-reference/godot/VERSION.md`\n- Unity → `@docs/engine-reference/unity/VERSION.md`\n- Unreal → `@docs/engine-reference/unreal/VERSION.md`\n- Web → `@docs/engine-reference/web/VERSION.md`\n\nThis keeps a Unity or Unreal project from loading the Godot reference in every\nsession, and a project with no engine from loading any. It is idempotent —\nre-running `/setup-engine` for a different engine rewrites the same line. (The target `docs/engine-reference/<engine>/`\ndirectory is created in Section 7, Populate Engine Reference Docs, if it does not yet exist.)', '### Engine reference line\n\nDSH does not expand `@` imports, so never write an `@docs/...` line. If the project\nhas a root `AGENTS.md`, set its **Engine Version Reference** to a plain sentence\nnaming the chosen engine\'s reference file. Find the `ENGINE-REFERENCE-IMPORT`\ncomment. With an `Engine reference: docs/engine-reference/<engine>/VERSION.md (read on demand)`\nline under it, edit that line to the configured engine; a line already pointing\nthere is left as it is. With none, insert the plain line on its own right after the\ncomment\'s closing `-->`:\n- Godot → `Engine reference: docs/engine-reference/godot/VERSION.md (read on demand)`\n- Unity → `Engine reference: docs/engine-reference/unity/VERSION.md (read on demand)`\n- Unreal → `Engine reference: docs/engine-reference/unreal/VERSION.md (read on demand)`\n- Web → `Engine reference: docs/engine-reference/web/VERSION.md (read on demand)`\n\nThis keeps a Unity or Unreal project from being pointed at the Godot reference,\nand a project with no engine from being pointed at any. It is idempotent —\nre-running `/setup-engine` for a different engine rewrites the same line. If no\nroot `AGENTS.md` exists, say so in the output and skip this edit: the engine is\nstill recorded in `project.yaml`, and the workspace instructions are not created\nbehind the user\'s back. (The target `docs/engine-reference/<engine>/` directory is\ncreated in Section 7, Populate Engine Reference Docs, if it does not yet exist.)'],
   ],
   'skills/setup-engine/references/web.md': [
@@ -1911,9 +1877,6 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   ],
   'docs/director-gates.md': [
     ['The value is already resolved — skills call\n`` !`bash ".dsh/scripts/game-studio.mjs" config resolve --keys review_mode` ``\n(with the matching `allowed-tools` grant — see `config-resolution.md`)\nand read `review_mode` from the emitted block. Do **not** re-derive it here.', 'The skill resolves the value itself before applying any gate: run this command\nwith the shell tool (see `config-resolution.md`):\n\n```bash\nnode .dsh/scripts/game-studio.mjs config resolve --keys review_mode\n```\n\nRead `review_mode` from the printed output. Do **not** re-derive it here.'],
-  ],
-  'docs/workflow-modes.md': [
-    ['`.dsh/docs/effects-map.md`', '`.dsh/docs/effects-map.md`'],
   ],
   'docs/run-and-observe.md': [
     ["The agent can see images: DSH's `read` tool renders a PNG. The whole\nproblem is getting a picture out of the engine unattended, and every supported\nengine has a native way.", "If the DSH client can render images for the `read` tool, read the PNG with it. If\nit cannot, report that visual inspection was not assessed and give the user the\nscreenshot path. The whole problem is getting a picture out of the engine\nunattended, and every supported engine has a native way."],
@@ -2048,7 +2011,6 @@ performs a network update check.
     out = out.replace(/When skills or hooks read either file:/g, 'When skills or studio guardrails read either file:')
     out = out.replace(/No skill or hook reads/g, 'No skill or studio guardrail reads')
     out = out.replace(/No skill or hook validates/g, 'No skill or studio guardrail validates')
-    out = out.replace(/No skill or hook reads/g, 'No skill or studio guardrail reads')
   }
   if (rel === 'docs/run-and-observe.md') {
     out = out.replace("Inside DSH's sandbox `xvfb-run` fails too: see below.", 'Inside a restricted sandbox `xvfb-run` may fail too: see below.')
@@ -2077,7 +2039,6 @@ function portSkills(): void {
       let targetRel = `skills/${name}/${relFile}`
       if (sourceRel === 'skills/setup-engine/references/4-claude-md-stack.md') targetRel = 'skills/setup-engine/references/4-agents-md-stack.md'
       if (relFile === 'SKILL.md' && authoritative !== undefined) {
-        const fm = parseFrontmatter(authoritative)
         emit(targetRel, authoritative, { source: `.claude/${sourceRel}`, kind: 'skill', origin: 'adapted' })
         continue
       }
@@ -2088,12 +2049,11 @@ function portSkills(): void {
         let body = rewritePreExec(fm.body, name)
         body = rewriteMarkdown(body, { kind: 'skill', skillName: name, relPath: sourceRel })
         body = rewriteSkillConfigProse(body)
-        body = postRewrite(body, targetRel)
         body = postRewrite(body, sourceRel)
-        body = postRewrite(body, targetRel)
+        if (targetRel !== sourceRel) body = postRewrite(body, targetRel)
         output = relFile === 'SKILL.md' ? `${skillFrontmatter(fm.fields)}\n${body.replace(/^\n+/u, '')}` : body
       } else {
-        output = normalizeText(rewritePlainText(raw, sourceRel))
+        output = rewritePlainText(raw, sourceRel)
       }
       emit(targetRel, normalizeText(output), { source: `.claude/${sourceRel}`, kind: 'skill', origin: 'upstream' })
     }
@@ -2190,18 +2150,17 @@ function portDocs(): void {
     const sourceRel = `docs/${file}`
     let targetRel = `docs/${file}`
     if (file === 'CLAUDE-local-template.md') targetRel = 'docs/local-instructions-template.md'
-    let raw = readUpstream(sourceRel)
+    const raw = readUpstream(sourceRel)
     let output: string
     const authored = AUTHORED_DOCS[targetRel]
     if (authored !== undefined) {
       output = authored
     } else if (file.endsWith('.md')) {
-      raw = normalizeText(raw)
       output = rewriteMarkdown(raw, { kind: 'doc', relPath: sourceRel })
       output = postRewrite(output, sourceRel)
       if (targetRel !== sourceRel) output = postRewrite(output, targetRel)
     } else {
-      output = normalizeText(rewritePlainText(raw, sourceRel))
+      output = rewritePlainText(raw, sourceRel)
       output = postRewrite(output, sourceRel)
       if (targetRel !== sourceRel) output = postRewrite(output, targetRel)
     }
@@ -2221,7 +2180,7 @@ function portScripts(): void {
     const sourceRel = `scripts/${file}`
     const full = join(root, file)
     const raw = readFileSync(full, 'utf8')
-    const output = normalizeText(rewritePlainText(raw, sourceRel))
+    const output = rewritePlainText(raw, sourceRel)
     const executable = (statSync(full).mode & 0o111) !== 0
     emit(sourceRel, output, { source: `.claude/${sourceRel}`, kind: 'script', origin: 'upstream', mode: executable ? 0o755 : 0o644 })
   }
@@ -2240,7 +2199,7 @@ function portTree(upstreamDir: string, expectedCount: number, kind: 'engine' | '
       output = rewriteMarkdown(raw, { kind, relPath: sourceRel })
       output = postRewrite(output, sourceRel)
     } else {
-      output = normalizeText(rewritePlainText(raw, sourceRel))
+      output = rewritePlainText(raw, sourceRel)
     }
     const executable = (statSync(full).mode & 0o111) !== 0
     emit(targetRel, normalizeText(output), { source: `.claude/${sourceRel}`, kind, origin: 'upstream', mode: executable ? 0o755 : 0o644 })
@@ -2248,11 +2207,11 @@ function portTree(upstreamDir: string, expectedCount: number, kind: 'engine' | '
 }
 
 function portRootTemplates(): void {
-  const project = normalizeText(rewritePlainText(readFileSync(join(UPSTREAM_ROOT, 'project.yaml'), 'utf8'), 'project.yaml'))
+  const project = rewritePlainText(readFileSync(join(UPSTREAM_ROOT, 'project.yaml'), 'utf8'), 'project.yaml')
   emit('project.yaml', project, { source: 'project.yaml', kind: 'template', origin: 'upstream' })
-  const gitignore = normalizeText(rewritePlainText(readFileSync(join(UPSTREAM_ROOT, '.gitignore'), 'utf8'), '.gitignore'))
+  const gitignore = rewritePlainText(readFileSync(join(UPSTREAM_ROOT, '.gitignore'), 'utf8'), '.gitignore')
   emit('gitignore.template', gitignore, { source: '.gitignore', kind: 'template', origin: 'upstream' })
-  const gitattributes = normalizeText(rewritePlainText(readFileSync(join(UPSTREAM_ROOT, '.gitattributes'), 'utf8'), '.gitattributes'))
+  const gitattributes = rewritePlainText(readFileSync(join(UPSTREAM_ROOT, '.gitattributes'), 'utf8'), '.gitattributes')
   emit('gitattributes.template', gitattributes, { source: '.gitattributes', kind: 'template', origin: 'upstream' })
 }
 
@@ -2366,9 +2325,13 @@ ${standards}
   return head
 }
 
-function writeManifest(): void {
+function byPath(left: { readonly path: string }, right: { readonly path: string }): number {
+  return left.path < right.path ? -1 : left.path > right.path ? 1 : 0
+}
+
+function writeManifest() {
   const entries = [...outputs.values()]
-    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .sort(byPath)
     .map((f) => ({
       path: `studio/${f.path}`,
       source: f.source,
@@ -2378,6 +2341,21 @@ function writeManifest(): void {
       origin: f.origin,
     }))
   const countKind = (predicate: (f: OutFile) => boolean): number => [...outputs.values()].filter(predicate).length
+  const counts = {
+    skills: countKind((f) => f.path.startsWith('skills/') && f.path.endsWith('/SKILL.md')),
+    skillFiles: countKind((f) => f.path.startsWith('skills/')),
+    agentCards: countKind((f) => f.path.startsWith('agents/') && f.path.endsWith('.md') && f.path !== 'agents/README.md'),
+    agentFiles: countKind((f) => f.path.startsWith('agents/')),
+    rules: countKind((f) => f.path.startsWith('rules/') && f.path.endsWith('.md') && f.path !== 'rules/INDEX.md'),
+    ruleFiles: countKind((f) => f.path.startsWith('rules/')),
+    docs: countKind((f) => f.path.startsWith('docs/')),
+    scripts: countKind((f) => f.path.startsWith('scripts/')),
+    engines: countKind((f) => f.path.startsWith('engines/')),
+    genres: countKind((f) => f.path.startsWith('genres/')),
+    templates: countKind((f) => f.kind === 'template'),
+    listedFiles: entries.length,
+    totalFiles: entries.length + 1,
+  }
   const manifest = {
     schemaVersion: 1,
     generator: 'scripts/port-upstream.ts',
@@ -2389,32 +2367,19 @@ function writeManifest(): void {
       license: UPSTREAM_LOCK.license,
       copyright: UPSTREAM_LOCK.copyright,
     },
-    counts: {
-      skills: countKind((f) => f.path.startsWith('skills/') && f.path.endsWith('/SKILL.md')),
-      skillFiles: countKind((f) => f.path.startsWith('skills/')),
-      agentCards: countKind((f) => f.path.startsWith('agents/') && f.path.endsWith('.md') && f.path !== 'agents/README.md'),
-      agentFiles: countKind((f) => f.path.startsWith('agents/')),
-      rules: countKind((f) => f.path.startsWith('rules/') && f.path.endsWith('.md') && f.path !== 'rules/INDEX.md'),
-      ruleFiles: countKind((f) => f.path.startsWith('rules/')),
-      docs: countKind((f) => f.path.startsWith('docs/')),
-      scripts: countKind((f) => f.path.startsWith('scripts/')),
-      engines: countKind((f) => f.path.startsWith('engines/')),
-      genres: countKind((f) => f.path.startsWith('genres/')),
-      templates: countKind((f) => f.kind === 'template'),
-      listedFiles: entries.length,
-      totalFiles: entries.length + 1,
-    },
+    counts,
     files: entries,
   }
   const manifestPath = 'runtime-manifest.json'
   const content = `${JSON.stringify(manifest, null, 2)}\n`
   outputs.set(manifestPath, { path: manifestPath, content: Buffer.from(content, 'utf8'), mode: 0o644, source: null, kind: 'manifest', origin: 'generated' })
+  return counts
 }
 
 function writeOutputs(): void {
   rmSync(STUDIO, { recursive: true, force: true })
   mkdirSync(STUDIO, { recursive: true })
-  for (const file of [...outputs.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
+  for (const file of [...outputs.values()].sort(byPath)) {
     const destination = join(STUDIO, ...file.path.split('/'))
     mkdirSync(dirname(destination), { recursive: true })
     writeFileSync(destination, file.content)
@@ -2437,10 +2402,9 @@ function main(): void {
   portTree('engines', EXPECTED.engines, 'engine')
   portTree('genres', EXPECTED.genres, 'genre')
   portRootTemplates()
-  writeManifest()
+  const counts = writeManifest()
   writeOutputs()
-  const stats = JSON.parse(outputs.get('runtime-manifest.json')!.content.toString('utf8')) as { counts: Record<string, number> }
-  process.stdout.write(`DSH Game Studio catalog generated: ${stats.counts.totalFiles} files in studio/ (${stats.counts.skills} skills, ${stats.counts.agentCards} agent cards, ${stats.counts.rules} rules, ${stats.counts.docs} docs, ${stats.counts.scripts} scripts, ${stats.counts.engines} engine files, ${stats.counts.genres} genre files).\n`)
+  process.stdout.write(`DSH Game Studio catalog generated: ${counts.totalFiles} files in studio/ (${counts.skills} skills, ${counts.agentCards} agent cards, ${counts.rules} rules, ${counts.docs} docs, ${counts.scripts} scripts, ${counts.engines} engine files, ${counts.genres} genre files).\n`)
 }
 
 main()

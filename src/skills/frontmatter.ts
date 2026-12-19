@@ -20,7 +20,7 @@ export type ParsedSkill =
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Split a leading YAML frontmatter block from the markdown body. */
-export function splitFrontmatter(text: string): { block: string; body: string } | undefined {
+function splitFrontmatter(text: string): { block: string; body: string } | undefined {
   const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
   if (!normalized.startsWith('---\n')) return undefined
   const lines = normalized.split('\n')

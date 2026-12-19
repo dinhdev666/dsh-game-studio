@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { collectCommits, validateCommitMessage } from '../scripts/check-commit-messages.js'
+import { useTemporaryDirectories } from './helpers.js'
 
 const CHECKER_SCRIPT = fileURLToPath(new URL('../scripts/check-commit-messages.ts', import.meta.url))
-const temporary: string[] = []
-afterEach(() => {
-  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
+const temporary = useTemporaryDirectories()
 
 function codes(message: string): string[] {
   return validateCommitMessage(message).issues.map((issue) => issue.code)
@@ -115,8 +112,7 @@ describe('Conventional Commit message validation', () => {
 
 describe('Git range collection used by CI', () => {
   it('collects commits oldest first and exposes merge commits to validation', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'dsh-game-studio-commits-'))
-    temporary.push(repo)
+    const repo = temporary.temp('dsh-game-studio-commits-')
     const git = (args: string[]): void => {
       const result = spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: repo, encoding: 'utf8' })
       assert.equal(result.status, 0, result.stderr)
@@ -151,8 +147,7 @@ describe('Git range collection used by CI', () => {
   })
 
   it('reports an invalid range and treats an unborn HEAD as empty', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'dsh-game-studio-unborn-'))
-    temporary.push(repo)
+    const repo = temporary.temp('dsh-game-studio-unborn-')
     const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: repo, encoding: 'utf8' })
     assert.equal(init.status, 0, init.stderr)
     assert.deepEqual(collectCommits('HEAD', repo), [])

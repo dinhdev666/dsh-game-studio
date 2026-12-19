@@ -11,9 +11,10 @@ import type {
   SkillLookupOptions,
   SkillProvider,
 } from '../dsh.js'
+import { STUDIO_ID, STUDIO_LAUNCHER, STUDIO_MARKER, toPosixPath } from '../paths.js'
 import { parseSkillDocument } from './frontmatter.js'
 
-export const STUDIO_PROVIDER_NAME = 'dsh-game-studio'
+export const STUDIO_PROVIDER_NAME = STUDIO_ID
 
 /**
  * Packaged skills sit below a user's project and user skills and alongside
@@ -55,23 +56,19 @@ function isInside(root: string, candidate: string): boolean {
   return rel !== '' && !rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel)
 }
 
-function posix(path: string): string {
-  return path.split(sep).join('/')
-}
-
 /**
  * Build a compact, platform-aware runtime note for skills served directly from
  * the installed package. Once a workspace is initialized its own project skill
  * takes precedence and DSH supplies that project skill's directory instead.
  */
 export function runtimePreamble(packageRoot: string, skillName: string): string {
-  const root = posix(resolve(packageRoot))
+  const root = toPosixPath(resolve(packageRoot))
   const cli = `${root}/dist/cli.js`
   return [
     '> **DSH Game Studio runtime.** This skill is provided by the installed DSH Game Studio plugin.',
-    '> Before running a studio workflow, check whether this workspace is initialized by looking for `.dsh/game-studio.json`.',
+    `> Before running a studio workflow, check whether this workspace is initialized by looking for \`${STUDIO_MARKER}\`.`,
     `> If it is absent, run \`node "${cli}" init --target .\` with your shell tool, then continue from the initialized workspace.`,
-    `> In an initialized workspace the packaged studio guide for this skill is \`.dsh/skills/${skillName}/SKILL.md\`, and studio utilities run through \`node .dsh/scripts/game-studio.mjs\`.`,
+    `> In an initialized workspace the packaged studio guide for this skill is \`.dsh/skills/${skillName}/SKILL.md\`, and studio utilities run through \`node ${STUDIO_LAUNCHER}\`.`,
     '> Studio guardrails are active only in initialized workspaces.',
   ].join('\n')
 }
