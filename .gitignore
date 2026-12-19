@@ -4,9 +4,8 @@ refers/
 # macOS
 .DS_Store
 
-# Dependencies and build output
+# Dependencies and local test output
 node_modules/
-dist/
 coverage/
 *.tgz
 .pnpm-store/

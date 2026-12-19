@@ -51,6 +51,9 @@ jobs:
       - name: Typecheck, test, and verify content and package
         run: pnpm run check
 
+      - name: Verify committed runtime matches sources
+        run: test -z "$(git status --porcelain -- dist)"
+
   commit-messages:
     name: Check commit messages
     runs-on: ubuntu-latest

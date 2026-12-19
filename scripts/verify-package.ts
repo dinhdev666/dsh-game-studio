@@ -56,6 +56,11 @@ check('build uses TypeScript compiler', scripts?.build?.startsWith('tsc ') === t
 check('studio generation has a forward-looking script name', scripts?.['generate:studio'] === 'tsx scripts/port-upstream.ts')
 check('commit message check is scripted', scripts?.['check:commits'] === 'tsx scripts/check-commit-messages.ts')
 check('scripts use pnpm rather than npm', !Object.values(scripts ?? {}).some((command) => /\bnpm\b/u.test(command)))
+const installLifecycle = ['preinstall', 'install', 'postinstall', 'prepare', 'prepack']
+check(
+  'package has no install-time build scripts',
+  !Object.keys(scripts ?? {}).some((name) => installLifecycle.includes(name)),
+)
 
 for (const required of ['dist/index.js', 'dist/cli.js', 'dist/index.d.ts', 'studio/skills', 'studio/runtime-manifest.json', 'cordis.patch.yml', 'icon.svg', ...SUPPORTED_LOCALES.map((locale) => `locale/${locale}.json`), 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'upstream.lock.json']) {
   check(`required packaged path exists: ${required}`, existsSync(join(ROOT, required)))
@@ -137,6 +142,7 @@ check('CI reruns commit checks when a pull request title is edited', /types:\s*\
 check('CI fetches complete history for commit checks', /fetch-depth: 0/u.test(workflow))
 check('CI validates pull request and push ranges', workflow.includes('PR_BASE_SHA') && workflow.includes('PUSH_BEFORE_SHA') && workflow.includes('DISPATCH_RANGE'))
 check('CI uses pnpm and a frozen lockfile', workflow.includes('pnpm/action-setup@v4') && workflow.includes('pnpm install --frozen-lockfile') && !/\bnpm (?:install|ci)\b/u.test(workflow))
+check('CI verifies the committed runtime is current', workflow.includes('git status --porcelain -- dist'))
 check('CI permissions are read-only', /permissions:\s*\n\s*contents: read/u.test(workflow))
 const commitChecker = read('scripts/check-commit-messages.ts')
 check('commit checker validates every commit without a merge exemption', !commitChecker.includes('merge commits skipped') && !commitChecker.includes('parents.length >= 2'))
