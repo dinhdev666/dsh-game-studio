@@ -1,20 +1,16 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import type { Logger, SkillCandidate } from '../src/dsh.js'
 import { createStudioSkillProvider, runtimePreamble, STUDIO_SKILL_RANK } from '../src/skills/provider.js'
 import { parseSkillDocument } from '../src/skills/frontmatter.js'
+import { isReadonlyArray, useTemporaryDirectories } from './helpers.js'
 
-const temporary: string[] = []
-afterEach(() => {
-  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
+const temporary = useTemporaryDirectories()
 
 function fixture(): { root: string; skills: string } {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-game-studio-provider-'))
-  temporary.push(root)
+  const root = temporary.temp('dsh-game-studio-provider-')
   const skills = join(root, 'studio', 'skills')
   mkdirSync(join(skills, 'alpha'), { recursive: true })
   mkdirSync(join(skills, 'beta'), { recursive: true })
@@ -65,8 +61,8 @@ describe('native studio skill provider', () => {
     const provider = createStudioSkillProvider({ skillsDir: skills, packageRoot: root, logger })
     assert.equal(provider.name, 'dsh-game-studio')
     const listed = await provider.list({})
-    assert.equal(Array.isArray(listed), false)
-    if (Array.isArray(listed)) return
+    assert.equal(isReadonlyArray(listed), false)
+    if (isReadonlyArray(listed)) return
     assert.equal(listed.complete, true)
     assert.deepEqual(listed.candidates.map((entry) => entry.name), ['alpha', 'beta'])
     const alpha = listed.candidates[0]
@@ -85,8 +81,8 @@ describe('native studio skill provider', () => {
     const { root, skills } = fixture()
     const provider = createStudioSkillProvider({ skillsDir: skills, packageRoot: root })
     const listed = await provider.list({})
-    assert.ok(!Array.isArray(listed))
-    if (Array.isArray(listed)) return
+    assert.ok(!isReadonlyArray(listed))
+    if (isReadonlyArray(listed)) return
     const candidate = listed.candidates.find((entry) => entry.name === 'alpha')
     assert.ok(candidate !== undefined)
     const loaded = await provider.get(candidate, {})
@@ -98,8 +94,7 @@ describe('native studio skill provider', () => {
   })
 
   it('reports an incomplete catalog for an unreadable root', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-game-studio-missing-'))
-    temporary.push(root)
+    const root = temporary.temp('dsh-game-studio-missing-')
     const provider = createStudioSkillProvider({ skillsDir: join(root, 'studio', 'skills'), packageRoot: root })
     assert.deepEqual(await provider.list({}), { candidates: [], complete: false })
   })

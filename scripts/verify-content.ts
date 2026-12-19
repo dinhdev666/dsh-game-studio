@@ -14,10 +14,10 @@
  * - The runtime manifest records upstream source paths such as `.claude/...`.
  */
 
-import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sha256, walkFiles } from './lib/fs-tree.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -51,10 +51,6 @@ const FORBIDDEN_PORT_NAMES = new RegExp(
   'u',
 )
 
-function posix(path: string): string {
-  return path.split(sep).join('/')
-}
-
 function readText(path: string, label: string): string | undefined {
   try {
     const raw = readFileSync(path)
@@ -74,30 +70,19 @@ function readText(path: string, label: string): string | undefined {
   }
 }
 
-function walk(root: string, prefix = ''): string[] {
-  const out: string[] = []
-  if (!existsSync(root)) return out
-  for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    const rel = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`
-    if (entry.isDirectory()) out.push(...walk(join(root, entry.name), rel))
-    else if (entry.isFile()) out.push(rel)
-  }
-  return out
-}
-
-function sha256(data: Buffer | string): string {
-  return createHash('sha256').update(data).digest('hex')
+function walk(root: string): string[] {
+  return walkFiles(root, true)
 }
 
 function stripFenced(text: string): string {
   return text.replace(/```[\s\S]*?```/gu, '')
 }
 
-function frontmatter(text: string, label: string): { raw: string; keys: string[]; fields: Map<string, string>; body: string } {
+function frontmatter(text: string, label: string): { raw: string; keys: string[]; fields: Map<string, string> } {
   const match = /^---\n([\s\S]*?)\n---\n?/u.exec(text)
   if (match === null) {
     fail(`${label}: missing YAML frontmatter`)
-    return { raw: '', keys: [], fields: new Map(), body: text }
+    return { raw: '', keys: [], fields: new Map() }
   }
   const raw = match[1] ?? ''
   const keys: string[] = []
@@ -113,7 +98,7 @@ function frontmatter(text: string, label: string): { raw: string; keys: string[]
     keys.push(key)
     fields.set(key, line.slice(colon + 1).trim())
   }
-  return { raw, keys, fields, body: text.slice(match[0].length) }
+  return { raw, keys, fields }
 }
 
 function checkSkillFrontmatter(path: string, rel: string, expectedName: string): void {
@@ -243,7 +228,6 @@ function checkInventoryCounts(): void {
     const expected = EXPECTED[label as keyof typeof EXPECTED]
     if (expected !== undefined && actual !== expected) fail(`${label}: expected ${expected} files, found ${actual}`)
   }
-  if (walk(join(STUDIO, 'docs')).length < EXPECTED.docs) fail('docs: mirrored document count is below the upstream count')
 }
 
 function checkRuntimeInstructions(): void {
@@ -294,7 +278,6 @@ function checkRuntimeInstructions(): void {
     if (text === undefined) continue
     for (const match of text.matchAll(/\.dsh\/scripts\/([A-Za-z0-9._-]+)/gu)) {
       const name = match[1] ?? ''
-      if (name.length === 0 || name.includes('<')) continue
       if (name === 'game-studio.mjs') continue // installed by workspace initialization
       if (!existsSync(join(scriptRoot, name))) fail(`studio/${file}: references missing helper .dsh/scripts/${name}`)
     }

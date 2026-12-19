@@ -1,20 +1,16 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { loadStudioConfig, renderResolvedConfig, resolveSetting } from '../src/config/studio-config.js'
 import { parseYaml, scalarAt, arrayAt, childKeysAt } from '../src/config/yaml.js'
+import { useTemporaryDirectories } from './helpers.js'
 
-const temporary: string[] = []
-afterEach(() => {
-  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
+const temporary = useTemporaryDirectories()
 
 function project(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'dsh-game-studio-config-'))
-  temporary.push(dir)
+  const dir = temporary.temp('dsh-game-studio-config-')
   for (const [rel, content] of Object.entries(files)) {
     const full = join(dir, rel)
     mkdirSync(join(full, '..'), { recursive: true })

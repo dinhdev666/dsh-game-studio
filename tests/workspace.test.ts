@@ -1,19 +1,14 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { initializeWorkspace, isInitializedStudio, readStudioMarker, studioStatus, STUDIO_LAUNCHER, STUDIO_MARKER } from '../src/workspace/init.js'
+import { useTemporaryDirectories } from './helpers.js'
 
-const temporary: string[] = []
-afterEach(() => {
-  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
+const temporary = useTemporaryDirectories()
 
 function temp(prefix: string): string {
-  const dir = mkdtempSync(join(tmpdir(), prefix))
-  temporary.push(dir)
-  return dir
+  return temporary.temp(prefix)
 }
 
 function fixturePackage(): string {

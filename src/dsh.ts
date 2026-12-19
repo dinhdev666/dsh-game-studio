@@ -81,13 +81,3 @@ export interface HostContext extends EventContext {
   }
   readonly effect?: (callback: () => (() => void) | void) => () => void
 }
-
-/** Register a factory on `ctx.skills` and return the provider it created. */
-export function registerSkillProvider(
-  ctx: Pick<HostContext, 'skills'>,
-  factory: () => SkillProvider,
-): SkillProvider {
-  const provider = factory()
-  ctx.skills.registerProvider(() => provider)
-  return provider
-}

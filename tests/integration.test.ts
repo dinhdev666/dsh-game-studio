@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import { apply, inject, name, STUDIO_HOOK_CAPABILITIES } from '../src/index.js'
 import type { HostContext, SkillProvider } from '../src/dsh.js'
+import { isReadonlyArray, useTemporaryDirectories } from './helpers.js'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const temporary: string[] = []
-afterEach(() => {
-  for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
-})
+const temporary = useTemporaryDirectories()
 
 describe('built plugin bundle', () => {
   it('exports the native DSH Host plugin surface', () => {
@@ -46,8 +43,8 @@ describe('built plugin bundle', () => {
     apply(context)
     assert.ok(provider !== undefined)
     const listed = await provider.list({})
-    assert.ok(!Array.isArray(listed))
-    if (Array.isArray(listed)) return
+    assert.ok(!isReadonlyArray(listed))
+    if (isReadonlyArray(listed)) return
     assert.equal(listed.complete, true)
     assert.equal(listed.candidates.length, 78)
     assert.equal(new Set(listed.candidates.map((candidate) => candidate.name)).size, 78)
@@ -67,8 +64,7 @@ describe('built plugin bundle', () => {
 
 describe('compiled CLI and copied project runtime', () => {
   it('initializes a fresh project, resolves config through the launcher, and stays idempotent', () => {
-    const target = mkdtempSync(join(tmpdir(), 'dsh-game-studio-integration-'))
-    temporary.push(target)
+    const target = temporary.temp('dsh-game-studio-integration-')
     const cli = join(PACKAGE_ROOT, 'dist', 'cli.js')
     const first = spawnSync(process.execPath, [cli, 'init', '--target', target, '--json'], { encoding: 'utf8' })
     assert.equal(first.status, 0, first.stderr)

@@ -975,11 +975,7 @@ function analyzeCommandString(command: string, flavor: ShellFlavor, initialCwd: 
       cwd = updateCwd(cwd, argv, flavor)
       continue
     }
-    if (flavor === 'bash' && commandName === 'popd') {
-      cwd = undefined
-      continue
-    }
-    if (flavor === 'pwsh' && (commandName === 'popd' || commandName === 'pop-location')) {
+    if (commandName === 'popd' || (flavor === 'pwsh' && commandName === 'pop-location')) {
       cwd = undefined
       continue
     }

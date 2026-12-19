@@ -290,25 +290,29 @@ Regenerate the adapted studio catalog from the pinned upstream reference:
 pnpm run generate:studio
 ```
 
-Generator inputs are recorded in `upstream.lock.json`. Generated files under
-`studio/` are committed so installing or packing the plugin never needs the
-ignored `refers/` directory. `pnpm run verify:content` validates the packaged
-manifest without that directory; when the upstream checkout is available
-locally, it also compares the packaged files against the upstream tree.
+The pinned upstream revision lives in `scripts/port-upstream.ts` and is written
+to `upstream.lock.json` by the generator and checked by the verifier. Generated
+files under `studio/` are committed so installing or packing the plugin never
+needs the ignored `refers/` directory. `pnpm run verify:content` validates the
+packaged manifest without that directory; when the upstream checkout is
+available locally, it also compares the packaged files against the upstream
+tree.
 
 ### Source layout
 
 | Path | Role |
 |---|---|
 | `src/index.ts` | DSH Host plugin entry |
+| `src/dsh.ts` | Structural DSH Host contracts |
+| `src/paths.ts` | Package paths, shared workspace constants and manifest version lookup |
 | `src/skills/` | Native skill provider and frontmatter validation |
 | `src/config/` | YAML subset reader and config resolver |
 | `src/workspace/` | Initialization, markers and status |
 | `src/hooks/` | Native DSH event guardrails |
 | `src/cli.ts` | Node command-line interface |
-| `scripts/` | Upstream content generator and verification scripts |
+| `scripts/` | Upstream content generator, verification scripts and shared helpers under `scripts/lib/` |
 | `studio/` | Generated packaged studio content |
-| `tests/` | Node test suites |
+| `tests/` | Node test suites and shared temporary-directory helper |
 | `locale/*.json`, `icon.svg` | Localized Plugin Manager metadata and artwork |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit message standard and

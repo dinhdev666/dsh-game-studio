@@ -6,11 +6,11 @@
  * typo falls through instead of becoming effective configuration.
  */
 
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { arrayAt, childKeysAt, readYaml, scalarAt, type ParsedYaml } from './yaml.js'
 
-export const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>> = {
+const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>> = {
   'modes.review_mode': ['full', 'lean', 'solo'],
   'modes.rigor': ['minimal', 'standard', 'full'],
   'modes.workflow': ['minimal', 'standard', 'full'],
@@ -39,7 +39,7 @@ export const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>> = {
   'updates.check': ['true', 'false'],
 }
 
-export const LOCALLY_OVERRIDABLE: ReadonlySet<string> = new Set([
+const LOCALLY_OVERRIDABLE: ReadonlySet<string> = new Set([
   'modes.review_mode',
   'modes.automation',
   'modes.automation_always_ask',
@@ -96,6 +96,14 @@ const LEGACY_FILES: Readonly<Record<string, string>> = {
 }
 
 const ALWAYS_ASK_DEFAULT = ['scope_changes', 'file_deletions', 'schema_changes'] as const
+const STRICT_TEST_KINDS = ['logic', 'integration', 'visual', 'ui', 'config'] as const
+const GATE_LEVEL_DEFAULTS: Readonly<Record<string, string>> = {
+  logic: 'blocking',
+  integration: 'advisory',
+  visual: 'blocking',
+  ui: 'blocking',
+  config: 'advisory',
+}
 
 const CONFIG_LABELS: ReadonlyArray<readonly [string, string]> = [
   ['modes.rigor', 'rigor'],
@@ -121,11 +129,7 @@ export interface StudioProjectConfig {
   readonly notes: readonly string[]
 }
 
-export function hasEnum(path: string): boolean {
-  return Object.hasOwn(STUDIO_ENUMS, path)
-}
-
-export function enumValid(path: string, value: string): boolean {
+function enumValid(path: string, value: string): boolean {
   const allowed = STUDIO_ENUMS[path]
   return allowed === undefined || allowed.includes(value)
 }
@@ -195,14 +199,8 @@ function validated(path: string, value: string | undefined): string | undefined 
 /** Resolve one dotted setting path and report where the winning value came from. */
 export function resolveSetting(config: StudioProjectConfig, path: string): Setting {
   if (path.length === 0) return { value: '', source: 'unset' }
-  if (LOCALLY_OVERRIDABLE.has(path) && config.local?.exists === true) {
-    const local = validated(path, scalarAt(config.local.data, path))
-    if (local !== undefined) return { value: local, source: 'project.local.yaml' }
-  }
-  if (config.base.exists) {
-    const base = validated(path, scalarAt(config.base.data, path))
-    if (base !== undefined) return { value: base, source: 'project.yaml' }
-  }
+  const configured = configuredScalar(config, path, true)
+  if (configured !== undefined) return configured
   const legacy = validated(path, readLegacy(config.root, path))
   if (legacy !== undefined) return { value: legacy, source: LEGACY_FILES[path] ?? 'legacy' }
   const level = rigorLevel(config)
@@ -213,14 +211,20 @@ export function resolveSetting(config: StudioProjectConfig, path: string): Setti
   return { value: '', source: 'unset' }
 }
 
-function effectiveScalar(config: StudioProjectConfig, path: string): Setting {
+function configuredScalar(config: StudioProjectConfig, path: string, requireExistingBase: boolean): Setting | undefined {
   if (LOCALLY_OVERRIDABLE.has(path) && config.local?.exists === true) {
     const local = validated(path, scalarAt(config.local.data, path))
     if (local !== undefined) return { value: local, source: 'project.local.yaml' }
   }
-  const base = validated(path, scalarAt(config.base.data, path))
-  if (base !== undefined) return { value: base, source: 'project.yaml' }
-  return { value: '', source: 'unset' }
+  if (!requireExistingBase || config.base.exists) {
+    const base = validated(path, scalarAt(config.base.data, path))
+    if (base !== undefined) return { value: base, source: 'project.yaml' }
+  }
+  return undefined
+}
+
+function effectiveScalar(config: StudioProjectConfig, path: string): Setting {
+  return configuredScalar(config, path, false) ?? { value: '', source: 'unset' }
 }
 
 function alwaysAsk(config: StudioProjectConfig): { values: readonly string[]; source: string } {
@@ -238,7 +242,7 @@ function alwaysAsk(config: StudioProjectConfig): { values: readonly string[]; so
 function testingStrict(config: StudioProjectConfig): string {
   const fields: string[] = []
   const legacyScalar = validated('testing.strict.logic', scalarAt(config.base.data, 'testing.strict'))
-  for (const kind of ['logic', 'integration', 'visual', 'ui', 'config']) {
+  for (const kind of STRICT_TEST_KINDS) {
     const leaf = effectiveScalar(config, `testing.strict.${kind}`)
     const value = leaf.value.length > 0 ? leaf.value : legacyScalar ?? 'unset'
     fields.push(`${kind}=${value}`)
@@ -247,16 +251,9 @@ function testingStrict(config: StudioProjectConfig): string {
 }
 
 function gateLevel(config: StudioProjectConfig): string {
-  const defaults: Record<string, string> = {
-    logic: 'blocking',
-    integration: 'advisory',
-    visual: 'blocking',
-    ui: 'blocking',
-    config: 'advisory',
-  }
   const legacy = validated('testing.strict.logic', scalarAt(config.base.data, 'testing.strict'))
   const fields: string[] = []
-  for (const kind of ['logic', 'integration', 'visual', 'ui', 'config']) {
+  for (const kind of STRICT_TEST_KINDS) {
     const leaf = effectiveScalar(config, `testing.strict.${kind}`)
     let value: string | undefined
     let source = leaf.source
@@ -267,7 +264,7 @@ function gateLevel(config: StudioProjectConfig): string {
       source = 'project.yaml'
     }
     if (value === undefined) {
-      value = defaults[kind] ?? 'advisory'
+      value = GATE_LEVEL_DEFAULTS[kind] ?? 'advisory'
       source = kind === 'config' ? 'default; /smoke-check: blocking' : 'default'
     }
     fields.push(`${kind}=${value}(${source})`)
@@ -413,8 +410,4 @@ export function renderResolvedConfig(
     lines.push('=== end ===')
   }
   return `${lines.join('\n')}\n`
-}
-
-export function isStudioConfigFile(path: string): boolean {
-  return existsSync(path) && statSync(path).isFile()
 }

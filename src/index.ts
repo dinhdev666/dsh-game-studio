@@ -8,11 +8,11 @@
 
 import type { HostContext } from './dsh.js'
 import { registerStudioHooks, type HooksHost } from './hooks/index.js'
-import { packageRootFrom, skillsDirFrom } from './paths.js'
+import { packageRootFrom, skillsDirFrom, STUDIO_ID } from './paths.js'
 import { createStudioSkillProvider } from './skills/provider.js'
 
 /** Plugin row id and Cordis plugin name. */
-export const name = 'dsh-game-studio'
+export const name = STUDIO_ID
 
 /** The Host registry this bundle depends on. */
 export const inject = ['skills'] as const

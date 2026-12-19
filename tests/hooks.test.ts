@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import {
   compileRuleGlob,
   expandBraces,
@@ -21,18 +20,13 @@ import {
   type HookToolResultLike,
   type HooksHost,
   type PromptContextContribution,
-  type StudioHookOptions,
 } from '../src/hooks/index.js'
+import { useTemporaryDirectories } from './helpers.js'
 
-const temporary: string[] = []
-afterEach(() => {
-  for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true })
-})
+const temporary = useTemporaryDirectories()
 
 function tempProject(prefix = 'dsh-game-studio-hooks-'): string {
-  const directory = mkdtempSync(join(tmpdir(), prefix))
-  temporary.push(directory)
-  return directory
+  return temporary.temp(prefix)
 }
 
 function put(root: string, relativePath: string, content: string): string {
@@ -800,7 +794,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
     const ids = STUDIO_HOOK_CAPABILITIES.map(capability => capability.id)
     assert.deepEqual(ids, ['rule-advisories', 'git-safety', 'generated-runtime-guard', 'studio-context', 'agent-audit-log'])
     assert.ok(STUDIO_HOOK_CAPABILITIES.every(capability => capability.scope === 'initialized-project'))
-    const events = new Set(STUDIO_HOOK_CAPABILITIES.flatMap(capability => [...capability.events]))
+    const events = new Set<string>(STUDIO_HOOK_CAPABILITIES.flatMap(capability => [...capability.events]))
     for (const event of ['tools/post-execute', 'tools/pre-execute', 'systemPrompt.context', 'agent/created', 'agent/disposed']) {
       assert.equal(events.has(event), true, event)
     }
@@ -914,7 +908,6 @@ describe('studio context, lifecycle audit, and teardown', () => {
   })
 
   it('disposes tool listeners idempotently and honors feature switches', async () => {
-    const root = project({ gitBranch: 'main' })
     const fake = fakeHost({ withSystemPrompt: true })
     const dispose = registerStudioHooks(fake.host, {
       ruleAdvisories: false,

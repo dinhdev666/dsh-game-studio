@@ -17,12 +17,20 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { loadStudioConfig, resolveSetting } from '../config/studio-config.js'
+import {
+  packageVersionFrom,
+  skillsDirFrom,
+  studioDirFrom,
+  STUDIO_ID,
+  STUDIO_LAUNCHER,
+  STUDIO_MARKER,
+} from '../paths.js'
+
+export { STUDIO_LAUNCHER, STUDIO_MARKER }
 
 export const STUDIO_SCHEMA_VERSION = 1
-export const STUDIO_MARKER = '.dsh/game-studio.json'
-export const STUDIO_LAUNCHER = '.dsh/scripts/game-studio.mjs'
 
 const LAUNCHER = [
   '#!/usr/bin/env node',
@@ -52,10 +60,6 @@ export interface InitResult {
   readonly runtimeRefreshed: boolean
 }
 
-function posix(path: string): string {
-  return path.split(sep).join('/')
-}
-
 function walk(dir: string, prefix = ''): string[] {
   const files: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -68,22 +72,17 @@ function walk(dir: string, prefix = ''): string[] {
 }
 
 function packageVersion(packageRoot: string): string {
-  try {
-    const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version?: unknown }
-    if (typeof manifest.version === 'string' && manifest.version.length > 0) return manifest.version
-  } catch {
-    // The fallback still identifies the installed runtime.
-  }
-  return '0.0.0'
+  const version = packageVersionFrom(packageRoot)
+  return version !== undefined && version.length > 0 ? version : '0.0.0'
 }
 
 /** Read the initialized-workspace marker, if it is valid. */
 export function readStudioMarker(target: string): { name: string; schemaVersion: number; version: string } | undefined {
   try {
     const parsed = JSON.parse(readFileSync(join(target, STUDIO_MARKER), 'utf8')) as Record<string, unknown>
-    if (parsed.name !== 'dsh-game-studio' || typeof parsed.version !== 'string') return undefined
+    if (parsed.name !== STUDIO_ID || typeof parsed.version !== 'string') return undefined
     return {
-      name: 'dsh-game-studio',
+      name: STUDIO_ID,
       schemaVersion: typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : STUDIO_SCHEMA_VERSION,
       version: parsed.version,
     }
@@ -107,9 +106,9 @@ export function initializeWorkspace(options: InitOptions): InitResult {
   const target = resolve(options.target)
   const dryRun = options.dryRun === true
   const refresh = options.refresh === true
-  const studioDir = join(packageRoot, 'studio')
+  const studioDir = studioDirFrom(packageRoot)
   const distDir = join(packageRoot, 'dist')
-  if (!existsSync(join(studioDir, 'skills')) || !existsSync(join(distDir, 'cli.js'))) {
+  if (!existsSync(skillsDirFrom(packageRoot)) || !existsSync(join(distDir, 'cli.js'))) {
     throw new Error('dsh-game-studio: packaged studio runtime is incomplete; run `pnpm run build` and `pnpm run generate:studio`')
   }
   if (existsSync(target) && !statSync(target).isDirectory()) {
@@ -179,7 +178,7 @@ export function initializeWorkspace(options: InitOptions): InitResult {
     copied.push(STUDIO_MARKER)
     if (!dryRun) {
       mkdirSync(dshDir, { recursive: true })
-      const marker = { name: 'dsh-game-studio', schemaVersion: STUDIO_SCHEMA_VERSION, version }
+      const marker = { name: STUDIO_ID, schemaVersion: STUDIO_SCHEMA_VERSION, version }
       writeFileSync(markerDestination, `${JSON.stringify(marker, null, 2)}\n`, 'utf8')
     }
   } else skippedExisting.push(STUDIO_MARKER)
@@ -230,9 +229,4 @@ export function studioStatus(targetInput: string): StudioStatus {
     rigor,
     skillsInstalled: countSkillFiles(target),
   }
-}
-
-/** Relative display path, exported for status diagnostics and tests. */
-export function relativeToTarget(target: string, path: string): string {
-  return posix(relative(resolve(target), resolve(path)))
 }
