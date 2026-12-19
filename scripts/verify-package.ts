@@ -126,7 +126,7 @@ check('README credits Claude Code Game Studios', readme.includes('Claude Code Ga
 check('README positions DSH Game Studio as independent and forward-looking', readme.includes('foundation for independent, DSH-first features') && readme.includes('not limited to') && !/\bis (?:a|an independent) (?:DeepSeek Harness )?port of\b/iu.test(readme))
 check('README no longer references the removed notice', !readme.includes('THIRD_PARTY_NOTICES') && !contributing.includes('THIRD_PARTY_NOTICES'))
 check('README contains the requested attribution paragraph', readme.includes('## License and attribution') && readme.includes('MIT. Copyright (c) 2026 Phạm Văn Định.') && readme.includes('This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. The skill text shared with upstream is adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors.'))
-check('README preserves the upstream MIT notice', readme.includes('Upstream MIT license') && readme.includes('Copyright (c) 2026 Donchitos and contributors'))
+check('README omits the full upstream MIT license block', !readme.includes('Upstream MIT license') && !readme.includes('Copyright (c) 2026 Donchitos and contributors'))
 const license = read('LICENSE')
 check('LICENSE is MIT with the requested author', license.startsWith('MIT License\n\nCopyright (c) 2026 Phạm Văn Định\n') && license.includes('Permission is hereby granted, free of charge'))
 check('project docs do not name unrelated projects', !FORBIDDEN.test(readme) && !FORBIDDEN.test(contributing) && !FORBIDDEN.test(license) && !FORBIDDEN.test(read('AGENTS.md')))
