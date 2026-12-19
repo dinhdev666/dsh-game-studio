@@ -5,6 +5,12 @@ on:
     branches:
       - main
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+      - ready_for_review
   workflow_dispatch:
     inputs:
       commit_range:
@@ -74,6 +80,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           PUSH_AFTER_SHA: ${{ github.event.after }}
           DISPATCH_RANGE: ${{ inputs.commit_range }}
@@ -83,10 +91,17 @@ jobs:
             range="${PR_BASE_SHA}..${PR_HEAD_SHA}"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             range="${DISPATCH_RANGE:-HEAD}"
-          elif [ -n "${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          elif [ -n "${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
             range="${PUSH_BEFORE_SHA}..${PUSH_AFTER_SHA}"
           else
+            # Initial pushes and force-pushed orphan revisions have no usable
+            # local "before" commit. Validate the complete reachable history.
             range="HEAD"
           fi
           echo "Checking commits in: $range"
           pnpm run check:commits -- "$range"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            squash_title="${PR_TITLE} (#${PR_NUMBER})"
+            echo "Checking pull request squash title: $squash_title"
+            pnpm run check:commits -- --message "$squash_title"
+          fi

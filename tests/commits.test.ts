@@ -4,8 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { collectCommits, validateCommitMessage } from '../scripts/check-commit-messages.js'
 
+const CHECKER_SCRIPT = fileURLToPath(new URL('../scripts/check-commit-messages.ts', import.meta.url))
 const temporary: string[] = []
 afterEach(() => {
   for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true })
@@ -97,10 +99,22 @@ describe('Conventional Commit message validation', () => {
     assert.ok(codes('feat!: change resolver precedence\n\nBREAKING CHANGE:').includes('breaking-description'))
     assert.ok(codes('feat!: change resolver precedence\n\nbreaking change: not uppercase').includes('breaking-footer'))
   })
+
+  it('rejects GitHub default merge messages and accepts a conventional merge commit', () => {
+    const generated = 'Merge pull request #1 from dinhdev666/feat/initial-plugin'
+    assert.deepEqual(codes(generated), ['header-format'])
+    const corrected = [
+      'feat(studio): integrate initial plugin release (#1)',
+      '',
+      'Integrate the initial DSH Game Studio plugin from PR #1, including',
+      'the native DSH runtime, studio catalog, localizations, and CI.',
+    ].join('\n')
+    assert.deepEqual(codes(corrected), [])
+  })
 })
 
 describe('Git range collection used by CI', () => {
-  it('collects commits oldest first and distinguishes merge commits', () => {
+  it('collects commits oldest first and exposes merge commits to validation', () => {
     const repo = mkdtempSync(join(tmpdir(), 'dsh-game-studio-commits-'))
     temporary.push(repo)
     const git = (args: string[]): void => {
@@ -133,6 +147,7 @@ describe('Git range collection used by CI', () => {
     assert.equal(history.length, 4)
     assert.deepEqual(history.map((commit) => commit.parents.length), [1, 1, 1, 2])
     assert.equal(history[0]?.message.startsWith('fix: update file contents'), true)
+    assert.ok(validateCommitMessage(history[3]?.message ?? '').issues.some((issue) => issue.code === 'header-format'))
   })
 
   it('reports an invalid range and treats an unborn HEAD as empty', () => {
@@ -143,5 +158,27 @@ describe('Git range collection used by CI', () => {
     assert.deepEqual(collectCommits('HEAD', repo), [])
     assert.throws(() => collectCommits('no-such-ref..HEAD', repo), /git rev-list failed/u)
     assert.throws(() => collectCommits('--all', repo), /invalid revision range/u)
+  })
+})
+
+describe('commit message CLI used by workflow', () => {
+  function runChecker(args: string[]): ReturnType<typeof spawnSync> & { stdout: string; stderr: string } {
+    return spawnSync(process.execPath, ['--import', 'tsx', CHECKER_SCRIPT, ...args], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      encoding: 'utf8',
+    }) as ReturnType<typeof spawnSync> & { stdout: string; stderr: string }
+  }
+
+  it('accepts a valid pull request squash title with its number suffix', () => {
+    const result = runChecker(['--message', 'fix(ci): enforce conventional commits on merge commits (#2)'])
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /PASS message: fix\(ci\): enforce conventional commits on merge commits \(#2\)/u)
+  })
+
+  it('rejects the default GitHub merge subject in message mode', () => {
+    const result = runChecker(['--message', 'Merge pull request #1 from dinhdev666/feat/initial-plugin'])
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /FAIL message: Merge pull request #1/u)
+    assert.match(result.stderr, /\[header-format\]/u)
   })
 })
