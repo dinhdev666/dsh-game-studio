@@ -41,7 +41,11 @@ machine-wide copy of studio files.
 
 ## Install
 
-Build the local plugin directory with pnpm:
+DSH can install this plugin directly from the GitHub repository. The compiled
+runtime under `dist/` is committed, so a Git install does not run build scripts
+or ask pnpm to approve dependency scripts.
+
+For a local development checkout, build it first with pnpm:
 
 ```sh
 pnpm install
@@ -298,6 +302,11 @@ packaged manifest without that directory; when the upstream checkout is
 available locally, it also compares the packaged files against the upstream
 tree.
 
+The compiled runtime under `dist/` is also committed. Git-hosted installations
+load those files directly, so they must never be stale: after changing
+`src/`, run `pnpm run build` and commit the regenerated `dist/` files in the
+same change. CI rejects a committed runtime that does not match the source.
+
 ### Source layout
 
 | Path | Role |
@@ -311,6 +320,7 @@ tree.
 | `src/hooks/` | Native DSH event guardrails |
 | `src/cli.ts` | Node command-line interface |
 | `scripts/` | Upstream content generator, verification scripts and shared helpers under `scripts/lib/` |
+| `dist/` | Committed compiled runtime used by Git URL installs |
 | `studio/` | Generated packaged studio content |
 | `tests/` | Node test suites and shared temporary-directory helper |
 | `locale/*.json`, `icon.svg` | Localized Plugin Manager metadata and artwork |

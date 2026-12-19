@@ -25,6 +25,11 @@ network access. `pnpm run check:commits -- <range>` validates commit messages
 in a Git revision range. GitHub Actions runs both checks on pushes and pull
 requests.
 
+The compiled runtime under `dist/` is committed because DSH installs Git-hosted
+packages from their checked-out tree. After changing `src/`, run
+`pnpm run build` and include the regenerated `dist/` files in the same change.
+CI rejects a committed runtime that does not match the source.
+
 ## Commit message standard
 
 This repository follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).

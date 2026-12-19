@@ -40,8 +40,7 @@
     "check:commits": "tsx scripts/check-commit-messages.ts",
     "verify:content": "tsx scripts/verify-content.ts",
     "verify:package": "tsx scripts/verify-package.ts",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run verify:content && pnpm run verify:package",
-    "prepack": "pnpm run build"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run verify:content && pnpm run verify:package"
   },
   "engines": {
     "dsh": "^0.3.0-rc.4",
