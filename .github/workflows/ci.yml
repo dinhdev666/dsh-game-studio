@@ -94,6 +94,11 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     steps:
+      - name: Disable Git line-ending conversion
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
