@@ -472,8 +472,8 @@
     {
       "path": "studio/docs/config-resolution.md",
       "source": ".claude/docs/config-resolution.md",
-      "sha256": "7447ef30c747fe95bc5c3bd7687ecb07f2e147ce6feb2e3d7c731c8f7b3abd31",
-      "bytes": 3869,
+      "sha256": "ba0cd5f76a36b7df0683a7df358974a8e9e1fdf80571a93162c3c7913ed14c2a",
+      "bytes": 4513,
       "kind": "doc",
       "origin": "adapted"
     },
@@ -736,24 +736,24 @@
     {
       "path": "studio/docs/dsh-differences.md",
       "source": null,
-      "sha256": "7f1427db0bbd4ffc10685e9a90b4913e47e2308ed34186448d95d0310c56bde2",
-      "bytes": 8553,
+      "sha256": "a9e6f54d65cdb4b64542d25fa9e00207691907ed642780973a57aac732e80e63",
+      "bytes": 9026,
       "kind": "doc",
       "origin": "generated"
     },
     {
       "path": "studio/docs/dsh-runtime.md",
       "source": null,
-      "sha256": "e279dd8dc19f6902f5aa4dc323c49b2a5006bebe6dcd3865b8160b067d586114",
-      "bytes": 5603,
+      "sha256": "3002baffb0ade813e9f7afc9513329b9da911f23cd14fb4aa0449662af77dccd",
+      "bytes": 6278,
       "kind": "doc",
       "origin": "generated"
     },
     {
       "path": "studio/docs/effects-map.md",
       "source": ".claude/docs/effects-map.md",
-      "sha256": "17946acb725aa39afe4ea25321b49173049777e743d19d1968b666f8749e2e89",
-      "bytes": 133205,
+      "sha256": "6d42d15a1fe85dadd9599ec601a772ba9e5ae9b6fc21c46ee373c73592a4302a",
+      "bytes": 134510,
       "kind": "doc",
       "origin": "upstream"
     },
@@ -768,56 +768,56 @@
     {
       "path": "studio/docs/hooks-reference.md",
       "source": ".claude/docs/hooks-reference.md",
-      "sha256": "7ed1f3abac9af6f2ba5eec697511bb6f3f197508e131ed4ca0a14c8964380a56",
-      "bytes": 6428,
+      "sha256": "ede510e80427e0c3d6aa69c21d8822c5e2b0a4a9defe8d91d3bfb8d0c1615ac2",
+      "bytes": 7072,
       "kind": "doc",
       "origin": "adapted"
     },
     {
       "path": "studio/docs/hooks-reference/hook-input-schemas.md",
       "source": ".claude/docs/hooks-reference/hook-input-schemas.md",
-      "sha256": "1cdf1bf61188a12a3625547a454daaaf8ce626705324b2998590cf88c17d0e56",
-      "bytes": 7010,
+      "sha256": "db335d8be5f13fe3e48bde32530a3d17f5ad5034d5aff6b5897a71db9fdced87",
+      "bytes": 7013,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/post-merge-asset-validation.md",
       "source": ".claude/docs/hooks-reference/post-merge-asset-validation.md",
-      "sha256": "250df0eb0b8adcabc50a4d149b243adb5298f1369a79068cd2965d024b979c10",
-      "bytes": 3123,
+      "sha256": "65725c4f33dbd483f48c2c8c52773f4a891dc9bf55754327aa7e564701396ceb",
+      "bytes": 3126,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/post-sprint-retrospective.md",
       "source": ".claude/docs/hooks-reference/post-sprint-retrospective.md",
-      "sha256": "822853f2e9521be00b281596f38279d10d7fee7be857501b6228b95e805d2b07",
-      "bytes": 2701,
+      "sha256": "c8d115cc4492a687804267e45a2f61bdebd48f4a4bd18a5dfa6a96b0e822592f",
+      "bytes": 2704,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/pre-commit-code-quality.md",
       "source": ".claude/docs/hooks-reference/pre-commit-code-quality.md",
-      "sha256": "4df80fbaf7bda57e58e8b64d9593ad5d4a9c502af0a610b1dcad287ea6f12117",
-      "bytes": 3421,
+      "sha256": "4dcdc5c64895c7063fc7a3da322cb016525491f30c6fde080850cc3443a76521",
+      "bytes": 3424,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/pre-commit-design-check.md",
       "source": ".claude/docs/hooks-reference/pre-commit-design-check.md",
-      "sha256": "503d5ba622f247b805b3040d117ea83511f15cd0d58d78c9a44391e153e0d4f3",
-      "bytes": 2749,
+      "sha256": "8fb08eebd3f28e50e92ff46e7bf863b7407bc076f25f97ed51443598d0a471dc",
+      "bytes": 2752,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/pre-push-test-gate.md",
       "source": ".claude/docs/hooks-reference/pre-push-test-gate.md",
-      "sha256": "4c641437b0debbb9390bb45c122c4ce429d3b3e318df46fab498955c9ac19881",
-      "bytes": 2489,
+      "sha256": "e4108124e3f5ae19b53eb0b66aec89b6452847b25b661beda74d481acaea4c71",
+      "bytes": 2492,
       "kind": "doc",
       "origin": "upstream"
     },
@@ -2376,8 +2376,8 @@
     {
       "path": "studio/qa/README.md",
       "source": null,
-      "sha256": "20feb89cd08cc67484caaaac4ff923e8242980eaca32bb39d881ffed3123fe9a",
-      "bytes": 4047,
+      "sha256": "53bd2f9c69a4c6a08ae3fb9bc84fa2fac7422fd1ef39f0da9f582e0f0d809cd4",
+      "bytes": 5836,
       "kind": "qa-guide",
       "origin": "generated"
     },
@@ -2840,16 +2840,16 @@
     {
       "path": "studio/qa/specs/skills/analysis/perf-profile.md",
       "source": "studio-tests/skills/analysis/perf-profile.md",
-      "sha256": "c5bbf2fbb8d3a88b410ea24a2a199d095eee4306b64bfce3a6d782ae168d5544",
-      "bytes": 15620,
+      "sha256": "3dab3c24f0b56af5be64dcb01412d50fbca579aaa4c696fe9bb3c5f079720462",
+      "bytes": 15626,
       "kind": "qa-spec",
       "origin": "adapted"
     },
     {
       "path": "studio/qa/specs/skills/analysis/scope-check.md",
       "source": "studio-tests/skills/analysis/scope-check.md",
-      "sha256": "8cbefee49fb6decd23ae2713f95d7fd4b30a440e4a3ded9c77e285418a26c772",
-      "bytes": 10260,
+      "sha256": "0d28b3524dc9aadabd92be5fb0e3f5f89795b0a9d4b81c95243e68dd20815792",
+      "bytes": 10249,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -2864,8 +2864,8 @@
     {
       "path": "studio/qa/specs/skills/analysis/tech-debt.md",
       "source": "studio-tests/skills/analysis/tech-debt.md",
-      "sha256": "bf0d389214453d0da41f84c7e32eb8e309e7a16a01bd8a0c92619d7c44c01b1a",
-      "bytes": 15514,
+      "sha256": "359fbf96fb2a1aec85265f4525292ad586ddf49faa1f3d6f5ab4248092a754f1",
+      "bytes": 15548,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -2960,8 +2960,8 @@
     {
       "path": "studio/qa/specs/skills/pipeline/create-epics.md",
       "source": "studio-tests/skills/pipeline/create-epics.md",
-      "sha256": "d4410f344e2d7fb4808eba4ffd5792e28bb9876f630e14e895f3d2dfb4ee8b2a",
-      "bytes": 16159,
+      "sha256": "206680f6a7f597fc0b193fbcdb6869bd598c0f3fef6468e6439d20dc16de75d1",
+      "bytes": 16193,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3024,8 +3024,8 @@
     {
       "path": "studio/qa/specs/skills/review/architecture-review.md",
       "source": "studio-tests/skills/review/architecture-review.md",
-      "sha256": "b38752a83f377c04fad6907c4537b0dac32ad1e989262c60d732e83d4238afbc",
-      "bytes": 13321,
+      "sha256": "8e4390eeb2cfab2d74f18960a295da5d832e1ddd80473b47f3eb9ffa761e6f13",
+      "bytes": 13310,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3040,8 +3040,8 @@
     {
       "path": "studio/qa/specs/skills/review/review-all-gdds.md",
       "source": "studio-tests/skills/review/review-all-gdds.md",
-      "sha256": "b8cd84b8931f5520ef047a87fc4e1e966b16a385a1d19b9a88b4b9ef22931b61",
-      "bytes": 20060,
+      "sha256": "2112a7f62fde8e6d3da6289d620831b25c7d6b48baeaf43840fbcf8f8e59287a",
+      "bytes": 20049,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3056,8 +3056,8 @@
     {
       "path": "studio/qa/specs/skills/sprint/patch-notes.md",
       "source": "studio-tests/skills/sprint/patch-notes.md",
-      "sha256": "61ff063017027dc03cc7786cfb18880389a5f5a7ad4e57d8e6d64eb97e8fe5b0",
-      "bytes": 12976,
+      "sha256": "6d7f2daf027df3e3d17a3ea65054707e9c6f2ec8a718fb1522e83eb34ce38e17",
+      "bytes": 12964,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3080,16 +3080,16 @@
     {
       "path": "studio/qa/specs/skills/sprint/sprint-status.md",
       "source": "studio-tests/skills/sprint/sprint-status.md",
-      "sha256": "3cb349ce5023205bece837b5bd0065f49a8d42871a3c843581e9d8f1a9b0bcb2",
-      "bytes": 12238,
+      "sha256": "30c18110f880c9860ea63f76579e2352f75d2ba8dfddd1412a9b5b00710d69ea",
+      "bytes": 12227,
       "kind": "qa-spec",
       "origin": "adapted"
     },
     {
       "path": "studio/qa/specs/skills/sprint/write-changelog.md",
       "source": "studio-tests/skills/sprint/write-changelog.md",
-      "sha256": "473d78b9573fca82b9c158aaf1c9245645c081a77513cb00ed1f5ea25f287342",
-      "bytes": 12498,
+      "sha256": "660300c81b9241d81fc7b3d9bc8178acf8f2d4ea06c299f7ff91a741b0588218",
+      "bytes": 12486,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3104,8 +3104,8 @@
     {
       "path": "studio/qa/specs/skills/team/team-combat.md",
       "source": "studio-tests/skills/team/team-combat.md",
-      "sha256": "120e1645e96c45ef7980077053b08b8358ab7dc6cfb67291993dcbd135f91bc1",
-      "bytes": 15649,
+      "sha256": "b509b77756a089ea99d3f25e4f3790fed72f353fa7c0321d1a26af77a01087db",
+      "bytes": 15654,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3120,8 +3120,8 @@
     {
       "path": "studio/qa/specs/skills/team/team-live-ops.md",
       "source": "studio-tests/skills/team/team-live-ops.md",
-      "sha256": "f34898378ccee074f881b81b613ff391441b60adcec5e7accf03cc19e6e14800",
-      "bytes": 15330,
+      "sha256": "dc5618429dce635021de3e8da5921764be5aba5ab05100f45d7b3b74f31c2dcd",
+      "bytes": 15345,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3144,16 +3144,16 @@
     {
       "path": "studio/qa/specs/skills/team/team-qa.md",
       "source": "studio-tests/skills/team/team-qa.md",
-      "sha256": "7d94dd0f55db8306e89aa308ea2421dbb079ece28056b95e099026837f8f943f",
-      "bytes": 25677,
+      "sha256": "9d18e5f26a03c3b43425b9259c2febbc46dc0d2a71f3a38d877cb07e566bed20",
+      "bytes": 25712,
       "kind": "qa-spec",
       "origin": "adapted"
     },
     {
       "path": "studio/qa/specs/skills/team/team-release.md",
       "source": "studio-tests/skills/team/team-release.md",
-      "sha256": "07090124cc78550461623d25f3530b2641de399ba42aef150f4f40d34332d22d",
-      "bytes": 22479,
+      "sha256": "20c5a5bfbbdb8bda0cd89d68a05c0524d7503df4206929e634e7f01ed620f0d7",
+      "bytes": 22499,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3200,8 +3200,8 @@
     {
       "path": "studio/qa/specs/skills/utility/bug-triage.md",
       "source": "studio-tests/skills/utility/bug-triage.md",
-      "sha256": "d58e903f0644512b1c9a734ed2693b6df6f726623f872272bc4857438ddb411c",
-      "bytes": 11111,
+      "sha256": "bca6acafc70082847f1698e5269b4e7a83a483b097d6ef3f8f668fba664d4bdb",
+      "bytes": 11082,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3272,8 +3272,8 @@
     {
       "path": "studio/qa/specs/skills/utility/project-settings.md",
       "source": "studio-tests/skills/utility/project-settings.md",
-      "sha256": "cab4f04a9f7b3ae5eca19e54a970bd043092cd1e8aab1876ff042b9a9e12841a",
-      "bytes": 12430,
+      "sha256": "2709f0231e7d037ea5f0eda88c18f05ec6dfeec066482ceec82f6a409a437b80",
+      "bytes": 12744,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -3368,8 +3368,8 @@
     {
       "path": "studio/qa/specs/skills/utility/start.md",
       "source": "studio-tests/skills/utility/start.md",
-      "sha256": "f584647700a8413ea6085fec0979adc40abf1a0458df9435f55fff4d88a57b30",
-      "bytes": 23320,
+      "sha256": "12ce308eb4b17370cd2fa467b7aa29c4438c09e32a6b657317f7b4f3c57bed89",
+      "bytes": 23317,
       "kind": "qa-spec",
       "origin": "adapted"
     },
@@ -4000,8 +4000,8 @@
     {
       "path": "studio/scaffold/docs/migration-guide-v1.1.md",
       "source": "docs/migration-guide-v1.1.md",
-      "sha256": "2a1020f7a09a30f6f692197d013600d3851561ca6ebd31b12a79db693c10c37e",
-      "bytes": 6750,
+      "sha256": "dd189e6d7ed0eee6780662e7a62f15ba4d6ed2e67d4c4a5beca07856764a2c4c",
+      "bytes": 6770,
       "kind": "project-doc",
       "origin": "adapted"
     },
@@ -5272,8 +5272,8 @@
     {
       "path": "studio/skills/next-step/SKILL.md",
       "source": ".claude/skills/next-step/SKILL.md",
-      "sha256": "fc5ffee2530e7cb0743f001eb23882476a0030d87f9927a3114502ad32b8499a",
-      "bytes": 23333,
+      "sha256": "450dc271651c5c563d94d9b7fa7240f702b413b07b2d37f8aca2f22404eda457",
+      "bytes": 23326,
       "kind": "skill",
       "origin": "upstream"
     },
@@ -5840,8 +5840,8 @@
     {
       "path": "studio/skills/start/SKILL.md",
       "source": ".claude/skills/start/SKILL.md",
-      "sha256": "e13d6da662294e6b06c3f7333669ac8738c840f96567a5c4281619c92774bacf",
-      "bytes": 19338,
+      "sha256": "5bd4e7b36b191b40fc883ce3c0764b263b310ea8e6210ffb5276148266f41f2e",
+      "bytes": 19401,
       "kind": "skill",
       "origin": "upstream"
     },

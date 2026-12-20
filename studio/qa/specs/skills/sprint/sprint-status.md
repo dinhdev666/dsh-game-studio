@@ -7,7 +7,7 @@
 
 ## Skill Summary
 
-`/sprint-status` is a Haiku-tier read-only skill that produces a concise sprint
+`/sprint-status` is a read-only skill that produces a concise sprint
 snapshot. It uses the sprint named by its argument, or the most recently
 modified file in `production/sprints/`, and reads `production/sprint-status.yaml`
 as the source of truth for story status (falling back to markdown scanning with

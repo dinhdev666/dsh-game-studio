@@ -9,8 +9,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { readEngineTable, resolveCodeRoot } from '../config/engine.js';
-import { loadStudioConfig, resolveSetting } from '../config/studio-config.js';
+import { resolveSetting } from '../config/studio-config.js';
 import { scalarAt } from '../config/yaml.js';
+import { cachedStudioConfig, preferenceSources } from './config-cache.js';
 const SOURCE_EXTENSIONS = new Set(['.gd', '.cs', '.cpp', '.c', '.h', '.hpp', '.rs', '.py', '.js', '.ts', '.lua', '.java', '.kt']);
 const CODE_ROOT_SKIP = new Set(['.dsh', '.claude', '.git', 'production', 'design', 'docs', 'tests', 'tools', 'studio-tests', 'prototypes', 'node_modules', 'dist', '.godot', '.venv', 'venv', '__pycache__']);
 function gitOutput(root, args) {
@@ -68,7 +69,7 @@ function isSourceFile(path) {
     return dot > 0 && SOURCE_EXTENSIONS.has(path.slice(dot).toLowerCase());
 }
 function sessionStateEnabled(config) {
-    for (const source of [config.local, config.base]) {
+    for (const source of preferenceSources(config)) {
         if (source?.exists !== true)
             continue;
         const value = scalarAt(source.data, 'features.session_state');
@@ -297,7 +298,7 @@ function gapObservations(workspace, config) {
 export function buildOrientation(workspace, options = {}) {
     try {
         const root = workspace.root;
-        const config = loadStudioConfig(root);
+        const config = cachedStudioConfig(root);
         const out = [];
         let branch;
         if (options.git !== false) {

@@ -11,9 +11,10 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { readEngineTable, resolveCodeRoot } from '../config/engine.js'
-import { loadStudioConfig, resolveSetting } from '../config/studio-config.js'
+import { resolveSetting } from '../config/studio-config.js'
+import { cachedStudioConfig } from './config-cache.js'
 import { findGitCommandInvocations, type GitCommandInvocation, type ShellFlavor } from './shell.js'
-import { canonicalPath, type StudioWorkspace } from './workspace.js'
+import { canonicalPath, relativeWithin, type StudioWorkspace } from './workspace.js'
 
 export interface CommitAnalysis {
   readonly blocking?: string
@@ -25,6 +26,8 @@ const SOURCE_EXT = /\.(?:gd|cs|cpp|cc|hpp|h|c|py|js|ts|rs|java|kt|lua|gdshader|s
 const CODE_EXT = /\.(?:gd|cs|cpp|cc|hpp|h|c|py|js|ts|rs|java|kt|lua)$/iu
 const EXCLUDED_GDD = /\/(?:game-concept|systems-index|game-pillars|gdd-cross-review-[^/]*|gameplay-tags|fixture-swap-ledger|entity-registry|sound-bible)\.md$/u
 const CODE_ROOT_SKIP = new Set(['.dsh', '.claude', '.git', 'production', 'design', 'docs', 'tests', 'tools', 'studio-tests', 'prototypes', 'node_modules', 'dist', '.godot', '.venv', 'venv', '__pycache__'])
+const MAX_COMMIT_SCAN_BYTES = 1024 * 1024
+const COMMIT_SCAN_MAX_BUFFER = 64 * 1024 * 1024
 
 function runGit(cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stdout: string } {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 8000 })
@@ -32,9 +35,23 @@ function runGit(cwd: string, args: readonly string[]): { readonly ok: boolean; r
   return { ok: true, stdout: result.stdout }
 }
 
+function runGitBuffer(cwd: string, args: readonly string[], input?: Buffer): { readonly ok: boolean; readonly stdout: Buffer } {
+  const result = spawnSync('git', args, {
+    cwd,
+    ...(input === undefined ? {} : { input }),
+    maxBuffer: COMMIT_SCAN_MAX_BUFFER,
+    timeout: 8000,
+  })
+  if (result.error !== undefined || result.status !== 0 || result.stdout === null) return { ok: false, stdout: Buffer.alloc(0) }
+  return { ok: true, stdout: result.stdout as Buffer }
+}
+
 function nulList(stdout: string): string[] {
   return stdout.split('\0').map((item) => item.replace(/\r$/u, '')).filter((item) => item.length > 0)
 }
+
+const SHORT_WITH_ATTACHED_VALUE = new Set(['m', 'F', 'C', 'c', 't'])
+const SHORT_WITH_OPTIONAL_VALUE = new Set(['S', 'u'])
 
 function parseCommitArgs(args: GitCommandInvocation['args']): { readonly all: boolean; readonly include: boolean; readonly pathspecs: string[] } {
   let all = false
@@ -73,9 +90,19 @@ function parseCommitArgs(args: GitCommandInvocation['args']): { readonly all: bo
     }
     if (value.startsWith('-') && value.length > 1) {
       const flags = value.slice(1)
-      if (flags.includes('a')) all = true
-      if (flags.includes('i')) include = true
-      if (flags.includes('m') || flags.includes('F') || flags.includes('C') || flags.includes('c') || flags.includes('t')) index += 1
+      for (let offset = 0; offset < flags.length; offset += 1) {
+        const flag = flags[offset] ?? ''
+        if (flag === 'a') all = true
+        else if (flag === 'i') include = true
+        else if (SHORT_WITH_ATTACHED_VALUE.has(flag)) {
+          // A value-taking short option consumes the next token only when it
+          // ends the cluster with no attached value (`-m msg` vs `-m"msg"`).
+          if (offset === flags.length - 1) index += 1
+          break
+        } else if (SHORT_WITH_OPTIONAL_VALUE.has(flag)) {
+          break
+        }
+      }
       continue
     }
     pathspecs.push(value)
@@ -97,45 +124,196 @@ interface CommitSelection {
   readonly files: Map<string, 'index' | 'worktree'>
 }
 
+function diffNames(topLevel: string, args: readonly string[]): string[] | undefined {
+  const result = runGit(topLevel, ['diff', '--name-only', '--diff-filter=ACMR', '-z', ...args])
+  return result.ok ? nulList(result.stdout) : undefined
+}
+
+function changedSinceHead(topLevel: string, pathspecs: readonly string[] = []): string[] | undefined {
+  const scope = pathspecs.length === 0 ? [] : ['--', ...pathspecs]
+  const againstHead = diffNames(topLevel, ['HEAD', ...scope])
+  if (againstHead !== undefined) return againstHead
+  // A repository with no commits yet has no HEAD; union staged and unstaged changes.
+  const cached = diffNames(topLevel, ['--cached', ...scope])
+  const worktree = diffNames(topLevel, scope)
+  if (cached === undefined && worktree === undefined) return undefined
+  return [...new Set([...(cached ?? []), ...(worktree ?? [])])]
+}
+
 function selectCommitFiles(workspace: StudioWorkspace, invocation: GitCommandInvocation): CommitSelection | undefined {
   const cwd = invocation.cwd ?? workspace.root
   const top = runGit(cwd, ['rev-parse', '--show-toplevel'])
   if (!top.ok) return undefined
   const topLevel = canonicalPath(top.stdout.trim())
   const project = canonicalPath(workspace.root)
-  const rel = relative(topLevel, project).split('\\').join('/')
-  if (rel.startsWith('..')) return undefined
+  const rel = relativeWithin(topLevel, project)
+  if (rel === undefined) return undefined
   const prefix = rel.length === 0 ? '' : `${rel}/`
-  const cached = runGit(topLevel, ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'])
-  if (!cached.ok) return undefined
   const files = new Map<string, 'index' | 'worktree'>()
   const add = (repoPath: string, mode: 'index' | 'worktree'): void => {
     if (!repoPath.startsWith(prefix)) return
     const projectPath = repoPath.slice(prefix.length)
     if (projectPath.length > 0) files.set(projectPath, mode)
   }
-  for (const repoPath of nulList(cached.stdout)) add(repoPath, 'index')
   const parsed = parseCommitArgs(invocation.args)
-  const usesWorktree = parsed.all || parsed.include || parsed.pathspecs.length > 0
-  if (usesWorktree) {
-    const diff = runGit(topLevel, ['diff', '--name-only', '--diff-filter=ACMR', '-z'])
-    if (diff.ok) for (const repoPath of nulList(diff.stdout)) add(repoPath, 'worktree')
+  const cwdRelative = relativeWithin(topLevel, canonicalPath(cwd)) ?? ''
+  const pathspecs = parsed.pathspecs.map((pathspec) => {
+    if (cwdRelative.length === 0 || pathspec.length === 0) return pathspec
+    if (pathspec.startsWith('/') || pathspec.startsWith(':') || pathspec.startsWith('!') || pathspec.startsWith('^')) return pathspec
+    return `${cwdRelative}/${pathspec}`
+  })
+  if (parsed.all) {
+    // -a commits every tracked change from the worktree, including staged-only edits.
+    const diff = changedSinceHead(topLevel)
+    if (diff !== undefined) for (const repoPath of diff) add(repoPath, 'worktree')
+    return { topLevel, files }
   }
+  if (pathspecs.length > 0) {
+    if (parsed.include) {
+      const cached = diffNames(topLevel, ['--cached'])
+      if (cached === undefined) return undefined
+      for (const repoPath of cached) add(repoPath, 'index')
+    }
+    // Plain and --only pathspec commits take the worktree content of only the
+    // named paths; --include adds those paths to the staged index selection.
+    const selected = changedSinceHead(topLevel, pathspecs)
+    if (selected === undefined) return undefined
+    for (const repoPath of selected) add(repoPath, 'worktree')
+    return { topLevel, files }
+  }
+  const cached = diffNames(topLevel, ['--cached'])
+  if (cached === undefined) return undefined
+  for (const repoPath of cached) add(repoPath, 'index')
   return { topLevel, files }
 }
 
-function readCommitted(workspace: StudioWorkspace, selection: CommitSelection, relativePath: string, mode: 'index' | 'worktree'): string | undefined {
-  if (mode === 'worktree') {
-    try {
-      return readFileSync(join(workspace.root, relativePath), 'utf8')
-    } catch {
-      return undefined
-    }
-  }
+interface LoadedCommitContents {
+  readonly contents: Map<string, string>
+  readonly skippedLarge: Set<string>
+  readonly skippedBinary: Set<string>
+}
+
+function repoRelativePrefix(workspace: StudioWorkspace, selection: CommitSelection): string {
   const rel = relative(selection.topLevel, canonicalPath(workspace.root)).split('\\').join('/')
-  const repoPath = rel.length === 0 ? relativePath : `${rel}/${relativePath}`
-  const shown = runGit(selection.topLevel, ['show', `:${repoPath}`])
-  return shown.ok ? shown.stdout : undefined
+  return rel.length === 0 ? '' : `${rel}/`
+}
+
+/**
+ * Read every selected file with one index listing, one size check, and one
+ * `git cat-file --batch` stream instead of spawning `git show` per file.
+ */
+function loadSelectedContents(workspace: StudioWorkspace, selection: CommitSelection): LoadedCommitContents {
+  const contents = new Map<string, string>()
+  const skippedLarge = new Set<string>()
+  const skippedBinary = new Set<string>()
+  const entries = [...selection.files.entries()]
+
+  for (const [relativePath, mode] of entries) {
+    if (mode !== 'worktree') continue
+    let buffer: Buffer
+    try {
+      buffer = readFileSync(join(workspace.root, relativePath))
+    } catch {
+      continue
+    }
+    if (buffer.length > MAX_COMMIT_SCAN_BYTES) skippedLarge.add(relativePath)
+    else if (buffer.includes(0)) skippedBinary.add(relativePath)
+    else contents.set(relativePath, buffer.toString('utf8'))
+  }
+
+  const indexEntries = entries.filter(([, mode]) => mode === 'index')
+  if (indexEntries.length === 0) return { contents, skippedLarge, skippedBinary }
+  const prefix = repoRelativePrefix(workspace, selection)
+  const selectedRepoPaths = new Map<string, string>()
+  for (const [relativePath] of indexEntries) selectedRepoPaths.set(`${prefix}${relativePath}`, relativePath)
+
+  const stage = runGit(selection.topLevel, ['ls-files', '--stage', '-z'])
+  if (!stage.ok) {
+    // Extremely old or unusual Git: keep the per-file fallback functional.
+    for (const [repoPath, relativePath] of selectedRepoPaths) {
+      const shown = runGit(selection.topLevel, ['show', `:${repoPath}`])
+      if (shown.ok) contents.set(relativePath, shown.stdout)
+    }
+    return { contents, skippedLarge, skippedBinary }
+  }
+  const oidByRepoPath = new Map<string, string>()
+  for (const record of stage.stdout.split('\0')) {
+    const tab = record.indexOf('\t')
+    if (tab < 0) continue
+    const meta = record.slice(0, tab).split(' ')
+    if (meta[2] !== '0') continue
+    oidByRepoPath.set(record.slice(tab + 1), meta[1] ?? '')
+  }
+  const oidToRelatives = new Map<string, string[]>()
+  for (const [repoPath, relativePath] of selectedRepoPaths) {
+    const oid = oidByRepoPath.get(repoPath)
+    if (oid === undefined || oid.length === 0) continue
+    const relatives = oidToRelatives.get(oid) ?? []
+    relatives.push(relativePath)
+    oidToRelatives.set(oid, relatives)
+  }
+  if (oidToRelatives.size === 0) return { contents, skippedLarge, skippedBinary }
+
+  const oids = [...oidToRelatives.keys()]
+  const checked = runGitBuffer(selection.topLevel, ['cat-file', '--batch-check=%(objectname) %(objecttype) %(objectsize)'], Buffer.from(`${oids.join('\n')}\n`, 'utf8'))
+  if (!checked.ok) {
+    for (const oid of oids) {
+      const shown = runGit(selection.topLevel, ['show', oid])
+      if (!shown.ok) continue
+      for (const relativePath of oidToRelatives.get(oid) ?? []) contents.set(relativePath, shown.stdout)
+    }
+    return { contents, skippedLarge, skippedBinary }
+  }
+  const sizes = new Map<string, number>()
+  for (const line of checked.stdout.toString('utf8').split('\n')) {
+    const parts = line.trim().split(' ')
+    if (parts.length !== 3 || parts[1] !== 'blob') continue
+    const size = Number(parts[2])
+    if (Number.isFinite(size)) sizes.set(parts[0] ?? '', size)
+  }
+  const wanted: string[] = []
+  for (const [oid, relatives] of oidToRelatives) {
+    const size = sizes.get(oid)
+    if (size === undefined) continue
+    if (size > MAX_COMMIT_SCAN_BYTES) {
+      for (const relativePath of relatives) skippedLarge.add(relativePath)
+    }
+    else wanted.push(oid)
+  }
+  if (wanted.length === 0) return { contents, skippedLarge, skippedBinary }
+  const batch = runGitBuffer(selection.topLevel, ['cat-file', '--batch'], Buffer.from(`${wanted.join('\n')}\n`, 'utf8'))
+  if (!batch.ok) {
+    for (const oid of wanted) {
+      const shown = runGit(selection.topLevel, ['show', oid])
+      if (!shown.ok) continue
+      for (const relativePath of oidToRelatives.get(oid) ?? []) contents.set(relativePath, shown.stdout)
+    }
+    return { contents, skippedLarge, skippedBinary }
+  }
+  const output = batch.stdout
+  let offset = 0
+  for (const oid of wanted) {
+    const newline = output.indexOf(0x0a, offset)
+    if (newline < 0) break
+    const header = output.subarray(offset, newline).toString('utf8').split(' ')
+    if (header[1] !== 'blob') {
+      offset = newline + 1
+      continue
+    }
+    const size = Number(header[2])
+    const start = newline + 1
+    const end = start + size
+    if (!Number.isFinite(size) || end > output.length) break
+    const relatives = oidToRelatives.get(oid) ?? []
+    const content = output.subarray(start, end)
+    if (content.includes(0)) {
+      for (const relativePath of relatives) skippedBinary.add(relativePath)
+    } else {
+      for (const relativePath of relatives) contents.set(relativePath, content.toString('utf8'))
+    }
+    offset = end + 1
+  }
+  return { contents, skippedLarge, skippedBinary }
 }
 
 /** Inspect git commit invocations in a pending shell call. */
@@ -148,9 +326,9 @@ export function analyzeCommitCommand(workspace: StudioWorkspace, command: string
       ...(workdir === undefined ? {} : { workdir }),
     }).filter((invocation) => invocation.subcommand === 'commit')
     if (invocations.length === 0) return { warnings: [] }
-    let config: ReturnType<typeof loadStudioConfig>
+    let config: ReturnType<typeof cachedStudioConfig>
     try {
-      config = loadStudioConfig(workspace.root)
+      config = cachedStudioConfig(workspace.root)
     } catch {
       return { warnings: [] }
     }
@@ -159,13 +337,23 @@ export function analyzeCommitCommand(workspace: StudioWorkspace, command: string
       const selection = selectCommitFiles(workspace, invocation)
       if (selection === undefined) continue
       const entries = [...selection.files.entries()]
+      const { contents, skippedLarge, skippedBinary } = loadSelectedContents(workspace, selection)
+      const skipDetail = (relativePath: string): string | undefined => {
+        if (skippedLarge.has(relativePath)) return `larger than ${MAX_COMMIT_SCAN_BYTES / (1024 * 1024)} MiB`
+        if (skippedBinary.has(relativePath)) return 'binary'
+        return undefined
+      }
       // Blocking JSON validity runs first, before any advisory work.
       const badJson: string[] = []
       const lfsUnread: string[] = []
-      for (const [relativePath, mode] of entries) {
+      for (const [relativePath] of entries) {
         if (!DATA_JSON.test(relativePath)) continue
-        let content = readCommitted(workspace, selection, relativePath, mode)
-        if (content === undefined) continue
+        let content = contents.get(relativePath)
+        if (content === undefined) {
+          const detail = skipDetail(relativePath)
+          if (detail !== undefined) warnings.push(`SKIPPED: ${relativePath} is ${detail}, so the JSON check did NOT read it.`)
+          continue
+        }
         if (content.startsWith('version https://git-lfs.github.com/spec/')) {
           try {
             content = readFileSync(join(workspace.root, relativePath), 'utf8')
@@ -193,10 +381,14 @@ export function analyzeCommitCommand(workspace: StudioWorkspace, command: string
         : workflow === 'standard'
           ? ['Overview', 'Detailed', 'Edge Cases', 'Dependencies', 'Acceptance Criteria']
           : []
-      for (const [relativePath, mode] of entries) {
+      for (const [relativePath] of entries) {
         if (!/^design\/gdd\/[^/]+\.md$/u.test(relativePath) || EXCLUDED_GDD.test(`/${relativePath}`)) continue
-        const content = readCommitted(workspace, selection, relativePath, mode)
-        if (content === undefined) continue
+        const content = contents.get(relativePath)
+        if (content === undefined) {
+          const detail = skipDetail(relativePath)
+          if (detail !== undefined) warnings.push(`SKIPPED: ${relativePath} is ${detail}, so design section checks did NOT read it.`)
+          continue
+        }
         const lower = content.toLowerCase()
         for (const section of required) {
           if (!lower.includes(section.toLowerCase())) warnings.push(`DESIGN: ${relativePath} missing section required at workflow=${workflow}: ${section}`)
@@ -215,10 +407,16 @@ export function analyzeCommitCommand(workspace: StudioWorkspace, command: string
         }
         continue
       }
-      for (const [relativePath, mode] of entries) {
+      for (const [relativePath] of entries) {
         if (!inCodeRoot(relativePath, codeRoot.root)) continue
-        const content = readCommitted(workspace, selection, relativePath, mode)
-        if (content === undefined) continue
+        const content = contents.get(relativePath)
+        if (content === undefined) {
+          const detail = skipDetail(relativePath)
+          if (detail !== undefined && (CODE_EXT.test(relativePath) || relativePath.endsWith('.gdshader') || relativePath.endsWith('.shader'))) {
+            warnings.push(`SKIPPED: ${relativePath} is ${detail}, so source scans did NOT read it.`)
+          }
+          continue
+        }
         if (CODE_EXT.test(relativePath) && /(?:damage|health|speed|rate|chance|cost|duration)[ \t]*[:=][ \t]*[0-9]+/u.test(content)) {
           warnings.push(`CODE: ${relativePath} may contain hardcoded gameplay values. Use data files.`)
         }

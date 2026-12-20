@@ -4,9 +4,10 @@
  * A hook is active only for a working directory whose
  * `.dsh/game-studio.json` marker is valid. No directory is ever created here.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
-import { STUDIO_ID, STUDIO_MARKER, STUDIO_RULES_RELATIVE as STUDIO_RULES_DIR } from '../paths.js';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { STUDIO_MARKER, STUDIO_RULES_RELATIVE as STUDIO_RULES_DIR } from '../paths.js';
+import { inspectStudioMarker } from '../workspace/init.js';
 export const STUDIO_MARKER_RELATIVE = STUDIO_MARKER;
 export const STUDIO_RULES_RELATIVE = STUDIO_RULES_DIR;
 export const STUDIO_AUDIT_RELATIVE = 'production/session-logs/agent-audit.log';
@@ -86,18 +87,72 @@ export function canonicalPath(path) {
         return absolute;
     }
 }
-/** True only when the marker is a readable file with the studio identity. */
-export function isInitializedStudio(root) {
+function canonicalTargetDepth(path, depth) {
+    const absolute = resolve(path);
     try {
-        const marker = join(root, STUDIO_MARKER_RELATIVE);
-        if (!statSync(marker).isFile())
-            return false;
-        const parsed = asRecord(JSON.parse(readFileSync(marker, 'utf8')));
-        return parsed?.name === STUDIO_ID && typeof parsed.version === 'string' && parsed.version.length > 0;
+        return realpathSync.native(absolute);
     }
     catch {
-        return false;
+        // Fall through to the nearest existing ancestor so a missing final
+        // component cannot hide a symlinked parent that escapes the root.
     }
+    if (depth > 32)
+        return absolute;
+    const tail = [];
+    let current = absolute;
+    for (;;) {
+        try {
+            lstatSync(current);
+            break;
+        }
+        catch {
+            const parent = dirname(current);
+            if (parent === current)
+                return absolute;
+            tail.unshift(basename(current));
+            current = parent;
+        }
+    }
+    try {
+        const real = realpathSync.native(current);
+        return tail.length === 0 ? real : join(real, ...tail);
+    }
+    catch {
+        // The existing component is a dangling symlink: follow its link text.
+        try {
+            const link = readlinkSync(current);
+            const resolved = isAbsolute(link) ? link : resolve(dirname(current), link);
+            return canonicalTargetDepth(tail.length === 0 ? resolved : join(resolved, ...tail), depth + 1);
+        }
+        catch {
+            return absolute;
+        }
+    }
+}
+/**
+ * Resolve a target to its real path. Existing targets use `realpath`; missing
+ * final components are resolved through their nearest existing ancestor, and
+ * dangling symlinks follow their link text.
+ */
+export function canonicalTarget(path) {
+    return canonicalTargetDepth(path, 0);
+}
+/** Relative path inside root using segment boundaries, or undefined when outside. */
+export function relativeWithin(root, candidate) {
+    const rel = relative(root, candidate);
+    if (rel === '')
+        return '';
+    if (rel === '..' || rel.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`) || isAbsolute(rel))
+        return undefined;
+    return rel.split(/[\\/]/u).join('/');
+}
+/** True when candidate is root itself or a descendant on a path-segment boundary. */
+export function isPathWithin(root, candidate) {
+    return relativeWithin(root, candidate) !== undefined;
+}
+/** True only when the marker is a readable file with the studio identity. */
+export function isInitializedStudio(root) {
+    return inspectStudioMarker(root).marker !== undefined;
 }
 /** Build the workspace descriptor for an existing directory, or undefined when not initialized. */
 export function workspaceAt(directory) {
@@ -122,16 +177,11 @@ export function workspaceForAgent(host, agent) {
 /** Project-relative POSIX path, or undefined when the candidate is outside the workspace. */
 export function relativeToWorkspace(workspace, candidate) {
     const absolute = resolve(candidate);
-    const pairs = [
-        [workspace.realRoot, canonicalPath(absolute)],
-        [workspace.root, absolute],
-    ];
-    for (const [root, path] of pairs) {
-        const rel = relative(root, path);
-        if (rel === '')
-            return '';
-        if (!rel.startsWith('..') && !isAbsolute(rel))
-            return rel.split('\\').join('/');
+    const canonical = canonicalTarget(absolute);
+    for (const root of new Set([canonicalTarget(workspace.root), workspace.realRoot])) {
+        const rel = relativeWithin(root, canonical);
+        if (rel !== undefined)
+            return rel;
     }
     return undefined;
 }

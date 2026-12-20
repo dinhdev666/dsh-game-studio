@@ -203,7 +203,7 @@ Fixture defaults.
 
 - [ ] At the default `team.size: individual`, the run opens with an `Active set (team.size: individual): gameplay-programmer` line and a `Not spawned this run:` line naming game-designer, technical-artist, sound-designer, the engine specialist and qa-tester (ai-programmer too unless AI work is flagged) — before any agent is spawned
 - [ ] In `collaborative` mode, `ask_user_question` used at each phase transition — user approves before pipeline advances
-- [ ] Sub-agent writes are delegated via Agent — drafts and QA artifacts inside the bounded exception, implementation files only after one ask for the whole set; the orchestrator writes only `design/gdd/[feature].md`, after a "May I write" approval
+- [ ] Sub-agent writes are delegated via `subagent` — drafts and QA artifacts inside the bounded exception, implementation files only after one ask for the whole set; the orchestrator writes only `design/gdd/[feature].md`, after a "May I write" approval
 - [ ] Error Recovery Protocol followed: surface → assess → offer options → partial report
 - [ ] A phase whose named artifact is missing on disk is treated as failed, not done
 - [ ] Phase 3 agents launched in parallel per skill spec

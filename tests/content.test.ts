@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { findBrokenRelativeLinks, findUnshippedRootReferences } from '../scripts/lib/content-checks.js'
 import { initializeWorkspace } from '../src/workspace/init.js'
 import { useTemporaryDirectories } from './helpers.js'
 
@@ -72,6 +73,28 @@ describe('adapted content semantic regressions', () => {
     }
     for (const guardrail of ['Path-rule advisories', 'Read guard', 'Shell and path safety', 'Generated-runtime protection', 'Commit validation', 'Write guard', 'Registry guard', 'Asset validation', 'Skill-change advisories', 'Shell advisories', 'Workspace context', 'Lifecycle audit', 'Session checkpoint archive']) {
       assert.ok(hooks.includes(guardrail), `hooks-reference.md: missing active guardrail ${guardrail}`)
+    }
+  })
+
+  it('keeps next-step free of pre-injected story wording and invokes story-status once', () => {
+    const nextStep = read('studio/skills/next-step/SKILL.md')
+    assert.equal(/was printed by .*before you read this skill/u.test(nextStep), false)
+    assert.equal(nextStep.includes('before you read this skill'), false)
+    assert.equal((nextStep.match(/bash \.dsh\/scripts\/story-status\.sh/gu) ?? []).length, 1)
+    assert.match(nextStep, /DSH does not pre-approve commands for a skill/u)
+  })
+
+  it('links generated pages to existing files and avoids unshipped upgrade guides', () => {
+    const markdown = walk(join(ROOT, 'studio')).filter((file) => file.endsWith('.md'))
+    const files = new Map<string, string>()
+    for (const file of markdown) files.set(file, read(`studio/${file}`))
+    const studioFiles = new Map([...files].filter(([file]) => !file.startsWith('scaffold/')))
+    assert.deepEqual(findBrokenRelativeLinks(studioFiles), [])
+    for (const [file, text] of files) {
+      assert.deepEqual(findUnshippedRootReferences(text), [], `${file}: references an unshipped root guide`)
+    }
+    for (const file of markdown.filter((path) => path.startsWith('docs/hooks-reference/'))) {
+      assert.ok(read(`studio/${file}`).includes('[DSH differences](../dsh-differences.md)'), `${file}: banner target`)
     }
   })
 

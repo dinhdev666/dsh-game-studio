@@ -9,18 +9,17 @@
  */
 
 import {
-  chmodSync,
   existsSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
-  rmSync,
+  realpathSync,
   statSync,
-  writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sha256, toPosix, walkFiles } from './lib/fs-tree.js'
+import { checkOutputPlan, hasOutputDrift, writeOutputPlanTransactionally, type PlannedFile } from './lib/studio-output.js'
+import { UPSTREAM_METADATA, upstreamLockText } from './lib/upstream-meta.js'
 import { buildQaAssets } from './qa-port.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -29,14 +28,7 @@ const UPSTREAM_ROOT = join(REPO_ROOT, 'refers', 'Claude-Code-Game-Studios')
 const UPSTREAM = join(UPSTREAM_ROOT, '.claude')
 const STUDIO = join(REPO_ROOT, 'studio')
 
-const UPSTREAM_LOCK = {
-  name: 'Claude Code Game Studios',
-  repository: 'https://github.com/Donchitos/Claude-Code-Game-Studios',
-  version: '1.3.0',
-  commit: 'abc0de79d6ceb0b5d7aa693945849b3937afbe6a',
-  license: 'MIT',
-  copyright: 'Copyright (c) 2026 Donchitos',
-} as const
+const UPSTREAM_LOCK = UPSTREAM_METADATA
 
 const EXPECTED = {
   skills: 78,
@@ -178,7 +170,7 @@ function commandInstruction(command: string, explanation: string): string {
   ].join('\n')
 }
 
-function rewritePreExec(text: string, skillName: string): string {
+export function rewritePreExec(text: string, skillName: string): string {
   let out = text
   out = out.replace(/^!`bash "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/hooks\/yaml-helper\.sh" resolve_config (--keys [^`]+)`\s*$/gmu, (_m, args: string) => {
     return commandInstruction(`node .dsh/scripts/game-studio.mjs config resolve ${args}`, 'The command prints one `key: value (source)` line per requested key. Use those values as-is for this run; an inline `--review` flag overrides `review_mode`.')
@@ -270,14 +262,14 @@ function addUpstreamOnlyBanner(text: string, titlePattern: RegExp, banner: strin
   return text.replace(titlePattern, (match) => `${match}\n\n${banner}`)
 }
 
-const UPSTREAM_ONLY_BANNER = '> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths, sample code and runtime names below are retained verbatim from upstream (for example `.claude/`, `Claude Code`, `Agent` and `yaml-helper.sh`) so the historical design stays accurate. They are not live DSH instructions.'
+export const UPSTREAM_ONLY_BANNER = '> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](../dsh-differences.md) and the project README for what is active here. Paths, sample code and runtime names below are retained verbatim from upstream (for example `.claude/`, `Claude Code`, `Agent` and `yaml-helper.sh`) so the historical design stays accurate. They are not live DSH instructions.'
 
 function isHistoricalHookDoc(rel: string): boolean {
   return rel.startsWith('docs/hooks-reference/')
 }
 
 /** Keep upstream hook documentation historical and verbatim: only add the warning banner. */
-function historicalHookDoc(raw: string): string {
+export function historicalHookDoc(raw: string): string {
   return addUpstreamOnlyBanner(normalizeText(raw), /^# .+$/mu, UPSTREAM_ONLY_BANNER)
 }
 
@@ -304,7 +296,7 @@ function rewriteYamlHelperHook(text: string): string {
   return out.replace(/\byaml-helper\b/gu, 'game-studio.mjs')
 }
 
-function rewriteMarkdown(raw: string, ctx: MdContext): string {
+export function rewriteMarkdown(raw: string, ctx: MdContext): string {
   let text = normalizeText(raw)
   const rel = ctx.relPath
 
@@ -449,7 +441,7 @@ function ruleFrontmatter(raw: string): string {
 // Scripts and other plain-text assets
 // ---------------------------------------------------------------------------
 
-function rewritePlainText(raw: string, rel: string): string {
+export function rewritePlainText(raw: string, rel: string): string {
   let text = normalizeText(raw)
   if (rel === 'scripts/references-save.sh') return authoredReferencesSave()
   if (rel === 'scripts/set-stage.sh') text = rewriteSetStage(text)
@@ -692,6 +684,10 @@ runtime guarantee.
 - The native equivalents cover the read guard; commit validation; protected-branch and release
   advisories; write, registry, asset and skill-change advisories; destructive-shell and secret-path
   protection; git activity, compaction and checkpoint archiving; and bounded session orientation.
+  An opt-in guard decision audit (§features.guard_audit§ or §DSH_GAME_STUDIO_GUARD_AUDIT§) can
+  append JSON Lines allow/deny/warn records with stable codes and shell-command digests to
+  §production/session-logs/guard-audit.jsonl§; it is off by default and logging never changes a
+  guard decision.
   Windows-only toast notifications and the upstream statusline JSON protocol are not reproduced:
   DSH owns notifications and status display. Tool advisories are appended to the model-visible
   result after a successful call because DSH's pre-execute allow decision cannot carry a warning.
@@ -699,9 +695,10 @@ runtime guarantee.
   particular upstream hook name, event, JSON schema or exit code exists in DSH. The upstream hook
   documents are retained as historical reference with a banner saying so.
 - §.dsh/hooks/yaml-helper.sh§ does not exist. Configuration is resolved by the Node CLI:
-  §node .dsh/scripts/game-studio.mjs config resolve --keys <comma-list>§. It exits 0 and prints
-  §key: value (source)§ lines. The upstream-derived shell helpers remain under §.dsh/scripts/§
-  for deterministic file work; they are not hooks and are invoked explicitly with §bash§.
+  §node .dsh/scripts/game-studio.mjs config resolve --keys <comma-list>§. On success it exits 0
+  and prints §key: value (source)§ lines; usage errors such as an unknown requested key exit 2.
+  The upstream-derived shell helpers remain under §.dsh/scripts/§ for deterministic file work;
+  they are not hooks and are invoked explicitly with §bash§.
 
 ## Instructions live in AGENTS.md, not CLAUDE.md
 
@@ -726,9 +723,9 @@ runtime guarantee.
   overrides and the legacy text mirrors where upstream documented them.
 - Skills resolve settings with the Node CLI, not by sourcing a shell library:
   §node .dsh/scripts/game-studio.mjs config resolve --keys a,b§. Related subcommands are
-  §config get <path>§, §config resolve-code-root§, §config resolve-test-root§,
-  §config rigor§ and §rigor§; see the project README for the
-  complete command contract.
+  §config get <path>§, §config validate§, §config explain <path>§, §config resolve-code-root§,
+  §config resolve-test-root§ and §config rigor§. JSON output is available with §--json§ on each
+  command; see the project README for the complete command contract and exit codes.
 - §/project-settings§ uses the CLI for reads and the copied §.dsh/scripts/config-set.sh§ for
   validated writes. §log_decision§ and §is_always_ask_category§ are conventions described in
   §automation-modes.md§, not shell functions: append the decision-log entry with the normal file
@@ -796,15 +793,19 @@ Run the CLI from the project root before acting on settings:
 node .dsh/scripts/game-studio.mjs config resolve --keys review_mode,automation,workflow
 §§§
 
-It always exits 0 and prints one §key: value (source)§ line per key, for example
-§review_mode: lean (rigor:standard)§. Use the printed value as-is. An inline §--review§ flag on a
-skill overrides §review_mode§ for that run. If the command fails or prints nothing for a key, use
-the defaults in §config-resolution.md§ and say the settings could not be read. Skills never
-pre-execute commands: when a skill shows a command in a fenced block and says to run it first,
-run it with the shell tool before continuing.
+On success it exits 0 and prints one §key: value (source)§ line per key, for example
+§review_mode: lean (rigor:standard)§. Usage errors such as an unknown requested key exit 2. Use
+the printed value as-is. An inline §--review§ flag on a skill overrides §review_mode§ for that
+run. If the command fails or prints nothing for a key, use the defaults in
+§config-resolution.md§ and say the settings could not be read. Skills never pre-execute
+commands: when a skill shows a command in a fenced block and says to run it first, run it with
+the shell tool before continuing.
 
-Useful related commands: §config get <path>§ prints the raw resolved value; §config resolve-code-root§
-prints the game code root or reports why it is unresolved; §rigor§ prints the current rigor level.
+Useful related commands: §config get <path>§ prints the raw resolved value; §config validate§
+reports unknown keys, wrong shapes, invalid enums and out-of-range values; §config explain <path>§
+shows each precedence candidate and the winner; §config resolve-code-root§ prints the game code
+root or reports why it is unresolved; §config rigor§ prints the current rigor level. Add §--json§
+to any of these commands for machine-readable output.
 
 ## Working in a session
 
@@ -831,6 +832,10 @@ prints the game code root or reports why it is unresolved; §rigor§ prints the 
   shell and secret-path denials; root turn-end checkpoint archiving; compaction markers; and
   bounded git/config/checkpoint/gap orientation in workspace context. Advisories are appended to
   the model-visible result after a successful call; blocking checks run before dispatch.
+- Guard decision auditing is opt-in: set §features.guard_audit§ to §on§, §true§, §yes§ or §1§ in
+  §project.yaml§ (or set §DSH_GAME_STUDIO_GUARD_AUDIT§) to append bounded JSON Lines records to
+  §production/session-logs/guard-audit.jsonl§. The default is off; the file rotates once at
+  256 KiB and logging failures never change a tool result. See §effects-map.md§ for the key.
 - No upstream-runtime subagent types, per-agent model pinning, permission modes, Windows toast
   notifications or statusline JSON protocol. DSH owns notifications and status display. Do not
   follow instructions that assume removed upstream mechanisms.
@@ -1007,8 +1012,11 @@ exact events, matching rules and limits:
   (default 40 KB) under §design/§, §docs/architecture/§ or §production/session-state/§ and returns
   its heading index; ranged reads pass;
 - **Shell and path safety** — refuses §git commit --no-verify§ / §-n§, force pushes, destructive
-  §git reset --hard§ / forced §git clean§, recursive forced deletion, §sudo§, world-writable
-  §chmod 777§, secret §.env*§ access and text edits of §.uasset§/§.umap§ files;
+  §git reset --hard§ / forced §git clean§, recursive forced deletion, §sudo§/§doas§ privilege
+  escalation (including wrappers and quoted command substitutions), world-writable §chmod 777§,
+  secret §.env*§ access and text edits of §.uasset§/§.umap§ files;
+- **Sensitive paths** — denies reading, viewing, searching or modifying §.env*§ files, including
+  case variants and symlink aliases; §.env.example§ and §.env.sample§ remain allowed;
 - **Generated-runtime protection** — refuses file-tool mutation of §.dsh/runtime/**§,
   §.dsh/scripts/game-studio.mjs§ and §.dsh/game-studio.json§;
 - **Commit validation** — blocks commits with invalid staged data JSON; appends design-section,
@@ -1027,6 +1035,10 @@ exact events, matching rules and limits:
   and an optional cached plugin update notice;
 - **Lifecycle audit** — best-effort agent start/dispose records in
   §production/session-logs/agent-audit.log§;
+- **Guard decision audit** — opt-in JSON Lines records for guarded read, mutation, shell and
+  search calls in §production/session-logs/guard-audit.jsonl§; set §features.guard_audit§ or
+  §DSH_GAME_STUDIO_GUARD_AUDIT§. Records contain stable decision codes and a command digest, not
+  raw shell text; the file rotates once at 256 KiB and auditing never changes a decision;
 - **Session checkpoint archive** — logs compaction markers and archives changed checkpoint and
   git activity at root-agent turn end without deleting §active.md§. §features.session_state: off§
   disables this pipeline.
@@ -1090,16 +1102,19 @@ node .dsh/scripts/game-studio.mjs config resolve --keys a,b
 
 The command:
 
-- exits 0;
+- exits 0 on a successful resolution, and exits 2 for usage errors such as an unknown requested key;
 - prints one §key: value (source)§ line per requested key;
 - accepts a comma-separated §--keys§ list and may be called again for other keys;
 - resolves the same precedence chain the upstream helper documented.
 
-Related commands: §config get <path>§ prints one resolved value; §config resolve-code-root§ and
-§config resolve-test-root§ print the resolved engine roots or the validation reason; §rigor§
-prints the rigor level. Derived §--keys§ labels include §gate_level§, §engine_values§,
-§specialists§, §review_gate§, §perf_budgets§, §input_methods§ and §engine_row§. See the project
-README for the complete CLI contract.
+Related commands: §config get <path>§ prints one resolved value; §config validate§ reports
+unknown keys, wrong shapes, invalid enum values and out-of-range values without changing
+resolution; §config explain <path>§ lists the local, base, legacy, rigor and default candidates
+and marks the winning source; §config resolve-code-root§ and §config resolve-test-root§ print the
+resolved engine roots or the validation reason; §config rigor§ prints the rigor level. Add
+§--json§ to any of these commands for a structured result. Derived §--keys§ labels include
+§gate_level§, §engine_values§, §specialists§, §review_gate§, §perf_budgets§, §input_methods§ and
+§engine_row§. See the project README for the complete CLI contract.
 
 ## Skills run it themselves
 
@@ -1156,9 +1171,11 @@ degradations:
 | Missing local file | local step skipped, no error |
 | Locked key in §project.local.yaml§ | ignored and named on §notes:§ |
 
-A wrong-shaped value (a list where a scalar belongs) resolves empty without a note; check the
-shape when a setting appears ignored. §/project-settings§ shows the value that is actually in
-effect.
+A wrong-shaped value (a list where a scalar belongs) resolves empty without a note. Run
+§config validate§ to report unknown keys, wrong shapes, invalid enums and out-of-range values with
+file and line, or §config explain <path>§ to see which candidate won and which were ignored. The
+validator recognizes §features.guard_audit§ and its §on|off|true|false|yes|no|1|0§ values.
+§/project-settings§ shows the value that is actually in effect.
 
 ## Why not inject at session start
 
@@ -2030,6 +2047,7 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   ],
   'skills/start/SKILL.md': [
     ['Your clone\'s `origin` still points at the\nDSH Game Studio template repo, so a push or pull request would go there.', 'Your clone\'s `origin` still points at the\nupstream Claude Code Game Studios template repo, so a push or pull request would go there.'],
+    ['`UPGRADING.md`\npulls updates from `template`; skip its own `git remote add template` step, since that remote now\nexists.', 'To pull template updates, reinstall the DSH Game Studio package or run\n`init --refresh` in the project; skip any separate `git remote add template` step, since that\nremote now exists.'],
   ],
   'skills/perf-profile/SKILL.md': [
     ['```bash\nbash ".dsh/scripts/game-studio.mjs" get_effective_yaml_key performance.target_framerate\nbash ".dsh/scripts/game-studio.mjs" get_effective_yaml_key performance.frame_budget_ms\nbash ".dsh/scripts/game-studio.mjs" get_effective_yaml_key performance.draw_call_limit\nbash ".dsh/scripts/game-studio.mjs" get_effective_yaml_key performance.memory_ceiling_mb\n```', '```bash\nnode .dsh/scripts/game-studio.mjs config get performance.target_framerate\nnode .dsh/scripts/game-studio.mjs config get performance.frame_budget_ms\nnode .dsh/scripts/game-studio.mjs config get performance.draw_call_limit\nnode .dsh/scripts/game-studio.mjs config get performance.memory_ceiling_mb\n```'],
@@ -2045,6 +2063,7 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   ],
   'skills/next-step/SKILL.md': [
     ["4. Stories exist → the list below was printed by `.dsh/scripts/story-status.sh`\n   before you read this skill: one line per unfinished story, **already in\n   the route's order**", "4. Stories exist → run `.dsh/scripts/story-status.sh` with the `bash` tool before continuing. It\n   prints one line per unfinished story, **already in the route's order**"],
+    ["Run it exactly as written, here and below: from the project root, with the\nrelative path — no absolute path, no `cd`, no `2>&1`. This skill's permission\ngrant matches that form; any other asks the user to approve it.", 'Run it from the project root, with the relative path — no absolute path, no\n`cd`, no `2>&1`. DSH does not pre-approve commands for a skill; if the client\nasks for approval, let the user decide.'],
   ],
   'skills/sprint-plan/SKILL.md': [
     ['Resolved before this skill runs — use it to identify the previous sprint in\nPhase 1 rather than re-globbing.', 'Run the command above before continuing; use its output to identify the previous sprint in\nPhase 1 rather than re-globbing.'],
@@ -2054,9 +2073,6 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   ],
   'skills/project-stage-detect/SKILL.md': [
     ["Run it exactly as written — from the project root, relative path, no\narguments, no `cd`, no `2>&1`. This skill's permission grant matches that form;\nany other asks the user to approve it.", 'Run it from the project root, relative path, no arguments, no `cd`, no `2>&1`.\nDSH does not pre-approve it for the skill; if the client asks for approval, let\nthe user decide.'],
-  ],
-  'skills/next-step/SKILL.md': [
-    ["Run it exactly as written, here and below: from the project root, with the\nrelative path — no absolute path, no `cd`, no `2>&1`. This skill's permission\ngrant matches that form; any other asks the user to approve it.", 'Run it from the project root, with the relative path — no absolute path, no\n`cd`, no `2>&1`. DSH does not pre-approve commands for a skill; if the client\nasks for approval, let the user decide.'],
   ],
   'skills/gate-check/references/4-assessment.md': [
     ["`technical-director` and `producer` are Opus-tier, and `art-director` runs on\nthe session's model, so the panel is sized to the project rather than fixed at four.", "`technical-director` and `producer` are high-capability roles, and `art-director`\nruns on whatever model the session or caller uses, so the panel is sized to the project rather than fixed at four."],
@@ -2087,6 +2103,11 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   ],
   'docs/director-gates.md': [
     ['The value is already resolved — skills call\n`` !`bash ".dsh/scripts/game-studio.mjs" config resolve --keys review_mode` ``\n(with the matching `allowed-tools` grant — see `config-resolution.md`)\nand read `review_mode` from the emitted block. Do **not** re-derive it here.', 'The skill resolves the value itself before applying any gate: run this command\nwith the shell tool (see `config-resolution.md`):\n\n```bash\nnode .dsh/scripts/game-studio.mjs config resolve --keys review_mode\n```\n\nRead `review_mode` from the printed output. Do **not** re-derive it here.'],
+  ],
+  'docs/effects-map.md': [
+    ['upgrading stays your\n> call (`UPGRADING.md`).', 'upgrading stays your\n> call (run `init --refresh`).'],
+    ['(or was last updated to — see `UPGRADING.md`).', '(or was last updated with `init --refresh`).'],
+    ['version the project came from; `UPGRADING.md` is the upgrade path.', 'version the project came from; `init --refresh` is the supported upgrade path.'],
   ],
   'docs/run-and-observe.md': [
     ["The agent can see images: DSH's `read` tool renders a PNG. The whole\nproblem is getting a picture out of the engine unattended, and every supported\nengine has a native way.", "If the DSH client can render images for the `read` tool, read the PNG with it. If\nit cannot, report that visual inspection was not assessed and give the user the\nscreenshot path. The whole problem is getting a picture out of the engine\nunattended, and every supported engine has a native way."],
@@ -2251,7 +2272,29 @@ runtime differences.
 
 const EFFECTS_BANNER = '> **Adapted config reference.** This page is the upstream project.yaml schema, rewritten for DSH. The Node CLI resolves values; native TypeScript studio guardrails replace upstream Bash hooks. Sections describing model pins, upstream permission grants or the upstream statusline are historical design notes: treat a claimed pin or permission as active only when the project README confirms it. The runtime contract is [DSH differences](dsh-differences.md), [config resolution](config-resolution.md) and the README.'
 
-function postRewrite(text: string, rel: string): string {
+const GUARD_AUDIT_EFFECTS = mdDoc(`
+## features.guard_audit
+
+**Controls:** opt-in structured audit trail for native studio guard decisions. This setting is
+original to DSH Game Studio; upstream has no equivalent.
+**Values:** §on§ | §off§ | §true§ | §false§ | §yes§ | §no§ | §1§ | §0§ (case-insensitive).
+**Default:** §off§.
+**Set by:** §project.yaml§ (or the same values in the §DSH_GAME_STUDIO_GUARD_AUDIT§ environment
+variable, which takes priority when it is set to a recognized value).
+**Read by:** the native §guard-decision-audit§ listener on §tools/pre-execute§ and
+§tools/post-execute§. §config validate§ recognizes §features.guard_audit§.
+
+When enabled, guarded read, file-mutation, shell and search calls in an initialized workspace
+append one JSON object per line (JSON Lines) to §production/session-logs/guard-audit.jsonl§.
+Each record has §ts§, §tool§, §decision§ (§allow§, §deny§ or §warn§), a stable §code§ and a fixed
+§summary§. Shell commands are recorded as a non-reversible §commandDigest§ and §commandLength§,
+never as raw command text. The log is local and gitignored. When the next record would exceed
+256 KiB (262,144 bytes), the current file rotates once to §guard-audit.jsonl.1§. Audit logging is
+best effort: an unwritable path or rotation failure never changes a guard decision or fails a
+tool call.
+`).trimEnd() + '\n'
+
+export function postRewrite(text: string, rel: string): string {
   let out = text
   if (rel.startsWith('docs/director-gates/')) {
     // Active gate definitions describe task complexity, not a vendor model pin.
@@ -2276,6 +2319,7 @@ function postRewrite(text: string, rel: string): string {
   }
   if (rel === 'docs/effects-map.md') {
     out = out.replace(/^(# project\.yaml — Effects Map\n)/u, `$1\n${EFFECTS_BANNER}\n`)
+    out = out.replace(/^## updates\.check\n/mu, `${GUARD_AUDIT_EFFECTS}\n---\n\n## updates.check\n`)
     out = out.replace(/## features\.session_state\n[\s\S]*?(?=\n---\n\n## )/u, mdDoc(`
 ## features.session_state
 
@@ -2367,7 +2411,7 @@ function replaceRequired(text: string, pattern: RegExp | string, replacement: st
 }
 
 /** Adapt the upstream public docs copied to <project>/docs/ and directory guidance. */
-function rewriteProjectDoc(raw: string, rel: string): string {
+export function rewriteProjectDoc(raw: string, rel: string): string {
   let text = normalizeText(raw)
   // DSH is a harness, not a model: keep the training-cutoff warning honest.
   text = replaceLiteral(text, "Claude's training data", "the model's training data")
@@ -2386,7 +2430,12 @@ function rewriteProjectDoc(raw: string, rel: string): string {
   }
 
   if (rel === 'docs/migration-guide-v1.1.md') {
-    text = replaceRequired(text, '[UPGRADING.md](../UPGRADING.md) — that file', 'the upstream `UPGRADING.md` — that file', 'migration upgrading link')
+    text = replaceRequired(
+      text,
+      'It is distinct from the template-diff instructions in\n[UPGRADING.md](../UPGRADING.md) — that file tells you which *skill and agent\nfiles* changed between releases and whether they\'re safe to overwrite.',
+      'It is distinct from the template-update instructions for the DSH Game Studio\npackage (`init --refresh`): that guide tells you which *skill and agent\nfiles* changed between releases and whether they\'re safe to overwrite.',
+      'migration template-update instructions',
+    )
     text = replaceRequired(text, "every skill and hook falls back to the legacy files for any key\n`project.yaml` doesn't have, so the two can coexist indefinitely.", 'the configuration resolver reads the supported legacy mirrors when `project.yaml` is silent, so the two can coexist indefinitely.', 'migration legacy fallback')
     text = replaceRequired(text, '[Configuration section of the README](../README.md#configuration)', '[configuration resolution guide](../.dsh/docs/config-resolution.md)', 'migration configuration link')
   }
@@ -2399,7 +2448,7 @@ function rewriteProjectDoc(raw: string, rel: string): string {
 }
 
 /** Adapt project-facing YAML registries and comments without changing their schema. */
-function rewriteProjectYaml(raw: string, rel: string): string {
+export function rewriteProjectYaml(raw: string, rel: string): string {
   let text = rewritePlainText(raw, rel)
   text = text.replace(/\bGrep pattern\b/gu, 'grep pattern').replace(/\busing Grep\b/gu, 'using grep')
   return text
@@ -2816,21 +2865,32 @@ function writeManifest() {
   return counts
 }
 
-function writeOutputs(): void {
-  rmSync(STUDIO, { recursive: true, force: true })
-  mkdirSync(STUDIO, { recursive: true })
-  for (const file of [...outputs.values()].sort(byPath)) {
-    const destination = join(STUDIO, ...file.path.split('/'))
-    mkdirSync(dirname(destination), { recursive: true })
-    writeFileSync(destination, file.content)
-    chmodSync(destination, file.mode)
+function outputPlan() {
+  return {
+    repoRoot: REPO_ROOT,
+    studioDir: STUDIO,
+    files: [...outputs.values()].sort(byPath).map((file): PlannedFile => ({ path: file.path, content: file.content, mode: file.mode })),
+    rootFiles: [{ path: 'upstream.lock.json', content: upstreamLockText(UPSTREAM_LOCK), mode: 0o644 }],
   }
-  const lock = `${JSON.stringify(UPSTREAM_LOCK, null, 2)}\n`
-  writeFileSync(join(REPO_ROOT, 'upstream.lock.json'), lock, 'utf8')
 }
 
-function main(): void {
+function writeOutputs(): void {
+  writeOutputPlanTransactionally(outputPlan())
+}
+
+const USAGE = `Usage:
+  pnpm run generate:studio                 Regenerate studio/ and upstream.lock.json
+  pnpm run generate:studio -- --check      Verify committed output without writing
+
+The generator reads the pinned upstream checkout under refers/Claude-Code-Game-Studios.
+Run \`pnpm run upstream:checkout\` to fetch that commit into the ignored refers/ directory.
+--check requires the checkout too: it compares generated bytes in memory with studio/
+and upstream.lock.json and exits nonzero on any missing, changed or extra file.
+`
+
+function generate(): ReturnType<typeof writeManifest> {
   if (!existsSync(join(UPSTREAM, 'skills'))) throw new Error(`port-upstream: upstream checkout not found at ${toPosix(relative(REPO_ROOT, UPSTREAM_ROOT))}`)
+  outputs.clear()
   portSkills()
   portAgents()
   portRules()
@@ -2848,9 +2908,62 @@ function main(): void {
   }
   const qaCount = [...outputs.values()].filter((file) => file.path.startsWith('qa/')).length
   if (qaCount !== EXPECTED.qaAssets) throw new Error(`port-upstream: expected ${EXPECTED.qaAssets} QA assets, found ${qaCount}`)
-  const counts = writeManifest()
-  writeOutputs()
-  process.stdout.write(`DSH Game Studio catalog generated: ${counts.totalFiles} files in studio/ (${counts.skills} skills, ${counts.agentCards} agent cards, ${counts.rules} rules, ${counts.docs} docs, ${counts.scripts} scripts, ${counts.engines} engine files, ${counts.genres} genre files, ${counts.projectDocs} project docs, ${counts.scaffoldFiles} scaffold files, ${counts.qaAssets} QA assets).\n`)
+  return writeManifest()
 }
 
-main()
+function reportDrift(drift: ReturnType<typeof checkOutputPlan>): void {
+  const lines: string[] = []
+  for (const path of drift.missing) lines.push(`missing: studio/${path}`)
+  for (const path of drift.changed) lines.push(`changed: studio/${path}`)
+  for (const path of drift.extra) lines.push(`extra: studio/${path}`)
+  for (const path of drift.rootMissing) lines.push(`missing: ${path}`)
+  for (const path of drift.rootChanged) lines.push(`changed: ${path}`)
+  process.stderr.write(`port-upstream: generated output is out of date (${lines.length} difference(s))\n`)
+  for (const line of lines) process.stderr.write(`- ${line}\n`)
+  process.stderr.write('Run `pnpm run generate:studio` and commit the regenerated studio/ and upstream.lock.json.\n')
+}
+
+export function main(argv: readonly string[] = process.argv.slice(2)): number {
+  const args = argv[0] === '--' ? argv.slice(1) : argv
+  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
+    process.stdout.write(USAGE)
+    return 0
+  }
+  if (args.some((arg) => arg !== '--check')) {
+    process.stderr.write(`port-upstream: unknown argument ${JSON.stringify(args.find((arg) => arg !== '--check') ?? '')}\n${USAGE}`)
+    return 2
+  }
+  const check = args.includes('--check')
+  const counts = generate()
+  if (check) {
+    const drift = checkOutputPlan(outputPlan())
+    if (hasOutputDrift(drift)) {
+      reportDrift(drift)
+      return 1
+    }
+    process.stdout.write(`DSH Game Studio catalog is current: ${counts.totalFiles} generated files and upstream.lock.json match the generator.\n`)
+    return 0
+  }
+  writeOutputs()
+  process.stdout.write(`DSH Game Studio catalog generated: ${counts.totalFiles} files in studio/ (${counts.skills} skills, ${counts.agentCards} agent cards, ${counts.rules} rules, ${counts.docs} docs, ${counts.scripts} scripts, ${counts.engines} engine files, ${counts.genres} genre files, ${counts.projectDocs} project docs, ${counts.scaffoldFiles} scaffold files, ${counts.qaAssets} QA assets).\n`)
+  return 0
+}
+
+function isEntrypoint(): boolean {
+  const invoked = process.argv[1]
+  if (invoked === undefined) return false
+  try {
+    return realpathSync(invoked) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntrypoint()) {
+  try {
+    process.exitCode = main(process.argv.slice(2))
+  } catch (error) {
+    process.stderr.write(`port-upstream: ${error instanceof Error ? error.message : String(error)}\n`)
+    process.exitCode = 1
+  }
+}

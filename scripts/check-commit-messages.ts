@@ -156,8 +156,22 @@ export interface CollectedCommit {
   readonly message: string
 }
 
-function git(args: readonly string[], cwd: string): { ok: boolean; stdout: string; stderr: string } {
-  const result = spawnSync('git', [...args], { cwd, encoding: 'utf8' })
+export interface GitResult {
+  readonly ok: boolean
+  readonly stdout: string
+  readonly stderr: string
+}
+
+/** Injected Git runner used by tests to prove batching without a real repository. */
+export type GitReader = (args: readonly string[], cwd: string) => GitResult
+
+/** Bound large histories: one batch pass must not truncate at Node's 1 MiB default. */
+const GIT_MAX_BUFFER = 64 * 1024 * 1024
+/** NUL cannot appear in a Git commit message, so it safely separates fields. */
+const COMMIT_LOG_FORMAT = '%H%x00%P%x00%B'
+
+function git(args: readonly string[], cwd: string): GitResult {
+  const result = spawnSync('git', [...args], { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER })
   if (result.error !== undefined) throw result.error
   return { ok: result.status === 0, stdout: result.stdout ?? '', stderr: (result.stderr ?? '').trim() }
 }
@@ -165,22 +179,25 @@ function git(args: readonly string[], cwd: string): { ok: boolean; stdout: strin
 /**
  * Read commits in a revision range, oldest first. An unborn repository with
  * a literal HEAD request has no commits to check and returns an empty list.
+ * One `git log -z` pass collects every SHA, parent list and message, avoiding
+ * a separate `git show` process per commit on large histories.
  */
-export function collectCommits(range: string, cwd = process.cwd()): CollectedCommit[] {
+export function collectCommits(range: string, cwd = process.cwd(), reader: GitReader = git): CollectedCommit[] {
   if (range.length === 0 || range.startsWith('-')) throw new Error(`invalid revision range: ${JSON.stringify(range)}`)
-  const listed = git(['rev-list', '--reverse', '--parents', range], cwd)
-  if (!listed.ok) {
-    if (range === 'HEAD' && /(?:unknown|bad) revision|does not have any commits yet/iu.test(listed.stderr)) return []
-    throw new Error(`git rev-list failed for ${range}: ${listed.stderr}`)
+  const log = reader(['log', '-z', '--reverse', '--parents', `--format=${COMMIT_LOG_FORMAT}`, range, '--'], cwd)
+  if (!log.ok) {
+    if (range === 'HEAD' && /(?:unknown|bad) revision|does not have any commits yet/iu.test(log.stderr)) return []
+    throw new Error(`git log failed for ${range}: ${log.stderr}`)
   }
   const commits: CollectedCommit[] = []
-  for (const line of listed.stdout.split('\n')) {
-    if (line.trim().length === 0) continue
-    const [sha, ...parents] = line.trim().split(/\s+/u)
-    if (sha === undefined) continue
-    const body = git(['show', '-s', '--format=%B', sha], cwd)
-    if (!body.ok) throw new Error(`git show failed for ${sha}: ${body.stderr}`)
-    commits.push({ sha, parents, message: body.stdout })
+  const fields = log.stdout.split('\0')
+  // The record terminator leaves one trailing empty field after the last commit.
+  for (let index = 0; index + 2 < fields.length; index += 3) {
+    const sha = (fields[index] ?? '').trim()
+    if (sha.length === 0) continue
+    const parents = (fields[index + 1] ?? '').trim().split(/\s+/u).filter((parent) => parent.length > 0)
+    const message = fields[index + 2] ?? ''
+    commits.push({ sha, parents, message })
   }
   return commits
 }

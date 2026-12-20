@@ -107,7 +107,6 @@ describe('native QA assets', () => {
 
   it('validator catches stale tokens, missing attribution and missing specs', () => {
     const root = temp('dsh-qa-invalid-assets-')
-    const env = resolveQaEnvironment({ packageRoot: REPO, scope: 'package' })
     cpSync(join(REPO, 'studio'), join(root, 'studio'), { recursive: true })
     const badSpec = join(root, 'studio/qa/specs/skills/gate/gate-check.md')
     writeFileSync(badSpec, `${readFileSync(badSpec, 'utf8')}\nLegacy path: .claude/skills/gate-check/SKILL.md\n`)

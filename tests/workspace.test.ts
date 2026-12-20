@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { initializeWorkspace, isInitializedStudio, readStudioMarker, studioStatus, STUDIO_LAUNCHER, STUDIO_MARKER } from '../src/workspace/init.js'
+import { runCli } from '../src/cli.js'
+import {
+  doctorWorkspace,
+  initializeWorkspace,
+  inspectStudioMarker,
+  isInitializedStudio,
+  readStudioMarker,
+  studioStatus,
+  STUDIO_LAUNCHER,
+  STUDIO_MARKER,
+  STUDIO_SCHEMA_VERSION,
+} from '../src/workspace/init.js'
 import { useTemporaryDirectories } from './helpers.js'
 
 const temporary = useTemporaryDirectories()
@@ -35,6 +47,51 @@ function fixturePackage(): string {
   writeFileSync(join(root, 'dist', 'cli.d.ts'), '// declaration only\n')
   writeFileSync(join(root, 'dist', 'workspace', 'init.js'), '// init\n')
   return root
+}
+
+function writeManifest(root: string): void {
+  const files: Array<{ path: string; source: null; sha256: string; bytes: number; kind: string; origin: string }> = []
+  const walk = (dir: string, prefix = ''): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full, rel)
+      else if (entry.isFile() && rel !== 'runtime-manifest.json') {
+        const data = readFileSync(full)
+        files.push({
+          path: `studio/${rel}`,
+          source: null,
+          sha256: createHash('sha256').update(data).digest('hex'),
+          bytes: data.byteLength,
+          kind: 'fixture',
+          origin: 'generated',
+        })
+      }
+    }
+  }
+  walk(join(root, 'studio'))
+  writeFileSync(join(root, 'studio', 'runtime-manifest.json'), `${JSON.stringify({ schemaVersion: 1, files }, null, 2)}\n`)
+}
+
+function capture(argv: readonly string[], packageRoot: string): { code: number; stdout: string; stderr: string } {
+  let stdout = ''
+  let stderr = ''
+  const originalOut = process.stdout.write
+  const originalErr = process.stderr.write
+  process.stdout.write = ((chunk: string | Uint8Array): boolean => {
+    stdout += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8')
+    return true
+  }) as typeof process.stdout.write
+  process.stderr.write = ((chunk: string | Uint8Array): boolean => {
+    stderr += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8')
+    return true
+  }) as typeof process.stderr.write
+  try {
+    return { code: runCli(argv, { packageRoot }), stdout, stderr }
+  } finally {
+    process.stdout.write = originalOut
+    process.stderr.write = originalErr
+  }
 }
 
 describe('workspace initialization', () => {
@@ -156,5 +213,241 @@ describe('workspace initialization', () => {
     assert.equal(after.version, '1.2.3')
     assert.equal(after.rigor, 'minimal')
     assert.equal(after.skillsInstalled, 1)
+  })
+
+  it('refuses to write through a symlinked managed runtime file', () => {
+    const packageRoot = fixturePackage()
+    const target = temp('dsh-game-studio-symlink-file-')
+    initializeWorkspace({ target, packageRoot })
+    const outside = temp('dsh-game-studio-outside-file-')
+    const sentinel = join(outside, 'cli.js')
+    writeFileSync(sentinel, 'outside sentinel\n')
+    const runtimeFile = join(target, '.dsh', 'runtime', 'cli.js')
+    rmSync(runtimeFile)
+    symlinkSync(sentinel, runtimeFile)
+    assert.throws(() => initializeWorkspace({ target, packageRoot, refresh: true }), /symlink/u)
+    assert.equal(readFileSync(sentinel, 'utf8'), 'outside sentinel\n')
+    assert.equal(lstatSync(runtimeFile).isSymbolicLink(), true)
+  })
+
+  it('refuses to write through a symlinked managed runtime directory', () => {
+    const packageRoot = fixturePackage()
+    const target = temp('dsh-game-studio-symlink-dir-')
+    initializeWorkspace({ target, packageRoot })
+    const outside = temp('dsh-game-studio-outside-dir-')
+    const sentinel = join(outside, 'cli.js')
+    writeFileSync(sentinel, 'outside runtime\n')
+    const runtimeDir = join(target, '.dsh', 'runtime')
+    rmSync(runtimeDir, { recursive: true, force: true })
+    symlinkSync(outside, runtimeDir, 'dir')
+    assert.throws(() => initializeWorkspace({ target, packageRoot, refresh: true }), /symlink/u)
+    assert.equal(readFileSync(sentinel, 'utf8'), 'outside runtime\n')
+    assert.equal(existsSync(join(outside, 'workspace', 'init.js')), false)
+  })
+
+  it('refuses a dangling root-file symlink and never creates its target', () => {
+    const packageRoot = fixturePackage()
+    const target = temp('dsh-game-studio-dangling-')
+    const outside = temp('dsh-game-studio-dangling-target-')
+    const danglingTarget = join(outside, 'created-ignore')
+    symlinkSync(danglingTarget, join(target, '.gitignore'))
+    assert.throws(() => initializeWorkspace({ target, packageRoot }), /symlink/u)
+    assert.equal(existsSync(danglingTarget), false)
+    assert.equal(lstatSync(join(target, '.gitignore')).isSymbolicLink(), true)
+    assert.equal(existsSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md')), false)
+  })
+
+  it('prunes only previously managed files on refresh and preserves user and QA state', () => {
+    const packageRoot = fixturePackage()
+    const target = temp('dsh-game-studio-prune-')
+    initializeWorkspace({ target, packageRoot })
+    mkdirSync(join(target, '.dsh', 'skills', 'custom'), { recursive: true })
+    mkdirSync(join(target, '.dsh', 'qa-state'), { recursive: true })
+    writeFileSync(join(target, '.dsh', 'skills', 'custom', 'SKILL.md'), 'user skill\n')
+    writeFileSync(join(target, '.dsh', 'qa-state', 'records.json'), '{"schemaVersion":1,"entries":{}}\n')
+    rmSync(join(packageRoot, 'studio', 'skills', 'start'), { recursive: true })
+    rmSync(join(packageRoot, 'dist', 'workspace', 'init.js'))
+    const result = initializeWorkspace({ target, packageRoot, refresh: true })
+    assert.equal(existsSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md')), false)
+    assert.equal(existsSync(join(target, '.dsh', 'runtime', 'workspace', 'init.js')), false)
+    assert.ok(result.plan.removed.includes('.dsh/skills/start/SKILL.md'))
+    assert.ok(result.plan.removed.includes('.dsh/runtime/workspace/init.js'))
+    assert.equal(readFileSync(join(target, '.dsh', 'skills', 'custom', 'SKILL.md'), 'utf8'), 'user skill\n')
+    assert.equal(readFileSync(join(target, '.dsh', 'qa-state', 'records.json'), 'utf8'), '{"schemaVersion":1,"entries":{}}\n')
+    assert.equal(result.runtimeRefreshed, true)
+  })
+
+  it('reports dry-run refresh plans without writing, pruning, or claiming a runtime refresh', () => {
+    const packageRoot = fixturePackage()
+    const target = temp('dsh-game-studio-dry-refresh-')
+    initializeWorkspace({ target, packageRoot })
+    rmSync(join(packageRoot, 'studio', 'skills', 'start'), { recursive: true })
+    const dry = initializeWorkspace({ target, packageRoot, refresh: true, dryRun: true })
+    assert.equal(dry.runtimeRefreshed, false)
+    assert.ok(dry.plan.removed.includes('.dsh/skills/start/SKILL.md'))
+    assert.equal(existsSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md')), true)
+    const cliDry = capture(['init', '--target', target, '--refresh', '--dry-run', '--json'], packageRoot)
+    assert.equal(cliDry.code, 0, cliDry.stderr)
+    const cliResult = JSON.parse(cliDry.stdout) as { runtimeRefreshed: boolean; plan: { removed: string[] }; migration: { to: number } }
+    assert.equal(cliResult.runtimeRefreshed, false)
+    assert.ok(cliResult.plan.removed.includes('.dsh/skills/start/SKILL.md'))
+    assert.equal(cliResult.migration.to, STUDIO_SCHEMA_VERSION)
+    const applied = initializeWorkspace({ target, packageRoot, refresh: true })
+    assert.equal(applied.runtimeRefreshed, true)
+    assert.deepEqual(applied.plan, dry.plan)
+    assert.equal(existsSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md')), false)
+  })
+
+  it('validates marker schema versions and rejects newer incompatible workspaces', () => {
+    const packageRoot = fixturePackage()
+    const current = temp('dsh-game-studio-marker-current-')
+    mkdirSync(join(current, '.dsh'), { recursive: true })
+    writeFileSync(join(current, STUDIO_MARKER), JSON.stringify({ name: 'dsh-game-studio', schemaVersion: STUDIO_SCHEMA_VERSION, version: '1.2.3' }))
+    assert.equal(inspectStudioMarker(current).status, 'valid')
+    assert.deepEqual(readStudioMarker(current), { name: 'dsh-game-studio', schemaVersion: STUDIO_SCHEMA_VERSION, version: '1.2.3' })
+
+    const older = temp('dsh-game-studio-marker-older-')
+    mkdirSync(join(older, '.dsh'), { recursive: true })
+    writeFileSync(join(older, STUDIO_MARKER), JSON.stringify({ name: 'dsh-game-studio', schemaVersion: 0, version: '1.0.0' }))
+    assert.equal(inspectStudioMarker(older).status, 'migratable')
+    assert.equal(readStudioMarker(older)?.schemaVersion, 0)
+
+    const future = temp('dsh-game-studio-marker-future-')
+    mkdirSync(join(future, '.dsh'), { recursive: true })
+    writeFileSync(join(future, STUDIO_MARKER), JSON.stringify({ name: 'dsh-game-studio', schemaVersion: 99, version: '9.9.9' }))
+    assert.equal(inspectStudioMarker(future).status, 'future')
+    assert.match(inspectStudioMarker(future).reason ?? '', /newer|unsupported/iu)
+    assert.equal(readStudioMarker(future), undefined)
+    assert.equal(isInitializedStudio(future), false)
+    assert.throws(() => initializeWorkspace({ target: future, packageRoot, refresh: true }), /schemaVersion|incompatible/iu)
+
+    const malformed = temp('dsh-game-studio-marker-malformed-')
+    mkdirSync(join(malformed, '.dsh'), { recursive: true })
+    writeFileSync(join(malformed, STUDIO_MARKER), JSON.stringify({ name: 'dsh-game-studio', schemaVersion: 'one', version: '1.0.0' }))
+    assert.equal(inspectStudioMarker(malformed).status, 'malformed')
+    assert.equal(readStudioMarker(malformed), undefined)
+  })
+
+  it('plans and applies the same refresh migration for an older marker', () => {
+    const packageRoot = fixturePackage()
+    const target = temp('dsh-game-studio-migrate-')
+    initializeWorkspace({ target, packageRoot })
+    const markerPath = join(target, STUDIO_MARKER)
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8')) as Record<string, unknown>
+    writeFileSync(markerPath, JSON.stringify({ ...marker, schemaVersion: 0 }))
+    const dry = initializeWorkspace({ target, packageRoot, refresh: true, dryRun: true })
+    assert.equal(dry.migration.from, 0)
+    assert.equal(dry.migration.to, STUDIO_SCHEMA_VERSION)
+    assert.equal(dry.migration.required, true)
+    const applied = initializeWorkspace({ target, packageRoot, refresh: true })
+    assert.deepEqual(applied.migration, dry.migration)
+    assert.equal((JSON.parse(readFileSync(markerPath, 'utf8')) as { schemaVersion: number }).schemaVersion, STUDIO_SCHEMA_VERSION)
+  })
+
+  it('reports a healthy workspace and read-only integrity failures through doctor', () => {
+    const packageRoot = fixturePackage()
+    writeManifest(packageRoot)
+    const target = temp('dsh-game-studio-doctor-')
+    initializeWorkspace({ target, packageRoot })
+    const markerPath = join(target, STUDIO_MARKER)
+    const before = readFileSync(markerPath, 'utf8')
+    const healthy = doctorWorkspace({ target, packageRoot })
+    assert.equal(healthy.status, 'healthy')
+    assert.equal(healthy.healthy, true)
+    assert.deepEqual(healthy.missing, [])
+    assert.deepEqual(healthy.modified, [])
+    assert.deepEqual(healthy.obsolete, [])
+    assert.equal(readFileSync(markerPath, 'utf8'), before)
+
+    writeFileSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md'), 'modified\n')
+    writeFileSync(join(target, '.dsh', 'runtime', 'cli.js'), '// tampered runtime\n')
+    rmSync(join(target, '.dsh', 'scripts', 'helper.sh'))
+    const stale = join(target, '.dsh', 'skills', 'stale', 'SKILL.md')
+    mkdirSync(join(target, '.dsh', 'skills', 'stale'), { recursive: true })
+    writeFileSync(stale, 'stale\n')
+    const marker = JSON.parse(before) as { managedFiles: string[] }
+    marker.managedFiles.push('.dsh/skills/stale/SKILL.md')
+    writeFileSync(markerPath, `${JSON.stringify(marker, null, 2)}\n`)
+    const broken = doctorWorkspace({ target, packageRoot })
+    assert.equal(broken.status, 'failures')
+    assert.equal(broken.healthy, false)
+    assert.ok(broken.modified.includes('.dsh/skills/start/SKILL.md'))
+    assert.ok(broken.modified.includes('.dsh/runtime/cli.js'))
+    assert.ok(broken.missing.includes('.dsh/scripts/helper.sh'))
+    assert.ok(broken.obsolete.includes('.dsh/skills/stale/SKILL.md'))
+    assert.ok(broken.suggestions.some((line) => /init --refresh/u.test(line)))
+
+    const cli = capture(['doctor', '--target', target, '--json'], packageRoot)
+    assert.equal(cli.code, 1, cli.stderr)
+    const json = JSON.parse(cli.stdout) as { status: string; modified: string[]; missing: string[]; obsolete: string[] }
+    assert.equal(json.status, 'failures')
+    assert.ok(json.modified.includes('.dsh/skills/start/SKILL.md'))
+    const alias = capture(['verify', '--target', target, '--json'], packageRoot)
+    assert.equal(alias.code, 1, alias.stderr)
+    assert.equal((JSON.parse(alias.stdout) as { status: string }).status, 'failures')
+    const healthyCli = capture(['doctor', '--target', temp('dsh-game-studio-doctor-missing-'), '--json'], packageRoot)
+    assert.equal(healthyCli.code, 1)
+  })
+
+  it('rejects future markers in hooks and reports them as doctor failures', () => {
+    const packageRoot = fixturePackage()
+    writeManifest(packageRoot)
+    const target = temp('dsh-game-studio-doctor-future-')
+    initializeWorkspace({ target, packageRoot })
+    const markerPath = join(target, STUDIO_MARKER)
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8')) as Record<string, unknown>
+    writeFileSync(markerPath, JSON.stringify({ ...marker, schemaVersion: 99 }))
+    const report = doctorWorkspace({ target, packageRoot })
+    assert.equal(report.status, 'failures')
+    assert.ok(report.errors.some((issue) => issue.path === STUDIO_MARKER && /schemaVersion|newer|compatible/iu.test(issue.reason)))
+
+    const malformed = temp('dsh-game-studio-doctor-malformed-')
+    initializeWorkspace({ target: malformed, packageRoot })
+    writeFileSync(join(malformed, STUDIO_MARKER), '{"name":"dsh-game-studio","version":"1.0.0","schemaVersion":"one"}')
+    const bad = doctorWorkspace({ target: malformed, packageRoot })
+    assert.equal(bad.status, 'failures')
+    assert.ok(bad.errors.some((issue) => issue.path === STUDIO_MARKER))
+  })
+
+  it('bootstraps legacy managed files for refresh and doctor without a marker list', () => {
+    const packageRoot = fixturePackage()
+    writeManifest(packageRoot)
+    const target = temp('dsh-game-studio-legacy-prune-')
+    initializeWorkspace({ target, packageRoot })
+    const markerPath = join(target, STUDIO_MARKER)
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8')) as Record<string, unknown>
+    delete marker.managedFiles
+    writeFileSync(markerPath, JSON.stringify(marker))
+    mkdirSync(join(target, '.dsh', 'skills', 'stale'), { recursive: true })
+    writeFileSync(join(target, '.dsh', 'skills', 'stale', 'SKILL.md'), 'stale\n')
+    const legacyManifestPath = join(target, '.dsh', 'runtime-manifest.json')
+    const legacyManifest = JSON.parse(readFileSync(legacyManifestPath, 'utf8')) as { files: Array<{ path: string }> }
+    legacyManifest.files.push({ path: 'studio/skills/stale/SKILL.md' })
+    writeFileSync(legacyManifestPath, `${JSON.stringify(legacyManifest, null, 2)}\n`)
+
+    const before = doctorWorkspace({ target, packageRoot })
+    assert.ok(before.obsolete.includes('.dsh/skills/stale/SKILL.md'))
+    const refreshed = initializeWorkspace({ target, packageRoot, refresh: true })
+    assert.ok(refreshed.plan.removed.includes('.dsh/skills/stale/SKILL.md'))
+    assert.equal(existsSync(join(target, '.dsh', 'skills', 'stale', 'SKILL.md')), false)
+  })
+
+  it('treats obsolete managed files as warnings while real drift fails', () => {
+    const packageRoot = fixturePackage()
+    writeManifest(packageRoot)
+    const target = temp('dsh-game-studio-doctor-warning-')
+    initializeWorkspace({ target, packageRoot })
+    const markerPath = join(target, STUDIO_MARKER)
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8')) as { managedFiles: string[] }
+    mkdirSync(join(target, '.dsh', 'skills', 'stale'), { recursive: true })
+    writeFileSync(join(target, '.dsh', 'skills', 'stale', 'SKILL.md'), 'stale\n')
+    marker.managedFiles.push('.dsh/skills/stale/SKILL.md')
+    writeFileSync(markerPath, `${JSON.stringify(marker, null, 2)}\n`)
+    const warning = doctorWorkspace({ target, packageRoot })
+    assert.equal(warning.status, 'warnings')
+    assert.equal(warning.healthy, false)
+    assert.deepEqual(warning.obsolete, ['.dsh/skills/stale/SKILL.md'])
+    assert.deepEqual(warning.errors, [])
+    assert.equal(capture(['verify', '--target', target, '--json'], packageRoot).code, 0)
   })
 })

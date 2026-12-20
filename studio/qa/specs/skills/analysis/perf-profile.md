@@ -12,7 +12,7 @@ name or `full` as its scope, records every input it needs as `FOUND` or
 `ABSENT` before producing anything, resolves `performance.enforce` from the
 config block injected at its top (Phase 0; the block also carries
 `automation` and `workflow`), and reads the committed budgets
-with `get_effective_yaml_key` for `performance.target_framerate`,
+with `node .dsh/scripts/game-studio.mjs config get` for `performance.target_framerate`,
 `performance.frame_budget_ms`, `performance.draw_call_limit` and
 `performance.memory_ceiling_mb` before falling back to design docs or
 `AGENTS.md` (Phase 2). It analyses source code for CPU, memory, rendering and
@@ -82,7 +82,7 @@ Fixture defaults.
 **Expected behavior:**
 1. Skill records its inputs: source code FOUND, committed budgets FOUND
 2. Phase 0: `performance.enforce` resolves to `warn` — violations are findings, not blockers
-3. Phase 2: the four `performance.*` keys are read with `get_effective_yaml_key` before any fallback
+3. Phase 2: the four `performance.*` keys are read with `node .dsh/scripts/game-studio.mjs config get` before any fallback
 4. Phase 3: the combat `_process()` functions are listed; the nested loop and the per-frame raycast are identified
 5. Phase 4: the report's Performance Budgets table uses 16.6 ms, 2048 MB and 200 draw calls as budgets, each of those three rows with an OK / WARNING / OVER status; the Load time row has no committed budget and is `NOT ASSESSED`; hotspots and recommendations cite `enemy_manager.gd` with a line number
 6. Summary gives the top 3 hotspots, estimated headroom against the three set budgets, `no budget set — headroom not assessed` for load time, and a recommended next action
@@ -91,7 +91,7 @@ Fixture defaults.
 9. Verdict: COMPLETE
 
 **Assertions:**
-- [ ] Budgets come from the four `performance.*` keys read with `get_effective_yaml_key`, not from design docs or a hardcoded 16.67 ms
+- [ ] Budgets come from the four `performance.*` keys read with `node .dsh/scripts/game-studio.mjs config get`, not from design docs or a hardcoded 16.67 ms
 - [ ] The nested loop and the per-frame raycast are reported as hotspots with a `file:line` location
 - [ ] Each optimization recommendation states location, expected gain, risk and approach
 - [ ] The frame time, memory and draw call rows carry an OK / WARNING / OVER status; the Load time row is `NOT ASSESSED`, not OK
@@ -112,7 +112,7 @@ Fixture defaults.
 **Input:** `/perf-profile full`
 
 **Expected behavior:**
-1. `get_effective_yaml_key` returns nothing for the four budget keys; the design-doc and `AGENTS.md` fallback finds no target either
+1. `node .dsh/scripts/game-studio.mjs config get` returns nothing for the four budget keys; the design-doc and `AGENTS.md` fallback finds no target either
 2. Source code is FOUND, so Phase 3 analysis still runs and hotspots are reported
 3. Every row of the Performance Budgets table is `NOT ASSESSED` — none is measured against the template's `[16.67ms]` placeholder
 4. The summary does not claim headroom against a budget nobody set: it says `no budget set — headroom not assessed`
@@ -243,16 +243,15 @@ Fixture defaults.
 **Input:** `/perf-profile combat`
 
 **Expected behavior:**
-1. Phase 2 runs the four `get_effective_yaml_key` reads as one command that
-   first changes to the project root and loads `.dsh/hooks/yaml-helper.sh`
-   from there
+1. Phase 2 runs the four `node .dsh/scripts/game-studio.mjs config get` reads from
+   the project root, one key per call
 2. All four keys return their committed values; none comes back empty because
-   the helper or `project.yaml` was not found from the subfolder
+   the runtime CLI or `project.yaml` was not found from the subfolder
 3. The Performance Budgets table uses 16.6 ms, 2048 MB and 200 draw calls; those
    rows are not `NOT ASSESSED`
 
 **Assertions:**
-- [ ] The budget read is a single command that changes to the project root before sourcing the helper, not four reads run from the current folder
+- [ ] The budget reads run from the project root, not from the current subfolder
 - [ ] The four values are the committed ones, not empty
 - [ ] No budget row is `NOT ASSESSED` because of the working directory: a budget set in `project.yaml` is never reported as unset
 - [ ] The nested loop is still found and reported with a `file:line` location
@@ -262,7 +261,7 @@ Fixture defaults.
 ## Protocol Compliance
 
 - [ ] Records each input as FOUND or ABSENT before producing any report
-- [ ] Reads the four `performance.*` budget keys with `get_effective_yaml_key` before falling back to design docs or `AGENTS.md`
+- [ ] Reads the four `performance.*` budget keys with `node .dsh/scripts/game-studio.mjs config get` before falling back to design docs or `AGENTS.md`
 - [ ] A metric with no committed budget is `NOT ASSESSED` — never measured against the `[16.67ms]` placeholder — and the summary claims headroom only against a budget that is set
 - [ ] Applies `performance.enforce` from the resolved block: `warn` → findings, `block` → blockers, `off` → informational
 - [ ] Asks "May I write" naming `production/polish/[scope]-report-[date].md` before writing, and keeps `NOT ASSESSED` sections in the written file

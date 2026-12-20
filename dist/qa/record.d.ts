@@ -8,6 +8,8 @@ export interface RecordQaOptions {
     readonly verdict: string;
     readonly date?: string;
     readonly report?: string;
+    /** Record a catalogued target that is absent from this workspace copy. */
+    readonly allowMissing?: boolean;
     readonly now?: () => Date;
 }
 /** Record one reviewed result. Only initialized workspaces are writable. */

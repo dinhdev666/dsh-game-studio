@@ -7,7 +7,7 @@
 
 ## Skill Summary
 
-`/write-changelog` is a Sonnet-tier skill that generates two changelogs — an internal
+`/write-changelog` is a skill that generates two changelogs — an internal
 one and a player-facing one — from the git commits since the last release tag.
 Before using the injected history it classifies every commit as Game or
 Framework / maintenance (Unclear counts as Framework), uses only the Game

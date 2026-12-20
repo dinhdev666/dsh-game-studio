@@ -17,7 +17,17 @@ export type ParsedSkill =
   | { readonly ok: true; readonly frontmatter: SkillFrontmatter; readonly body: string }
   | { readonly ok: false; readonly reason: string }
 
+export type ParsedSkillFrontmatter =
+  | { readonly ok: true; readonly frontmatter: SkillFrontmatter }
+  | { readonly ok: false; readonly reason: string }
+
+/** Minimal reader surface satisfied by an open `FileHandle`. */
+export interface FrontmatterReader {
+  read(buffer: Buffer, offset: number, length: number, position: number): Promise<{ readonly bytesRead: number }>
+}
+
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const FRONTMATTER_PREFIX = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/u
 
 /** Split a leading YAML frontmatter block from the markdown body. */
 function splitFrontmatter(text: string): { block: string; body: string } | undefined {
@@ -69,11 +79,33 @@ function isClosed(value: string, quote: '"' | "'"): boolean {
   return false
 }
 
+function closingQuote(value: string, quote: '"' | "'"): number {
+  for (let index = 1; index < value.length; index += 1) {
+    const char = value[index]
+    if (quote === '"' && char === '\\') {
+      index += 1
+      continue
+    }
+    if (char === quote) {
+      if (quote === "'" && value[index + 1] === "'") {
+        index += 1
+        continue
+      }
+      return index
+    }
+  }
+  return -1
+}
+
 function decodeScalar(raw: string): string {
   const value = raw.trim()
-  if (value.startsWith('"')) return unquoteDouble(value.slice(1, isClosed(value, '"') ? -1 : undefined))
+  if (value.startsWith('"')) {
+    const end = closingQuote(value, '"')
+    return unquoteDouble(value.slice(1, end === -1 ? undefined : end))
+  }
   if (value.startsWith("'")) {
-    return value.slice(1, isClosed(value, "'") ? -1 : undefined).replaceAll("''", "'")
+    const end = closingQuote(value, "'")
+    return value.slice(1, end === -1 ? undefined : end).replaceAll("''", "'")
   }
   return value.replace(/[ \t]+#.*$/u, '').trim()
 }
@@ -115,7 +147,7 @@ function parseBoolean(fields: Map<string, string>, key: string, fallback: boolea
 }
 
 /** Parse and validate one packaged SKILL.md document. */
-export function parseSkillDocument(text: string): ParsedSkill {
+export function parseSkillFrontmatter(text: string): ParsedSkillFrontmatter {
   const split = splitFrontmatter(text)
   if (split === undefined) return { ok: false, reason: 'missing YAML frontmatter' }
   const fields = parseScalarFields(split.block)
@@ -126,8 +158,6 @@ export function parseSkillDocument(text: string): ParsedSkill {
   if (description === undefined || description.length === 0) {
     return { ok: false, reason: 'frontmatter requires a description' }
   }
-  const body = split.body.trim()
-  if (body.length === 0) return { ok: false, reason: 'empty skill body' }
   const whenToUse = fields.get('whenToUse')
   return {
     ok: true,
@@ -138,6 +168,36 @@ export function parseSkillDocument(text: string): ParsedSkill {
       userInvocable: parseBoolean(fields, 'user-invocable', true),
       modelInvocable: !parseBoolean(fields, 'disable-model-invocation', false),
     },
-    body,
   }
+}
+
+/** Parse and validate one packaged SKILL.md document, including its body. */
+export function parseSkillDocument(text: string): ParsedSkill {
+  const split = splitFrontmatter(text)
+  if (split === undefined) return { ok: false, reason: 'missing YAML frontmatter' }
+  const parsed = parseSkillFrontmatter(text)
+  if (!parsed.ok) return parsed
+  const body = split.body.trim()
+  if (body.length === 0) return { ok: false, reason: 'empty skill body' }
+  return { ok: true, frontmatter: parsed.frontmatter, body }
+}
+
+/**
+ * Read only the leading frontmatter block. Catalog listing does not need the
+ * body, so stop as soon as the closing delimiter has been read.
+ */
+export async function readFrontmatterPrefix(reader: FrontmatterReader, chunkSize = 4096): Promise<string> {
+  const chunks: Buffer[] = []
+  let position = 0
+  for (;;) {
+    const buffer = Buffer.allocUnsafe(chunkSize)
+    const { bytesRead } = await reader.read(buffer, 0, chunkSize, position)
+    if (bytesRead <= 0) break
+    chunks.push(buffer.subarray(0, bytesRead))
+    position += bytesRead
+    const text = Buffer.concat(chunks).toString('utf8')
+    const match = FRONTMATTER_PREFIX.exec(text)
+    if (match !== null) return match[0]
+  }
+  return Buffer.concat(chunks).toString('utf8')
 }

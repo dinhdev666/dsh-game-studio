@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { runCli } from '../src/cli.js'
@@ -366,6 +366,11 @@ describe('CLI help and copied-runtime version', () => {
     assert.match(help.stdout, /config resolve-code-root \[--root DIR\]/u)
     assert.match(help.stdout, /config resolve-test-root \[--root DIR\]/u)
     assert.match(help.stdout, /config rigor \[--root DIR\]/u)
+    assert.match(help.stdout, /doctor\|verify \[--target DIR\] \[--json\]/u)
+    assert.match(help.stdout, /config validate \[--root DIR\] \[--json\]/u)
+    assert.match(help.stdout, /config explain PATH/u)
+    assert.match(help.stdout, /qa compare --baseline FILE/u)
+    assert.match(help.stdout, /qa record .*--allow-missing/u)
   })
 
   it('falls back to the initialized workspace marker for launcher --version', () => {
@@ -386,6 +391,39 @@ describe('CLI help and copied-runtime version', () => {
   })
 })
 
+describe('CLI argument validation', () => {
+  it('rejects flag-looking option values and stray positionals without writing', () => {
+    const missingTarget = join(temporary.temp('dsh-game-studio-cli-args-'), 'absent')
+    const flagValue = captureRun(['status', '--target', '--json'])
+    assert.equal(flagValue.code, 2)
+    assert.match(flagValue.stderr, /--target needs a value/u)
+    assert.equal(flagValue.stdout, '')
+
+    const initExtra = captureRun(['init', '--target', missingTarget, 'unexpected'])
+    assert.equal(initExtra.code, 2)
+    assert.match(initExtra.stderr, /unexpected positional|takes no positional|unexpected argument/iu)
+    assert.equal(existsSync(missingTarget), false)
+
+    const dir = project({ 'project.yaml': 'modes:\n  rigor: standard\n' })
+    const resolveExtra = captureRun(['config', 'resolve', '--root', dir, 'combat', 'ignored', '--keys', 'workflow'])
+    assert.equal(resolveExtra.code, 2)
+    const getExtra = captureRun(['config', 'get', 'modes.rigor', 'extra', '--root', dir])
+    assert.equal(getExtra.code, 2)
+    const rigorExtra = captureRun(['config', 'rigor', '--root', dir, 'extra'])
+    assert.equal(rigorExtra.code, 2)
+    const keysFlag = captureRun(['config', 'resolve', '--root', dir, '--keys', '--json'])
+    assert.equal(keysFlag.code, 2)
+    assert.match(keysFlag.stderr, /--keys needs a value/u)
+  })
+
+  it('supports an explicit -- terminator for positional values', () => {
+    const dir = project({ 'project.yaml': 'modes:\n  rigor: standard\n' })
+    const afterTerminator = captureRun(['config', 'get', '--root', dir, '--', 'modes.rigor'])
+    assert.equal(afterTerminator.code, 0, afterTerminator.stderr)
+    assert.equal(afterTerminator.stdout, 'standard\n')
+  })
+})
+
 describe('sanitized legacy inputs', () => {
   it('ignores placeholders in technical preferences', () => {
     const dir = project({
@@ -400,5 +438,107 @@ describe('sanitized legacy inputs', () => {
     assert.match(renderResolvedConfig(config, { keys: ['engine_values'] }), /name=unset version=unset language=unset/u)
     assert.equal(renderInputMethods(config), 'input_methods: unset (no platform block in project.yaml, no Input Methods line)')
     assert.deepEqual(resolveSetting(config, 'modes.rigor'), { value: 'minimal', source: 'default' })
+  })
+
+  it('falls back to a populated legacy preferences file below placeholder .dsh defaults', () => {
+    const dir = project({
+      '.dsh/docs/technical-preferences.md': [
+        '- **Engine**: [TO BE CONFIGURED]',
+        '- **Language**: [TO BE CONFIGURED]',
+        '- **Input Methods**: [TO BE CONFIGURED]',
+      ].join('\n'),
+      'docs/technical-preferences.md': [
+        '- **Engine**: Godot 4.7',
+        '- **Language**: GDScript',
+        '- **Language/Code Specialist**: godot-gdscript-specialist',
+        '- **Input Methods**: Keyboard, Gamepad',
+        '- **Primary Input**: Gamepad',
+      ].join('\n'),
+      'src/main.gd': '',
+    })
+    const config = loadStudioConfig(dir)
+    assert.deepEqual(resolveCodeRoot(config), {
+      status: 'ok', root: 'src', source: 'docs/technical-preferences.md',
+    })
+    assert.equal(formatRootResolution(resolveTestRoot(config)), 'tests\tdocs/technical-preferences.md')
+    assert.match(renderResolvedConfig(config, { keys: ['engine_values', 'specialists'] }), /name=Godot\(docs\/technical-preferences\.md\) version=4\.7\(docs\/technical-preferences\.md\) language=GDScript\(docs\/technical-preferences\.md\)/u)
+    assert.equal(renderInputMethods(config), 'input_methods: Keyboard, Gamepad (docs/technical-preferences.md; primary: Gamepad)')
+
+    const preferred = project({
+      '.dsh/docs/technical-preferences.md': '- **Engine**: Unity 6\n- **Language**: C#\n',
+      'docs/technical-preferences.md': '- **Engine**: Godot 4.7\n- **Language**: GDScript\n',
+      'Assets/Game.cs': '',
+    })
+    const preferredConfig = loadStudioConfig(preferred)
+    assert.deepEqual(resolveCodeRoot(preferredConfig), {
+      status: 'ok', root: 'Assets', source: '.dsh/docs/technical-preferences.md',
+    })
+    assert.match(renderResolvedConfig(preferredConfig, { keys: ['engine_values'] }), /name=Unity\(\.dsh\/docs\/technical-preferences\.md\) version=6\(\.dsh\/docs\/technical-preferences\.md\) language=C#\(\.dsh\/docs\/technical-preferences\.md\)/u)
+  })
+
+  it('keeps legacy input methods when the platform block only has unrelated settings', () => {
+    const dir = project({
+      'project.yaml': 'platform:\n  online: false\n  cert_tier: steam\n',
+      'docs/technical-preferences.md': [
+        '- **Input Methods**: Keyboard, Gamepad',
+        '- **Primary Input**: Gamepad',
+      ].join('\n'),
+    })
+    assert.equal(renderInputMethods(loadStudioConfig(dir)), 'input_methods: Keyboard, Gamepad (docs/technical-preferences.md; primary: Gamepad)')
+    const explicit = project({
+      'project.yaml': 'platform:\n  online: false\n  targets: [PC]\n  primary_input: Controller\n',
+      'docs/technical-preferences.md': '- **Input Methods**: Keyboard, Gamepad\n',
+    })
+    assert.equal(renderInputMethods(loadStudioConfig(explicit)), 'input_methods: keyboard/mouse, gamepad (project.yaml platform; primary: Controller)')
+  })
+})
+
+describe('config validation and JSON CLI', () => {
+  it('serves validate, explain and JSON config output through the root CLI', () => {
+    const dir = project({
+      'project.yaml': 'modes:\n  rigor: standard\n  reveiw_mode: full\n',
+    })
+    const validation = captureRun(['config', 'validate', '--root', dir, '--json'])
+    assert.equal(validation.code, 1, validation.stderr)
+    const report = JSON.parse(validation.stdout) as { valid: boolean; diagnostics: Array<{ path: string; code: string }> }
+    assert.equal(report.valid, false)
+    assert.ok(report.diagnostics.some((entry) => entry.path === 'modes.reveiw_mode' && entry.code === 'unknown-key'))
+
+    const human = captureRun(['config', 'validate', '--root', dir])
+    assert.equal(human.code, 1, human.stderr)
+    assert.match(human.stdout, /project\.yaml:3.*unknown key.*modes\.reveiw_mode/iu)
+
+    const clean = project({ 'project.yaml': 'modes:\n  rigor: standard\n' })
+    const cleanValidation = captureRun(['config', 'validate', '--root', clean, '--json'])
+    assert.equal(cleanValidation.code, 0, cleanValidation.stderr)
+    assert.equal((JSON.parse(cleanValidation.stdout) as { valid: boolean }).valid, true)
+
+    const explain = captureRun(['config', 'explain', 'modes.rigor', '--root', clean, '--json'])
+    assert.equal(explain.code, 0, explain.stderr)
+    const explained = JSON.parse(explain.stdout) as { path: string; value: string; source: string; candidates: Array<{ source: string; winner: boolean }> }
+    assert.equal(explained.path, 'modes.rigor')
+    assert.equal(explained.value, 'standard')
+    assert.equal(explained.source, 'project.yaml')
+    assert.equal(explained.candidates.find((entry) => entry.winner)?.source, 'project.yaml')
+
+    const get = captureRun(['config', 'get', 'modes.rigor', '--root', clean, '--json'])
+    assert.equal(get.code, 0, get.stderr)
+    assert.deepEqual(JSON.parse(get.stdout), { path: 'modes.rigor', value: 'standard', source: 'project.yaml' })
+
+    const resolved = captureRun(['config', 'resolve', '--root', clean, '--keys', 'rigor,automation', '--json'])
+    assert.equal(resolved.code, 0, resolved.stderr)
+    const resolvedJson = JSON.parse(resolved.stdout) as { root: string; keys: string[]; output: string; notes: string[] }
+    assert.equal(resolvedJson.root, clean)
+    assert.deepEqual(resolvedJson.keys, ['rigor', 'automation'])
+    assert.match(resolvedJson.output, /^rigor: standard \(project\.yaml\)$/mu)
+    assert.ok(Array.isArray(resolvedJson.notes))
+  })
+
+  it('rejects unknown --keys labels as a usage error without rendering success text', () => {
+    const dir = project({ 'project.yaml': 'modes:\n  rigor: standard\n' })
+    const result = captureRun(['config', 'resolve', '--root', dir, '--keys', 'reveiw_mode'])
+    assert.equal(result.code, 2)
+    assert.match(result.stderr, /unknown config key.*reveiw_mode/iu)
+    assert.equal(result.stdout, '')
   })
 })

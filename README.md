@@ -25,7 +25,7 @@ machine-wide copy of studio files.
 | Rules | 14 path-scoped rule documents with a generated index |
 | Studio docs | Templates, director gates, engine and genre references, workflow guides, and 60 project-facing reference documents |
 | Studio QA | Adapted catalog, quality rubric, 124 behavioral specs and templates, driven by `/skill-test` and `/skill-improve` through the native `qa` CLI |
-| Runtime | Native DSH skill provider, project-local initializer, Node configuration resolver, `qa` CLI, and project-scoped guardrails for reads, writes, commits, assets, registries, sessions and shell safety |
+| Runtime | Native DSH skill provider, project-local initializer with a read-only integrity `doctor`, Node configuration resolver with validation, explanation and JSON output, `qa` CLI with baseline comparison, and project-scoped guardrails with an opt-in guard decision audit |
 | Presentation | Localized plugin metadata for German, English, Spanish, French, Japanese, Portuguese, Russian, Vietnamese and Simplified Chinese, plus an original 36×36 controller icon in the DSH blue gradient family |
 
 ## Requirements
@@ -116,7 +116,14 @@ To inspect what would happen without writing:
 
 ```sh
 node dist/cli.js init --target /path/to/game --dry-run
+node dist/cli.js init --target /path/to/game --refresh --dry-run --json
 ```
+
+`init --json` returns the full initialization result. Its `plan` object lists
+`added`, `updated`, `removed` and `preserved` workspace paths, and its
+`migration` object reports the workspace schema transition (`from`, `to`,
+`required`, `compatible` and human-readable `actions`). A dry run reports the
+same plan and migration details it would apply without writing anything.
 
 To refresh managed files from an updated installation:
 
@@ -125,12 +132,32 @@ node dist/cli.js init --target /path/to/game --refresh
 ```
 
 `--refresh` overwrites the managed files under `.dsh` and the launcher with the
-installed version. It still does not overwrite `project.yaml` or any
+installed version, and prunes managed runtime files recorded by an earlier
+initialization that the new package no longer ships. It still does not
+overwrite `project.yaml` or any
 project-facing file installed at the root (`docs/**`, `design/**`, `src/**`,
 `.gitignore`, `.gitattributes`, `production/.gdignore`,
 `production/session-state/.gitkeep`). Back up local changes to `.dsh` studio files
 before refreshing. Personal QA history under `.dsh/qa-state/` is not part of the
 installed runtime and survives a refresh.
+
+To check an initialized workspace without writing anything:
+
+```sh
+node dist/cli.js doctor --target /path/to/game
+node dist/cli.js verify --target /path/to/game --json
+```
+
+`doctor` and `verify` are aliases. They compare installed managed `.dsh` files
+and the copied runtime against the packaged manifest and report missing,
+modified and obsolete managed files, with suggested repair commands. The
+report status is `healthy`, `warnings` (obsolete files only) or `failures`
+(missing or modified files, unreadable or symlinked managed files, or a missing
+packaged manifest). Human output lists the checked count and each issue; `--json`
+returns `target`, `status`, `healthy`, `checked`, `missing`, `modified`,
+`obsolete`, `errors`, `warnings` and `suggestions`. The command exits `1` only
+for `failures`; `healthy` and `warnings` exit `0`. Project files and QA history
+are never reported as obsolete managed files.
 
 ## Using the studio
 
@@ -185,6 +212,39 @@ are easy to diagnose. Upstream skills that used Claude Code's shell
 preprocessing (`!` lines) now contain explicit English instructions to run
 this command themselves.
 
+Validate or explain the configuration without changing how it resolves:
+
+```sh
+node .dsh/scripts/game-studio.mjs config validate
+node .dsh/scripts/game-studio.mjs config explain modes.rigor --json
+```
+
+`config validate [--root DIR] [--json]` checks `project.yaml` and
+`project.local.yaml` and reports `unknown-key`, `wrong-shape`, `invalid-enum`
+and `out-of-range` diagnostics with file, line, path and message. It returns a
+report with `root`, `valid`, `diagnostics` and `notes`, exits `0` when valid and
+`1` when any error diagnostic is present. It does not rewrite files or change
+resolution; invalid values still fall through. The validator recognizes the
+documented studio keys, including `features.read_guard`, `features.read_guard_kb`,
+`features.session_state`, `features.guard_audit`, `updates.check` and
+`testing.strict`, as well as the documented list and numeric shapes and ranges.
+
+`config explain PATH [--root DIR] [--json]` shows the full precedence chain for
+one dotted setting. The result contains `path`, the winning `value` and
+`source`, and `candidates` for `project.local.yaml`, `project.yaml`, the legacy
+mirror, the `modes.rigor` expansion and the default. Each candidate reports
+`present`, `valid`, `winner` and optional `value` or `detail`, so an ignored
+orphan local override, locked local key or invalid enum is visible. An unknown
+path falls through with an `unset` source; use `config validate` to catch typos.
+
+Machine-readable output is available with `--json` on `config resolve`,
+`config get`, `config validate`, `config explain`, `config rigor`,
+`config resolve-code-root` and `config resolve-test-root`. `config resolve --json`
+returns `root`, `keys`, `output` and `notes`; `config get --json` returns `path`,
+`value` and `source`; `config rigor --json` returns `path`, `value` and `source`;
+and each root-resolution command returns `status` (`ok`, `invalid` or `unset`)
+with `root`, `source` or `reason` when applicable.
+
 Derived lines are emitted only when named: `gate_level`, `engine_values`,
 `specialists`, `review_gate`, `input_methods`, `perf_budgets` and `engine_row`.
 Invalid enum values and duplicate YAML keys are reported in `notes:` while
@@ -208,11 +268,29 @@ node dist/cli.js qa static all --json
 node dist/cli.js qa audit
 node dist/cli.js qa context skill-test --mode category --json
 node dist/cli.js qa validate
+node dist/cli.js qa compare --baseline .dsh/qa-state/records.json --json
 ```
 
 `static` and `audit` are deterministic Node checks. `context` bundles a target,
 its adapted spec or rubric section, and project guidance for model evaluation;
 `record` validates a verdict and optional report before writing history.
+`record` normally requires the named skill or role card to exist in the live
+workspace; pass `--allow-missing` to record an intentional removal. When a
+report comes from a file or stdin (`--report FILE` or `--report -`), it is
+limited by the QA harness input bound.
+
+`compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]`
+compares the current workspace QA history with a saved baseline snapshot in the
+same history format. It reports improved, unchanged, regressed, new and missing
+entries per dimension, with the baseline and current history paths. It exits
+`1` when any entry regressed or is missing from current history, and `0`
+otherwise. Current history is read from `.dsh/qa-state/records.json`; package
+scope has no mutable history, so use the workspace scope (the default in an
+initialized workspace) for a meaningful comparison.
+
+All `qa` commands accept `--scope workspace|package`, `--root DIR` and `--json`.
+Workspace scope reads `.dsh/**` and writes history only after an approved
+`record`; package scope reads the installed `studio/` tree and is read-only.
 Behavioral specs cover 75 canonical skills and 49 role cards; the three
 intentional redirect aliases (`help`, `settings`, `changelog`) are reported as
 exempt. Spec and category review read written instructions and do not prove
@@ -234,8 +312,8 @@ What is active today:
 |---|---|---|
 | Path-rule advisories | `tools/post-execute` | After a successful `write`, `edit`, `apply_patch`, or mutating `str_replace_editor` call, matches the changed project-relative paths against `.dsh/rules/*.md` `paths:` globs. Appends the full text of each matching rule to the model-visible tool result, preserving the original result. Rules are deduplicated per call. |
 | Read guard | `tools/pre-execute` | Refuses an unbounded `read` (no `offset` and no `limit`) of a regular file strictly larger than `features.read_guard_kb` (default 40 KiB) under `design/`, `docs/architecture/`, or `production/session-state/`. Returns up to 40 headings with line numbers, skipping fenced code blocks. Ranged reads pass. `features.read_guard: off` or `false` (local first) disables it. Images, PDFs, and notebooks are exempt. |
-| Shell and git safety | `tools/pre-execute` | Denies `git commit --no-verify` / `-n`, any force push (`--force`, `-f`, `--force-with-lease`, or a `+` refspec), `git reset --hard`, forced `git clean`, recursive forced `rm` or PowerShell `Remove-Item -Recurse`, `sudo`, and world-writable `chmod 777`. Handles common chains, `cd`, `-C`, subshells and wrappers; uncertain constructs remain allowed. Ordinary non-force pushes are not blocked, including to `main`. |
-| Sensitive paths | `tools/pre-execute` | Denies reading or modifying `.env*` files and denies text-tool edits of `.uasset` / `.umap` binary assets. |
+| Shell and git safety | `tools/pre-execute` | Denies `git commit --no-verify` / `-n`, any force push (`--force`, `-f`, `--force-with-lease`, or a `+` refspec), `git reset --hard`, forced `git clean`, recursive forced `rm` or PowerShell `Remove-Item -Recurse`, `sudo` / `doas` privilege escalation, and world-writable `chmod 777`. Handles common chains, `cd`, `-C`, subshells, wrappers and quoted command substitutions; uncertain constructs remain allowed. Ordinary non-force pushes are not blocked, including to `main`. |
+| Sensitive paths | `tools/pre-execute` | Denies reading, viewing, searching or modifying `.env*` files, including case variants and symlink aliases; `.env.example` and `.env.sample` remain allowed. Denies text-tool edits of `.uasset` / `.umap` binary assets. |
 | Generated-runtime protection | `tools/pre-execute` | Denies file-tool mutation of `.dsh/runtime/**`, `.dsh/scripts/game-studio.mjs`, and `.dsh/game-studio.json`. The denial explains how to run `init --refresh` instead. |
 | Commit validation | `tools/pre-execute`, `tools/post-execute` | Blocks `git commit` when staged data JSON under `assets/`, `Assets/`, or `Content/` is invalid. After a commit command, appends warnings for missing GDD sections at `standard` / `full`, possible hardcoded gameplay values, `TODO`/`FIXME`/`HACK` without an owner tag, or a code root that could not resolve. Handles staged or `-a`/path-limited working-tree copies. |
 | Write guard | `tools/pre-execute`, `tools/post-execute` | Snapshots targets before mutation. After success warns about overwriting never-overwrite files, invalid enum values or locked keys in project YAML, review-mode pinning, missing prototype headers, prototype/code-root boundary crossings, string edits while localization freeze is ACTIVE, and subagent writes outside the new-artifact exception. |
@@ -245,7 +323,16 @@ What is active today:
 | Shell advisories | `tools/post-execute` | After a shell call, reminds about pushes to `main`, `master`, or `release/*`, and about `git tag`, `git merge`, `gh release`, `butler push`, and `steamcmd +run_app_build` actions. |
 | Workspace context | `systemPrompt.context` | Adds the workspace guide plus bounded orientation for initialized sessions only: git branch and last five commits, resolved review mode, config notes, stage disagreement, active sprint/milestone, engine-reference mismatches, fresh-project or documentation-gap observations, a capped CHECKPOINT preview with branch warning, and an optional plugin update notice. |
 | Lifecycle audit | `agent/created`, `agent/disposed` | Best-effort appends timestamp, agent id and event to `production/session-logs/agent-audit.log` for initialized projects. Audit failures never fail a session or tool call. |
+| Guard decision audit | `tools/pre-execute`, `tools/post-execute` | Opt-in: when `features.guard_audit` is enabled, appends JSON Lines records for guarded read, file-mutation, shell and search calls to `production/session-logs/guard-audit.jsonl`. Records carry a timestamp, tool, `allow`/`deny`/`warn` decision, stable code and fixed summary; shell commands are represented by a command digest and length, never raw text. The file rotates once at 256 KiB. Logging failures never change a decision. |
 | Session checkpoint archive | `agent/created`, `agent/turn-stopping` | On compaction resume (`source: compact`) appends to `production/session-logs/compaction-log.txt`. At root-agent turn end archives changed `active.md` and recent git activity by content hash to `session-log.md` without deleting `active.md`. `features.session_state: off` disables it. |
+
+Guard decision auditing is disabled by default. Enable it with
+`features.guard_audit` in `project.yaml` using `on`, `off`, `true`, `false`,
+`yes`, `no`, `1` or `0` (case-insensitive), or set
+`DSH_GAME_STUDIO_GUARD_AUDIT` to a recognized value; the environment variable
+wins when both are set. `config validate` recognizes the key and its values.
+Audit records are project-local and stay under `production/session-logs/`,
+which the shipped `.gitignore` excludes from Git.
 
 Advisory findings never roll back an action and are never described as blocks.
 The update notice reads a per-user cache (`~/.cache/dsh-game-studio/latest-release.json`
@@ -265,16 +352,20 @@ The package installs a `dsh-game-studio` binary and ships the same runtime as
 ```text
 dsh-game-studio init [--target DIR] [--dry-run] [--refresh] [--json]
 dsh-game-studio status [--target DIR] [--json]
-dsh-game-studio config resolve [--keys a,b] [--root DIR] [SYSTEM]
-dsh-game-studio config get PATH [--root DIR]
-dsh-game-studio config resolve-code-root [--root DIR]
-dsh-game-studio config resolve-test-root [--root DIR]
-dsh-game-studio config rigor [--root DIR]
-dsh-game-studio qa static [name|all|agent name] [--scope workspace|package] [--json]
-dsh-game-studio qa audit [--scope workspace|package] [--json]
-dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--json]
-dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-]
-dsh-game-studio qa validate [--scope workspace|package] [--json]
+dsh-game-studio doctor|verify [--target DIR] [--json]
+dsh-game-studio config resolve [--keys a,b] [--root DIR] [--json] [SYSTEM]
+dsh-game-studio config get PATH [--root DIR] [--json]
+dsh-game-studio config validate [--root DIR] [--json]
+dsh-game-studio config explain PATH [--root DIR] [--json]
+dsh-game-studio config resolve-code-root [--root DIR] [--json]
+dsh-game-studio config resolve-test-root [--root DIR] [--json]
+dsh-game-studio config rigor [--root DIR] [--json]
+dsh-game-studio qa static [name|all|agent <name>] [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio qa audit [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--root DIR] [--json] [--allow-missing]
+dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio qa validate [--scope workspace|package] [--root DIR] [--json]
 ```
 
 Examples:
@@ -282,15 +373,37 @@ Examples:
 ```sh
 node dist/cli.js init --target /path/to/game --json
 node dist/cli.js status --target /path/to/game
+node dist/cli.js doctor --target /path/to/game
+node dist/cli.js verify --target /path/to/game --json
 node dist/cli.js config resolve --root /path/to/game --keys automation,workflow
 node dist/cli.js config get modes.rigor --root /path/to/game
+node dist/cli.js config validate --root /path/to/game
+node dist/cli.js config explain modes.rigor --root /path/to/game --json
+node dist/cli.js config rigor --root /path/to/game --json
+node dist/cli.js config resolve-code-root --root /path/to/game --json
+node dist/cli.js qa compare --root /path/to/game --baseline baseline-records.json --json
 ```
 
 `init` exits `0` on success, `2` for usage errors, and `1` for runtime or
-filesystem failures. `config resolve` always prints a complete requested block
-and notes degraded input such as a missing or empty config file. Dotted aliases
+filesystem failures. Its `--json` result includes `plan` and `migration` in
+addition to the written and preserved paths. `status` is read-only. `doctor` and
+`verify` are read-only aliases: both return `0` for `healthy` or `warnings` and
+`1` for `failures` (details are in the First run section).
+
+`config resolve` always prints a complete requested block when it succeeds and
+notes degraded input such as a missing or empty config file. Dotted aliases
 such as `--keys modes.rigor,modes.automation` resolve to the same labels as
-`rigor,automation`. The copied project launcher reports the version from its
+`rigor,automation`; an unknown requested key is a usage error (`2`).
+`config validate` exits `1` when the configuration has error diagnostics and
+`0` otherwise; `config explain` exits `0` with the winning value and candidates,
+even when the path is `unset`. All configuration read commands accept `--json`
+as described under Configuration.
+
+The `qa` commands return `0` on a completed report, `1` for a failing
+`validate`, explicit unknown `static` target, or `compare` with regressions or
+missing entries, and `2` for usage errors. `qa record --allow-missing` bypasses
+only the live-target existence check; corrupt or unsupported history is still
+refused. The copied project launcher reports the version from its
 initialization marker when no package manifest is present.
 
 ## DSH adaptations
@@ -370,6 +483,7 @@ The generated docs are honest about upstream-only mechanisms. See
 pnpm install
 pnpm run build
 pnpm run typecheck
+pnpm run typecheck:scripts
 pnpm run test
 pnpm run verify:content
 pnpm run verify:package
@@ -377,24 +491,63 @@ pnpm run check:commits -- HEAD~1..HEAD
 pnpm run check
 ```
 
-Regenerate the adapted studio catalog from the pinned upstream reference:
+`pnpm run check` runs the source type check, the scripts/tests type check, the
+test suite, content verification and package verification. `typecheck:scripts`
+runs `tsc` over `scripts/**/*.ts` and `tests/**/*.ts` using
+`tsconfig.scripts.json`; it catches generator, verifier and test type errors
+that the runtime-only build does not cover. Script and test tests must not
+require a live DSH profile or external network access.
+
+Fetch the pinned upstream reference and regenerate the adapted studio catalog:
 
 ```sh
+pnpm run upstream:checkout
 pnpm run generate:studio
+pnpm run check:generated
 ```
 
-The pinned upstream revision lives in `scripts/port-upstream.ts` and is written
-to `upstream.lock.json` by the generator and checked by the verifier. Generated
-files under `studio/` are committed so installing or packing the plugin never
-needs the ignored `refers/` directory. `pnpm run verify:content` validates the
-packaged manifest without that directory; when the upstream checkout is
-available locally, it also compares the packaged files against the upstream
-tree.
+The pinned upstream repository, version, commit, license and copyright live in
+`scripts/lib/upstream-meta.ts`; the generator writes them to `upstream.lock.json`
+and the verifiers check the lock and packaged manifest against them. Package
+release metadata is read from `package.json` by package verification instead of
+being duplicated in scripts.
+
+`upstream:checkout` fetches that exact commit into the ignored
+`refers/Claude-Code-Game-Studios/` directory. Both `generate:studio` and its
+read-only `check:generated` mode need that checkout; a fresh clone without it
+can still run `verify:content` from the packaged manifest. `generate:studio`
+stages every generated file and the lock in a sibling directory, verifies byte
+counts and hashes, then swaps `studio/` and `upstream.lock.json` into place,
+rolling back on failure. `check:generated` (`port-upstream.ts --check`) writes
+nothing; it rebuilds in memory, compares bytes against `studio/` and the lock,
+lists missing, changed and extra files, and exits `1` on drift. Generated files
+under `studio/` are committed so installing or packing the plugin never needs
+the ignored `refers/` directory.
 
 The compiled runtime under `dist/` is also committed. Git-hosted installations
 load those files directly, so they must never be stale: after changing
 `src/`, run `pnpm run build` and commit the regenerated `dist/` files in the
 same change. CI rejects a committed runtime that does not match the source.
+
+### Continuous integration
+
+GitHub Actions runs on pushes to every branch, on pull requests (including
+title edits), and on manual dispatch:
+
+- `verify` runs on Ubuntu with Node.js 22 and the pnpm version pinned in
+  `package.json`, installs with `--frozen-lockfile`, runs `pnpm run check`, and
+  fails if `dist/` differs from the committed runtime.
+- `generated-content` fetches the pinned upstream commit with
+  `pnpm run upstream:checkout`, runs `pnpm run check:generated`, and asserts
+  that `studio/` and `upstream.lock.json` are unchanged by the check.
+- `smoke` runs on macOS and Windows with Node.js 22: source type check,
+  scripts/tests type check, `pnpm run build`, and the committed-runtime check.
+- `commit-messages` checks out full history, validates every commit in the
+  push or pull-request range, and validates the pull request squash title.
+
+All third-party actions are pinned to full reviewed commit SHAs, and package
+verification rejects floating tags. The workflow takes its pnpm and Node
+versions from `package.json`.
 
 ### Source layout
 
@@ -405,9 +558,9 @@ same change. CI rejects a committed runtime that does not match the source.
 | `src/paths.ts` | Package paths, shared workspace constants and manifest version lookup |
 | `src/skills/` | Native skill provider and frontmatter validation |
 | `src/config/` | YAML subset reader, config resolver, engine table and root validation |
-| `src/qa/` | Native static, audit, context, record and validation QA harness |
-| `src/workspace/` | Initialization, markers and status |
-| `src/hooks/` | Native DSH event guardrails, read/write/commit checks, orientation, updates and session archive |
+| `src/qa/` | Native static, audit, context, record, baseline comparison, validation and shared QA limits |
+| `src/workspace/` | Initialization, refresh planning and pruning, markers, status and read-only `doctor` integrity checks |
+| `src/hooks/` | Native DSH event guardrails, read/write/commit checks, orientation, updates, session archive and opt-in guard decision audit |
 | `src/cli.ts` | Node command-line interface |
 | `scripts/` | Upstream content and QA generators, verification scripts and shared helpers under `scripts/lib/` |
 | `dist/` | Committed compiled runtime used by Git URL installs |
@@ -422,4 +575,4 @@ contribution workflow.
 
 MIT. Copyright (c) 2026 Phạm Văn Định.
 
-This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. Studio skills, role cards, rules, templates, helper scripts and the QA harness are adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors. The adapted QA harness retains the full upstream MIT notice in `studio/qa/ATTRIBUTION.md`, packaged as `.dsh/qa/ATTRIBUTION.md` in initialized projects.
+This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. Studio skills, role cards, rules, templates, helper scripts and the QA harness are adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors. The full upstream MIT notice covering all adapted material ships with the package in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The adapted QA harness also retains its notice in `studio/qa/ATTRIBUTION.md`, packaged as `.dsh/qa/ATTRIBUTION.md` in initialized projects.

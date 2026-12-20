@@ -17,7 +17,9 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findBrokenRelativeLinks, findUnshippedRootReferences } from './lib/content-checks.js'
 import { sha256, walkFiles } from './lib/fs-tree.js'
+import { loadUpstreamLock, UPSTREAM_METADATA } from './lib/upstream-meta.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -230,6 +232,7 @@ function checkDocs(): void {
       const text = readText(join(hookRoot, file), rel)
       if (text === undefined) continue
       if (!text.includes('retained verbatim from upstream')) fail(`${rel}: missing historical-context banner`)
+      if (!text.includes('[DSH differences](../dsh-differences.md)')) fail(`${rel}: historical banner must link ../dsh-differences.md`)
       if (text.includes('DSH 2.1.')) fail(`${rel}: historical document claims a DSH version that does not exist`)
       if (text.includes('.dsh/scripts/game-studio.mjs')) fail(`${rel}: historical sample was rewritten to an invalid game-studio.mjs dependency`)
     }
@@ -339,6 +342,25 @@ function checkProjectScaffold(): void {
     }
     for (const real of ['*.sh text eol=lf', '*.awk text eol=lf', '.dsh/**/*.md text eol=lf']) {
       if (!gitattributes.includes(real)) fail(`studio/gitattributes.template: missing useful line-ending rule: ${real}`)
+    }
+  }
+}
+
+function checkDocumentationLinks(): void {
+  const files = new Map<string, string>()
+  for (const file of walk(STUDIO).filter((path) => path.endsWith('.md'))) {
+    const text = readText(join(STUDIO, file), `studio/${file}`)
+    if (text !== undefined) files.set(file, text)
+  }
+  // Scaffold links are project-relative after initialization, not studio-relative.
+  const studioFiles = new Map([...files].filter(([file]) => !file.startsWith('scaffold/')))
+  for (const issue of findBrokenRelativeLinks(studioFiles)) {
+    fail(`studio/${issue.file}: relative link target does not exist: ${issue.target}`)
+  }
+  for (const [file, text] of files) {
+    const references = findUnshippedRootReferences(text)
+    if (references.length > 0) {
+      fail(`studio/${file}: references ${[...new Set(references)].join(', ')}, which the package does not ship at the project root`)
     }
   }
 }
@@ -502,14 +524,18 @@ function checkManifest(): void {
   const lockText = readText(lockPath, 'upstream.lock.json')
   if (lockText === undefined) return
   try {
-    const lock = JSON.parse(lockText) as Record<string, unknown>
-    if (lock.version !== '1.3.0') fail('upstream.lock.json: version must be 1.3.0')
-    if (lock.commit !== 'abc0de79d6ceb0b5d7aa693945849b3937afbe6a') fail('upstream.lock.json: pinned commit changed')
-    if (lock.license !== 'MIT') fail('upstream.lock.json: license must be MIT')
-    if (lock.repository !== 'https://github.com/Donchitos/Claude-Code-Game-Studios') fail('upstream.lock.json: repository URL changed')
+    const lock = loadUpstreamLock(REPO_ROOT)
+    if (JSON.stringify(lock) !== JSON.stringify(UPSTREAM_METADATA)) {
+      fail('upstream.lock.json: metadata differs from the canonical values in scripts/lib/upstream-meta.ts')
+    }
+    const upstream = typeof manifest.upstream === 'object' && manifest.upstream !== null ? manifest.upstream as Record<string, unknown> : {}
+    for (const key of ['name', 'repository', 'version', 'commit', 'license', 'copyright'] as const) {
+      if (upstream[key] !== lock[key]) fail(`studio/runtime-manifest.json: upstream.${key} does not match upstream.lock.json`)
+    }
     if (lockText.includes('/Users/') || lockText.includes('/home/')) fail('upstream.lock.json: contains a local absolute path')
   } catch (error) {
-    fail(`upstream.lock.json: invalid JSON (${error instanceof Error ? error.message : String(error)})`)
+    const message = error instanceof Error ? error.message : String(error)
+    fail(message.startsWith('upstream.lock.json:') ? message : `upstream.lock.json: ${message}`)
   }
 }
 
@@ -533,6 +559,7 @@ function main(): void {
   checkAgents()
   checkRules()
   checkDocs()
+  checkDocumentationLinks()
   checkProjectScaffold()
   checkInventoryCounts()
   checkRuntimeInstructions()

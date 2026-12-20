@@ -7,8 +7,8 @@
  */
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadStudioConfig } from '../config/studio-config.js';
 import { scalarAt } from '../config/yaml.js';
+import { cachedStudioConfig, preferenceSources } from './config-cache.js';
 import { asRecord, nonEmptyString, relativeToWorkspace } from './workspace.js';
 export const READ_GUARD_DEFAULT_KB = 40;
 export const READ_GUARD_MAX_HEADINGS = 40;
@@ -17,13 +17,13 @@ const UNWATCHED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', 
 export function readGuardSettings(root) {
     let config;
     try {
-        config = loadStudioConfig(root);
+        config = cachedStudioConfig(root);
     }
     catch {
         return { enabled: true, thresholdBytes: READ_GUARD_DEFAULT_KB * 1024 };
     }
     let enabled = true;
-    for (const source of [config.local, config.base]) {
+    for (const source of preferenceSources(config)) {
         if (source?.exists !== true)
             continue;
         const raw = scalarAt(source.data, 'features.read_guard');
@@ -37,7 +37,7 @@ export function readGuardSettings(root) {
         }
     }
     let thresholdBytes = READ_GUARD_DEFAULT_KB * 1024;
-    for (const source of [config.local, config.base]) {
+    for (const source of preferenceSources(config)) {
         if (source?.exists !== true)
             continue;
         const raw = scalarAt(source.data, 'features.read_guard_kb');

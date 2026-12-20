@@ -7,8 +7,8 @@
  */
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { canonicalPath } from './workspace.js'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { canonicalPath, canonicalTarget, relativeWithin } from './workspace.js'
 
 export type ShellFlavor = 'bash' | 'pwsh'
 
@@ -38,6 +38,8 @@ interface WordToken {
   readonly kind: 'word'
   readonly value: string
   readonly dynamic: boolean
+  /** Nested command scripts executed while the shell expands this word. */
+  readonly substitutions?: readonly string[]
 }
 
 interface SeparatorToken {
@@ -118,12 +120,101 @@ function readHeredocDelimiter(input: string, start: number): { delimiter: string
   return { delimiter, end: index }
 }
 
+function readCommandSubstitution(input: string, open: number): { script: string; end: number } {
+  const start = open + 1
+  let depth = 1
+  let index = start
+  let quote: "'" | '"' | undefined
+  while (index < input.length) {
+    const char = input[index] ?? ''
+    if (quote === "'") {
+      if (char === "'") quote = undefined
+      index += 1
+      continue
+    }
+    if (quote === '"') {
+      if (char === '\\') {
+        index += 2
+        continue
+      }
+      if (char === '"') quote = undefined
+      index += 1
+      continue
+    }
+    if (char === '\\') {
+      index += 2
+      continue
+    }
+    if (char === "'" || char === '"') {
+      quote = char
+      index += 1
+      continue
+    }
+    if (char === '`') {
+      const nested = readBacktickSubstitution(input, index)
+      index = nested.end
+      continue
+    }
+    if (char === '#' && (index === start || /[\s;|&()<>]/u.test(input[index - 1] ?? ''))) {
+      while (index < input.length && input[index] !== '\n') index += 1
+      continue
+    }
+    if (char === '(') {
+      depth += 1
+      index += 1
+      continue
+    }
+    if (char === ')') {
+      depth -= 1
+      if (depth === 0) return { script: input.slice(start, index), end: index + 1 }
+      index += 1
+      continue
+    }
+    index += 1
+  }
+  // Fail closed: an unterminated substitution still reaches analysis as text.
+  return { script: input.slice(start), end: input.length }
+}
+
+function readBacktickSubstitution(input: string, open: number): { script: string; end: number } {
+  let index = open + 1
+  let script = ''
+  while (index < input.length) {
+    const char = input[index] ?? ''
+    if (char === '\\') {
+      const next = input[index + 1]
+      if (next === undefined) {
+        script += char
+        index += 1
+        continue
+      }
+      if (next === '`' || next === '\\' || next === '$') {
+        script += next
+        index += 2
+        continue
+      }
+      if (next === '\n') {
+        index += 2
+        continue
+      }
+      script += char
+      index += 1
+      continue
+    }
+    if (char === '`') return { script, end: index + 1 }
+    script += char
+    index += 1
+  }
+  return { script, end: input.length }
+}
+
 function lexBash(input: string): Token[] {
   const tokens: Token[] = []
   const heredocs: PendingHeredoc[] = []
   let word = ''
   let hasWord = false
   let dynamic = false
+  let substitutions: string[] = []
   let index = 0
 
   const append = (char: string): void => {
@@ -132,10 +223,16 @@ function lexBash(input: string): Token[] {
   }
   const flushWord = (): void => {
     if (hasWord) {
-      tokens.push({ kind: 'word', value: word, dynamic })
+      tokens.push({
+        kind: 'word',
+        value: word,
+        dynamic,
+        ...(substitutions.length === 0 ? {} : { substitutions }),
+      })
       word = ''
       hasWord = false
       dynamic = false
+      substitutions = []
     }
   }
   const pushSeparator = (value: string): void => {
@@ -219,12 +316,56 @@ function lexBash(input: string): Token[] {
           index += 1
           continue
         }
+        if (inner === '$' && input[index + 1] === '(' && input[index + 2] !== '(') {
+          const nested = readCommandSubstitution(input, index + 1)
+          if (nested !== undefined) {
+            substitutions.push(nested.script)
+            dynamic = true
+            word += input.slice(index, nested.end)
+            hasWord = true
+            index = nested.end
+            continue
+          }
+        }
+        if (inner === '`') {
+          const nested = readBacktickSubstitution(input, index)
+          if (nested !== undefined) {
+            substitutions.push(nested.script)
+            dynamic = true
+            word += input.slice(index, nested.end)
+            hasWord = true
+            index = nested.end
+            continue
+          }
+        }
         if (inner === '$' || inner === '`') dynamic = true
         append(inner)
         index += 1
       }
       if (input[index] === '"') index += 1
       continue
+    }
+    if (char === '$' && input[index + 1] === '(' && input[index + 2] !== '(') {
+      const nested = readCommandSubstitution(input, index + 1)
+      if (nested !== undefined) {
+        substitutions.push(nested.script)
+        dynamic = true
+        word += input.slice(index, nested.end)
+        hasWord = true
+        index = nested.end
+        continue
+      }
+    }
+    if (char === '`') {
+      const nested = readBacktickSubstitution(input, index)
+      if (nested !== undefined) {
+        substitutions.push(nested.script)
+        dynamic = true
+        word += input.slice(index, nested.end)
+        hasWord = true
+        index = nested.end
+        continue
+      }
     }
     if (char === '`' || char === '$') {
       dynamic = true
@@ -558,11 +699,41 @@ function skipWrapper(words: readonly WordToken[], index: number, name: string): 
     return cursor
   }
   if (name === 'xargs') return skipEnvStyle(words, index, new Set(['-n', '--max-args', '-I', '--replace', '-P', '--max-procs', '-L', '--max-lines', '-s', '--max-chars', '-d', '--delimiter', '-E', '--eof', '-a', '--arg-file']), false)
+  if (name === 'start-process' || name === 'saps' || name === 'start') {
+    const withValue = new Set([
+      '-filepath', '-argumentlist', '-workingdirectory', '-verb', '-windowstyle', '-credential',
+      '-redirectstandardoutput', '-redirectstandarderror', '-redirectstandardinput',
+    ])
+    let cursor = index + 1
+    while (cursor < words.length) {
+      const token = words[cursor]
+      if (token === undefined || token.dynamic) break
+      const lower = token.value.toLowerCase()
+      if (lower === '--') return cursor + 1
+      if (lower.startsWith('-') && lower.length > 1) {
+        cursor += withValue.has(lower) && !lower.includes('=') ? 2 : 1
+        continue
+      }
+      break
+    }
+    return cursor
+  }
   return undefined
 }
 
-function stripCommandPrefixes(words: readonly WordToken[], flavor: ShellFlavor): number {
+const PRIVILEGE_COMMANDS = new Set(['sudo', 'sudo.exe', 'doas', 'doas.exe'])
+
+interface PrefixResult {
+  readonly start: number
+  readonly privilege?: string
+}
+
+function stripCommandPrefixesDetailed(words: readonly WordToken[], flavor: ShellFlavor): PrefixResult {
   let index = 0
+  let privilege: string | undefined
+  const record = (name: string): void => {
+    if (privilege === undefined && PRIVILEGE_COMMANDS.has(name)) privilege = name
+  }
   if (flavor === 'pwsh') {
     while (index < words.length) {
       const token = words[index]
@@ -571,9 +742,41 @@ function stripCommandPrefixes(words: readonly WordToken[], flavor: ShellFlavor):
         index += 1
         continue
       }
+      const name = commandBaseName(token.value)
+      record(name)
+      if (name === 'start-process' || name === 'saps' || name === 'start') {
+        const withValue = new Set(['-argumentlist', '-workingdirectory', '-verb', '-windowstyle', '-credential', '-redirectstandardoutput', '-redirectstandarderror', '-redirectstandardinput'])
+        let cursor = index + 1
+        while (cursor < words.length) {
+          const argument = words[cursor]
+          if (argument === undefined || argument.dynamic) break
+          const lower = argument.value.toLowerCase()
+          if (lower === '-filepath') {
+            const target = words[cursor + 1]
+            if (target !== undefined && !target.dynamic) record(commandBaseName(target.value))
+            break
+          }
+          if (lower === '--') {
+            const target = words[cursor + 1]
+            if (target !== undefined && !target.dynamic) record(commandBaseName(target.value))
+            break
+          }
+          if (lower.startsWith('-') && lower.length > 1) {
+            cursor += withValue.has(lower) && !lower.includes('=') ? 2 : 1
+            continue
+          }
+          record(commandBaseName(argument.value))
+          break
+        }
+      }
+      const after = skipWrapper(words, index, name)
+      if (after !== undefined) {
+        index = after
+        continue
+      }
       break
     }
-    return index
+    return { start: index, ...(privilege === undefined ? {} : { privilege }) }
   }
   const keywords = new Set(['if', 'then', 'elif', 'else', 'do', 'while', 'until', '!', 'time', '{', '}', 'exec', 'command', 'builtin'])
   while (index < words.length) {
@@ -585,6 +788,7 @@ function stripCommandPrefixes(words: readonly WordToken[], flavor: ShellFlavor):
       index += 1
       continue
     }
+    record(commandBaseName(value))
     if (keywords.has(value)) {
       if (value === 'exec' || value === 'command' || value === 'builtin') {
         const after = skipWrapper(words, index, value)
@@ -598,12 +802,17 @@ function stripCommandPrefixes(words: readonly WordToken[], flavor: ShellFlavor):
     }
     const after = skipWrapper(words, index, commandBaseName(value))
     if (after !== undefined) {
+      record(commandBaseName(value))
       index = after
       continue
     }
     break
   }
-  return index
+  return { start: index, ...(privilege === undefined ? {} : { privilege }) }
+}
+
+function stripCommandPrefixes(words: readonly WordToken[], flavor: ShellFlavor): number {
+  return stripCommandPrefixesDetailed(words, flavor).start
 }
 
 interface NestedInvocation {
@@ -666,8 +875,7 @@ function extractNestedInvocation(commandName: string, args: readonly WordToken[]
 }
 
 function isWithinRoot(root: string, candidate: string): boolean {
-  const rel = relative(root, canonicalPath(candidate))
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+  return relativeWithin(root, canonicalTarget(candidate)) !== undefined
 }
 
 function updateCwd(current: string | undefined, argv: readonly WordToken[], flavor: ShellFlavor): string | undefined {
@@ -866,19 +1074,65 @@ function isRecursiveForceRm(args: readonly WordToken[]): boolean {
 }
 
 function cleanForces(args: readonly WordToken[]): boolean {
+  let dryRun = false
+  let force = false
+  let consumesNext = false
   for (const token of args) {
+    if (consumesNext) {
+      consumesNext = false
+      continue
+    }
     if (token.dynamic) continue
     const value = token.value
     if (value === '--') break
-    if (value === '--force' || shortFlagsInclude(value, 'f')) return true
+    if (value === '--dry-run') {
+      dryRun = true
+      continue
+    }
+    if (value === '--force') {
+      force = true
+      continue
+    }
+    if (value === '--exclude') {
+      consumesNext = true
+      continue
+    }
+    if (value.startsWith('--exclude=')) continue
+    if (value.startsWith('-') && !value.startsWith('--') && value.length > 1) {
+      const flags = value.slice(1)
+      for (let index = 0; index < flags.length; index += 1) {
+        const flag = flags[index]
+        if (flag === 'n') dryRun = true
+        else if (flag === 'f') force = true
+        else if (flag === 'e') {
+          if (index === flags.length - 1) consumesNext = true
+          break
+        }
+      }
+    }
   }
-  return false
+  return force && !dryRun
 }
 
 function resetIsHard(args: readonly WordToken[]): boolean {
   for (const token of args) {
     if (token.dynamic) continue
+    if (token.value === '--') break
     if (token.value === '--hard') return true
+  }
+  return false
+}
+
+function unsafeChmodMode(mode: string): boolean {
+  if (/^(?:0?[0-7]?777)$/u.test(mode)) return true
+  for (const clause of mode.split(',')) {
+    const match = /^([ugoa]*)([+=-])([rwxXst]*)$/u.exec(clause)
+    if (match === null) continue
+    const who = match[1] ?? ''
+    const operator = match[2] ?? ''
+    const permissions = match[3] ?? ''
+    if ((operator !== '+' && operator !== '=') || !permissions.includes('w')) continue
+    if (who.includes('o') || who.includes('a') || (who.includes('u') && who.includes('g') && who.includes('o'))) return true
   }
   return false
 }
@@ -1069,18 +1323,23 @@ function analyzeCommandString(command: string, flavor: ShellFlavor, initialCwd: 
       if (subshellStack.length > 0) cwd = subshellStack.pop()
       continue
     }
-    let sudoPrefix = false
-    if (flavor === 'bash') {
-      const firstWord = item.words.find((word) => !word.dynamic && !isAssignment(word.value))?.value
-      if (firstWord !== undefined) {
-        const firstBase = commandBaseName(firstWord).toLowerCase()
-        if (firstBase === 'sudo' || firstBase === 'sudo.exe') sudoPrefix = true
+    for (const word of item.words) {
+      for (const script of word.substitutions ?? []) {
+        const violation = analyzeCommandString(script, flavor, cwd, root, depth + 1)
+        if (violation !== undefined) return violation
       }
     }
-    const start = stripCommandPrefixes(item.words, flavor)
+    const prefixes = stripCommandPrefixesDetailed(item.words, flavor)
+    const start = prefixes.start
     const argv = item.words.slice(start)
     const commandToken = argv[0]
-    if (commandToken === undefined || commandToken.dynamic) continue
+    if (commandToken === undefined || commandToken.dynamic) {
+      if (prefixes.privilege !== undefined) {
+        const label = prefixes.privilege.startsWith('doas') ? 'doas' : 'sudo'
+        return privilegeViolation(label, 'Run the command as your normal user; the studio does not need elevated privileges.')
+      }
+      continue
+    }
     const commandName = commandBaseName(commandToken.value)
     const isChangeDirectory = flavor === 'bash'
       ? commandName === 'cd' || commandName === 'pushd'
@@ -1102,21 +1361,20 @@ function analyzeCommandString(command: string, flavor: ShellFlavor, initialCwd: 
       const violation = analyzeGit(argv.slice(1), cwd, root)
       if (violation !== undefined) return violation
     }
-    if (flavor === 'bash' && (commandName === 'sudo' || commandName === 'sudo.exe')) {
-      return privilegeViolation('sudo', 'Run the command as your normal user; the studio does not need elevated privileges.')
-    }
     if (flavor === 'bash' && (commandName === 'rm' || commandName === 'rm.exe') && isRecursiveForceRm(argv.slice(1))) {
       return recursiveDeleteViolation()
     }
     if (flavor === 'bash' && (commandName === 'chmod' || commandName === 'chmod.exe')) {
       const mode = argv.slice(1).find((token) => !token.dynamic && !token.value.startsWith('-'))?.value
-      if (mode !== undefined && /^(?:0?[0-7]?777)$/u.test(mode)) return permissionsViolation(mode)
+      if (mode !== undefined && unsafeChmodMode(mode)) return permissionsViolation(mode)
     }
     if (flavor === 'pwsh' && ['remove-item', 'ri', 'rd', 'rm', 'rmdir', 'del', 'erase'].includes(commandName) && isPowerShellRecursiveDelete(argv)) {
       return recursiveDeleteViolation()
     }
-    if (sudoPrefix) {
-      return privilegeViolation('sudo', 'Run the command as your normal user; the studio does not need elevated privileges.')
+    const privilege = prefixes.privilege ?? (PRIVILEGE_COMMANDS.has(commandName) ? commandName : undefined)
+    if (privilege !== undefined) {
+      const label = privilege.startsWith('doas') ? 'doas' : 'sudo'
+      return privilegeViolation(label, 'Run the command as your normal user; the studio does not need elevated privileges.')
     }
   }
   return undefined
@@ -1294,6 +1552,11 @@ function collectShellAdvisories(command: string, flavor: ShellFlavor, initialCwd
       if (subshellStack.length > 0) cwd = subshellStack.pop()
       continue
     }
+    for (const word of item.words) {
+      for (const script of word.substitutions ?? []) {
+        collectShellAdvisories(script, flavor, cwd, root, depth + 1, actions, branches)
+      }
+    }
     const start = stripCommandPrefixes(item.words, flavor)
     const argv = item.words.slice(start)
     const commandToken = argv[0]
@@ -1373,6 +1636,12 @@ function collectGitInvocations(tokens: readonly Token[], flavor: ShellFlavor, in
     if (item.kind === 'subshell-end') {
       if (subshellStack.length > 0) cwd = subshellStack.pop()
       continue
+    }
+    for (const word of item.words) {
+      for (const script of word.substitutions ?? []) {
+        const nestedTokens = flavor === 'bash' ? lexBash(script) : lexPwsh(script)
+        collectGitInvocations(nestedTokens, flavor, cwd, depth + 1, out)
+      }
     }
     const start = stripCommandPrefixes(item.words, flavor)
     const argv = item.words.slice(start)

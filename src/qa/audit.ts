@@ -1,7 +1,7 @@
 /** Coverage audit over the selected DSH catalog and workspace copy. */
 
 import { existsSync, statSync } from 'node:fs'
-import { loadQaCatalog, loadQaHistory, resolveInside, type QaEnvironment } from './assets.js'
+import { inspectQaHistory, loadQaCatalog, resolveInside, type QaEnvironment } from './assets.js'
 import { listAgentNames, listSkillNames } from './targets.js'
 import type { QaAuditReport, QaAuditRow, QaHistoryEntry } from './types.js'
 
@@ -21,7 +21,8 @@ function rowFromHistory(row: QaAuditRow, entry: QaHistoryEntry | undefined): QaA
 
 export function runQaAudit(env: QaEnvironment): QaAuditReport {
   const catalog = loadQaCatalog(env.assetsDir)
-  const history = loadQaHistory(env)
+  const inspection = inspectQaHistory(env)
+  const history = inspection.history
   const liveSkills = listSkillNames(env.skillsDir)
   const liveAgents = listAgentNames(env.agentsDir)
   const aliasNames = new Set(catalog.aliases.map((alias) => alias.name))
@@ -81,6 +82,8 @@ export function runQaAudit(env: QaEnvironment): QaAuditReport {
 
   return {
     mode: 'audit', scope: env.scope, root: env.root, assets: env.assetsDir,
+    historyStatus: inspection.status,
+    ...(inspection.reason === undefined ? {} : { historyError: inspection.reason }),
     skills, agents, aliases, missingFromCatalog, missingTargets, missingSpecs,
     counts: {
       skills: skills.length, agents: agents.length,
@@ -99,6 +102,9 @@ function coverage(written: number, total: number): string {
 export function formatAuditReport(report: QaAuditReport): string {
   const lines: string[] = []
   lines.push('=== Skill Test Coverage Audit ===', `Scope: ${report.scope}`, `Root: ${report.root}`, `Assets: ${report.assets}`, '')
+  if (report.historyStatus !== 'ok' && report.historyStatus !== 'absent') {
+    lines.push(`History warning: ${report.historyStatus}${report.historyError === undefined ? '' : ` (${report.historyError})`} — saved results are hidden until the history file is repaired`, '')
+  }
   const never = (value: string | undefined): string => value === undefined || value.length === 0 ? 'never' : value
   lines.push(`SKILLS (${report.counts.skills} total)`)
   lines.push(`Specs written: ${coverage(report.counts.skillSpecs, report.counts.skills)} | Aliases exempt: ${report.counts.aliases}`)

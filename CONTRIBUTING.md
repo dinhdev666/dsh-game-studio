@@ -15,15 +15,48 @@ use npm or commit an npm-generated lockfile.
 ```sh
 pnpm install
 pnpm run build
+pnpm run typecheck
+pnpm run typecheck:scripts
 pnpm run check
 pnpm run check:commits -- HEAD~1..HEAD
 ```
 
-`pnpm run check` runs type checking, the test suite, content verification, and
-package verification. Tests must not require a live DSH profile or external
-network access. `pnpm run check:commits -- <range>` validates commit messages
-in a Git revision range. GitHub Actions runs both checks on pushes and pull
-requests.
+`pnpm run check` runs the source type check, the scripts/tests type check, the
+test suite, content verification, and package verification.
+`pnpm run typecheck:scripts` runs `tsc -p tsconfig.scripts.json --noEmit` over
+`scripts/**/*.ts` and `tests/**/*.ts`, so generator and verifier changes are
+typechecked as well as the runtime sources. Tests must not require a live DSH
+profile, the ignored upstream checkout, or external network access;
+generator transforms are covered by offline fixture tests.
+`pnpm run check:commits -- <range>` validates commit messages in a Git revision
+range.
+
+GitHub Actions runs on pushes to every branch, pull requests, and manual
+dispatch. The `verify` job runs `pnpm run check` on Ubuntu with Node.js 22; a
+separate `generated-content` job fetches the pinned upstream source and runs
+`pnpm run check:generated`; a `smoke` matrix runs source/scripts type checks and
+the runtime build on macOS and Windows with Node.js 22; and the
+`commit-messages` job validates every commit in range plus the pull request
+squash title. Third-party actions are pinned to full reviewed commit SHAs. CI
+rejects a committed `dist/` runtime that differs from a fresh build and a
+generated `studio/` tree or `upstream.lock.json` that differs from the generator.
+
+Regenerating content needs the ignored pinned upstream checkout:
+
+```sh
+pnpm run upstream:checkout
+pnpm run generate:studio
+pnpm run check:generated
+```
+
+`upstream:checkout` fetches the commit declared in
+`scripts/lib/upstream-meta.ts` into `refers/Claude-Code-Game-Studios/`.
+`generate:studio` stages and validates the new files before swapping them into
+place; `check:generated` is read-only and exits nonzero on any missing, changed
+or extra generated file or lock drift. `pnpm run verify:content` still works
+without the upstream checkout by checking the packaged manifest. The upstream
+metadata is centralized in `scripts/lib/upstream-meta.ts`; package/release
+expectations in verifiers come from `package.json` and `upstream.lock.json`.
 
 The compiled runtime under `dist/` is committed because DSH installs Git-hosted
 packages from their checked-out tree. After changing `src/`, run
@@ -150,15 +183,21 @@ update the transformation in `scripts/port-upstream.ts` or `scripts/qa-port.ts`,
 then run:
 
 ```sh
+pnpm run upstream:checkout
 pnpm run generate:studio
+pnpm run check:generated
 pnpm run verify:content
 node dist/cli.js qa validate
 ```
 
-The adapted QA harness is packaged under `studio/qa/` and keeps its full
-upstream MIT notice in `studio/qa/ATTRIBUTION.md`. QA catalog, rubric, specs and
-templates are adapted data, not targets for hand edits. Mutable QA history is
-written only to `.dsh/qa-state/` after explicit user approval.
+The generated catalog, QA harness and project scaffold are adapted from
+Claude Code Game Studios. The adapted QA harness is packaged under `studio/qa/`
+and keeps its full upstream MIT notice in `studio/qa/ATTRIBUTION.md`; the
+package-root `THIRD_PARTY_NOTICES.md` reproduces the full upstream MIT notice
+for all adapted skills, role cards, rules, templates, helper scripts, QA harness
+and project scaffold. QA catalog, rubric, specs and templates are adapted data,
+not targets for hand edits. Mutable QA history is written only to
+`.dsh/qa-state/` after explicit user approval.
 
 Keep project documentation focused on DSH Game Studio and its upstream,
 Claude Code Game Studios. DSH Game Studio is an independent project that also
@@ -170,4 +209,6 @@ references to unrelated projects.
 By contributing, you agree that your contribution is licensed under the MIT
 License in [LICENSE](LICENSE), copyright Phạm Văn Định. Upstream attribution is
 recorded under [License and attribution](README.md#license-and-attribution);
-the full upstream MIT notice for adapted QA assets travels with the package.
+the full upstream MIT notice covering all adapted material travels with the
+package in `THIRD_PARTY_NOTICES.md`. The QA harness also retains its notice in
+`studio/qa/ATTRIBUTION.md`.

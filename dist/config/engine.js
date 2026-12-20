@@ -114,9 +114,10 @@ export function engineRowFor(rows, name) {
 }
 /** Read the legacy technical-preferences fields and report which file supplied them. */
 export function readTechnicalPreferences(root) {
-    let fields = {};
+    const preferred = {};
+    const fallback = {};
     let source = LEGACY_PREFERENCES;
-    for (const candidate of [LEGACY_PREFERENCES, FALLBACK_PREFERENCES]) {
+    for (const [index, candidate] of [LEGACY_PREFERENCES, FALLBACK_PREFERENCES].entries()) {
         let text = '';
         try {
             text = readFileSync(join(root, candidate), 'utf8');
@@ -126,17 +127,24 @@ export function readTechnicalPreferences(root) {
         }
         if (text.length === 0)
             continue;
-        source = candidate;
+        const target = index === 0 ? preferred : fallback;
         for (const line of text.split(/\r?\n/u)) {
             const match = /^\s*[-*]?\s*\*{0,2}([^*:]+?)\*{0,2}\s*:\s*(.*)$/u.exec(line);
             if (match?.[1] === undefined)
                 continue;
             const value = (match[2] ?? '').trim();
             if (value.length > 0 && !value.includes('TO BE CONFIGURED') && !value.startsWith('['))
-                fields[match[1].trim()] = value;
+                target[match[1].trim()] = value;
         }
-        break;
     }
+    // The initialized .dsh template contains only placeholders, so a populated
+    // legacy docs/technical-preferences.md must still contribute. Fields from
+    // the preferred file win when both files are usable.
+    if (Object.keys(preferred).length > 0)
+        source = LEGACY_PREFERENCES;
+    else if (Object.keys(fallback).length > 0)
+        source = FALLBACK_PREFERENCES;
+    const fields = { ...fallback, ...preferred };
     return { fields, source };
 }
 /** Resolve the configured engine name from project.yaml, then the legacy preferences record. */
@@ -325,7 +333,9 @@ function primaryInput(value) {
 }
 /** The `input_methods` derived line. */
 export function renderInputMethods(config) {
-    if (childKeysAt(config.base.data, 'platform').length > 0) {
+    const platformKeys = childKeysAt(config.base.data, 'platform');
+    const inputKeys = new Set(['targets', 'gamepad_support', 'touch_support', 'primary_input']);
+    if (platformKeys.some((key) => inputKeys.has(key))) {
         const rawTargets = lookup(config.base.data, 'platform.targets');
         const targets = Array.isArray(rawTargets)
             ? rawTargets.filter((item) => typeof item === 'string').map((item) => item.toLowerCase())
@@ -348,6 +358,9 @@ export function renderInputMethods(config) {
     const declared = preferences.fields['Input Methods'];
     if (declared !== undefined) {
         return `input_methods: ${declared} (${preferences.source}; primary: ${preferences.fields['Primary Input'] ?? 'unset'})`;
+    }
+    if (platformKeys.length > 0) {
+        return 'input_methods: unset (no input settings in project.yaml platform, no Input Methods line)';
     }
     return 'input_methods: unset (no platform block in project.yaml, no Input Methods line)';
 }

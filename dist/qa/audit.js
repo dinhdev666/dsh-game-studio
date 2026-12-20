@@ -1,6 +1,6 @@
 /** Coverage audit over the selected DSH catalog and workspace copy. */
 import { existsSync, statSync } from 'node:fs';
-import { loadQaCatalog, loadQaHistory, resolveInside } from './assets.js';
+import { inspectQaHistory, loadQaCatalog, resolveInside } from './assets.js';
 import { listAgentNames, listSkillNames } from './targets.js';
 export function historyKey(kind, name) {
     return `${kind}:${name}`;
@@ -17,7 +17,8 @@ function rowFromHistory(row, entry) {
 }
 export function runQaAudit(env) {
     const catalog = loadQaCatalog(env.assetsDir);
-    const history = loadQaHistory(env);
+    const inspection = inspectQaHistory(env);
+    const history = inspection.history;
     const liveSkills = listSkillNames(env.skillsDir);
     const liveAgents = listAgentNames(env.agentsDir);
     const aliasNames = new Set(catalog.aliases.map((alias) => alias.name));
@@ -75,6 +76,8 @@ export function runQaAudit(env) {
     const aliases = catalog.aliases.filter((alias) => liveSkills.includes(alias.name));
     return {
         mode: 'audit', scope: env.scope, root: env.root, assets: env.assetsDir,
+        historyStatus: inspection.status,
+        ...(inspection.reason === undefined ? {} : { historyError: inspection.reason }),
         skills, agents, aliases, missingFromCatalog, missingTargets, missingSpecs,
         counts: {
             skills: skills.length, agents: agents.length,
@@ -91,6 +94,9 @@ function coverage(written, total) {
 export function formatAuditReport(report) {
     const lines = [];
     lines.push('=== Skill Test Coverage Audit ===', `Scope: ${report.scope}`, `Root: ${report.root}`, `Assets: ${report.assets}`, '');
+    if (report.historyStatus !== 'ok' && report.historyStatus !== 'absent') {
+        lines.push(`History warning: ${report.historyStatus}${report.historyError === undefined ? '' : ` (${report.historyError})`} — saved results are hidden until the history file is repaired`, '');
+    }
     const never = (value) => value === undefined || value.length === 0 ? 'never' : value;
     lines.push(`SKILLS (${report.counts.skills} total)`);
     lines.push(`Specs written: ${coverage(report.counts.skillSpecs, report.counts.skills)} | Aliases exempt: ${report.counts.aliases}`);

@@ -5,11 +5,14 @@
  * Commands:
  *   init [--target DIR] [--dry-run] [--refresh] [--json]
  *   status [--target DIR] [--json]
- *   config resolve [--keys a,b] [--root DIR] [SYSTEM]
- *   config get PATH [--root DIR]
- *   config resolve-code-root [--root DIR]
- *   config resolve-test-root [--root DIR]
- *   config rigor [--root DIR]
+ *   doctor|verify [--target DIR] [--json]
+ *   config resolve [--keys a,b] [--root DIR] [--json] [SYSTEM]
+ *   config get PATH [--root DIR] [--json]
+ *   config validate [--root DIR] [--json]
+ *   config explain PATH [--root DIR] [--json]
+ *   config resolve-code-root [--root DIR] [--json]
+ *   config resolve-test-root [--root DIR] [--json]
+ *   config rigor [--root DIR] [--json]
  *   qa static|audit|context|record|validate ...
  */
 
@@ -18,10 +21,13 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packageRootFrom, packageVersionFrom, STUDIO_ID } from './paths.js'
 import {
+  explainSetting,
   loadStudioConfig,
-  renderResolvedConfig,
+  resolveConfigJson,
   resolveSetting,
   rigorLevel,
+  unknownConfigKeys,
+  validateStudioConfig,
 } from './config/studio-config.js'
 import {
   formatRootResolution,
@@ -29,45 +35,9 @@ import {
   resolveCodeRoot,
   resolveTestRoot,
 } from './config/engine.js'
-import { initializeWorkspace, studioStatus } from './workspace/init.js'
+import { CliUsageError, parseCliArguments, type ParsedCliArguments } from './config/cli-args.js'
+import { doctorWorkspace, initializeWorkspace, studioStatus } from './workspace/init.js'
 import { runQaCli } from './qa/index.js'
-
-interface ParsedArguments {
-  readonly positionals: string[]
-  readonly values: Map<string, string>
-  readonly switches: Set<string>
-}
-
-function parseArguments(argv: readonly string[], valueFlags: ReadonlySet<string>, switchFlags: ReadonlySet<string>): ParsedArguments {
-  const positionals: string[] = []
-  const values = new Map<string, string>()
-  const switches = new Set<string>()
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index] ?? ''
-    if (!token.startsWith('--')) {
-      positionals.push(token)
-      continue
-    }
-    const equals = token.indexOf('=')
-    const name = equals === -1 ? token.slice(2) : token.slice(2, equals)
-    if (switchFlags.has(name)) {
-      switches.add(name)
-      continue
-    }
-    if (!valueFlags.has(name)) throw new UsageError(`unknown option --${name}`)
-    if (equals !== -1) {
-      values.set(name, token.slice(equals + 1))
-      continue
-    }
-    const next = argv[index + 1]
-    if (next === undefined) throw new UsageError(`--${name} needs a value`)
-    values.set(name, next)
-    index += 1
-  }
-  return { positionals, values, switches }
-}
-
-class UsageError extends Error {}
 
 function usage(): string {
   return [
@@ -76,24 +46,39 @@ function usage(): string {
     'Usage:',
     '  dsh-game-studio init [--target DIR] [--dry-run] [--refresh] [--json]',
     '  dsh-game-studio status [--target DIR] [--json]',
-    '  dsh-game-studio config resolve [--keys a,b] [--root DIR] [SYSTEM]',
-    '  dsh-game-studio config get PATH [--root DIR]',
-    '  dsh-game-studio config resolve-code-root [--root DIR]',
-    '  dsh-game-studio config resolve-test-root [--root DIR]',
-    '  dsh-game-studio config rigor [--root DIR]',
+    '  dsh-game-studio doctor|verify [--target DIR] [--json]',
+    '  dsh-game-studio config resolve [--keys a,b] [--root DIR] [--json] [SYSTEM]',
+    '  dsh-game-studio config get PATH [--root DIR] [--json]',
+    '  dsh-game-studio config validate [--root DIR] [--json]',
+    '  dsh-game-studio config explain PATH [--root DIR] [--json]',
+    '  dsh-game-studio config resolve-code-root [--root DIR] [--json]',
+    '  dsh-game-studio config resolve-test-root [--root DIR] [--json]',
+    '  dsh-game-studio config rigor [--root DIR] [--json]',
     '  dsh-game-studio qa static [name|all|agent name] [--scope workspace|package] [--json]',
     '  dsh-game-studio qa audit [--scope workspace|package] [--json]',
     '  dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--json]',
-    '  dsh-game-studio qa record <spec|category|static> <name> --verdict <value> --report <file|-> [--date YYYY-MM-DD]',
+    '  dsh-game-studio qa record <static|spec|category> <name> --verdict <value> [--report <file|->] [--date YYYY-MM-DD] [--allow-missing] [--root DIR]',
+    '  dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]',
     '  dsh-game-studio qa validate [--json]',
     '',
     'init copies the studio runtime into <target>/.dsh and adds project.yaml only when missing.',
     'Existing files are preserved unless --refresh is given.',
+    'doctor verifies installed managed files against the packaged manifest without writing.',
   ].join('\n')
 }
 
-function rootOf(parsed: ParsedArguments): string {
+function rootOf(parsed: ParsedCliArguments): string {
   return resolve(parsed.values.get('root') ?? parsed.values.get('target') ?? process.cwd())
+}
+
+function noPositionals(parsed: ParsedCliArguments, command: string): void {
+  if (parsed.positionals.length > 0) {
+    throw new CliUsageError(`${command} takes no positional arguments (unexpected: ${parsed.positionals.join(' ')})`)
+  }
+}
+
+function writeJson(value: unknown): void {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
 }
 
 function studioVersion(packageRoot: string): string {
@@ -112,7 +97,8 @@ function studioVersion(packageRoot: string): string {
 }
 
 function runInit(argv: readonly string[], packageRoot: string): number {
-  const parsed = parseArguments(argv, new Set(['target']), new Set(['dry-run', 'refresh', 'json']))
+  const parsed = parseCliArguments(argv, new Set(['target']), new Set(['dry-run', 'refresh', 'json']))
+  noPositionals(parsed, 'init')
   const target = resolve(parsed.values.get('target') ?? '.')
   const result = initializeWorkspace({
     target,
@@ -121,7 +107,7 @@ function runInit(argv: readonly string[], packageRoot: string): number {
     refresh: parsed.switches.has('refresh'),
   })
   if (parsed.switches.has('json')) {
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+    writeJson(result)
     return 0
   }
   const action = result.dryRun ? 'Would initialize' : result.alreadyInitialized ? 'Checked' : 'Initialized'
@@ -133,10 +119,11 @@ function runInit(argv: readonly string[], packageRoot: string): number {
 }
 
 function runStatus(argv: readonly string[]): number {
-  const parsed = parseArguments(argv, new Set(['target']), new Set(['json']))
+  const parsed = parseCliArguments(argv, new Set(['target']), new Set(['json']))
+  noPositionals(parsed, 'status')
   const status = studioStatus(resolve(parsed.values.get('target') ?? '.'))
   if (parsed.switches.has('json')) {
-    process.stdout.write(`${JSON.stringify(status, null, 2)}\n`)
+    writeJson(status)
     return 0
   }
   process.stdout.write(`DSH Game Studio: ${status.initialized ? `initialized (${status.version ?? 'unknown'})` : 'not initialized'}\n`)
@@ -147,63 +134,106 @@ function runStatus(argv: readonly string[]): number {
 function runConfig(argv: readonly string[]): number {
   const [subcommand, ...rest] = argv
   if (subcommand === 'resolve') {
-    const keys: string[] = []
-    const positionals: string[] = []
-    let root = process.cwd()
-    for (let index = 0; index < rest.length; index += 1) {
-      const token = rest[index] ?? ''
-      if (token === '--keys') {
-        const value = rest[index + 1]
-        if (value === undefined) throw new UsageError('--keys needs a comma-separated value')
-        keys.push(...value.split(',').filter((key) => key.length > 0))
-        index += 1
-      } else if (token.startsWith('--keys=')) {
-        keys.push(...token.slice('--keys='.length).split(',').filter((key) => key.length > 0))
-      } else if (token === '--root' || token === '--target') {
-        const value = rest[index + 1]
-        if (value === undefined) throw new UsageError(`${token} needs a directory`)
-        root = resolve(value)
-        index += 1
-      } else if (token.startsWith('--root=')) {
-        root = resolve(token.slice('--root='.length))
-      } else if (token.startsWith('--')) {
-        throw new UsageError(`unknown option ${token}`)
-      } else positionals.push(token)
-    }
-    const config = loadStudioConfig(root)
-    const system = positionals[0]
-    process.stdout.write(renderResolvedConfig(config, {
+    const parsed = parseCliArguments(rest, new Set(['keys', 'root', 'target']), new Set(['json']))
+    if (parsed.positionals.length > 1) throw new CliUsageError('config resolve accepts at most one SYSTEM argument')
+    const rawKeys = parsed.values.get('keys')
+    const keys = rawKeys === undefined ? [] : rawKeys.split(',').map((key) => key.trim()).filter((key) => key.length > 0)
+    const unknown = unknownConfigKeys(keys)
+    if (unknown.length > 0) throw new CliUsageError(`unknown config key${unknown.length === 1 ? '' : 's'}: ${unknown.join(', ')}`)
+    const config = loadStudioConfig(rootOf(parsed))
+    const system = parsed.positionals[0]
+    const options = {
       ...(keys.length === 0 ? {} : { keys }),
       ...(system === undefined || system.length === 0 ? {} : { system }),
-    }))
+    }
+    if (parsed.switches.has('json')) writeJson(resolveConfigJson(config, options))
+    else process.stdout.write(resolveConfigJson(config, options).output)
     return 0
   }
   if (subcommand === 'get') {
-    const parsed = parseArguments(rest, new Set(['root', 'target']), new Set())
+    const parsed = parseCliArguments(rest, new Set(['root', 'target']), new Set(['json']))
     const path = parsed.positionals[0]
-    if (path === undefined) throw new UsageError('config get needs a dotted setting path')
+    if (path === undefined) throw new CliUsageError('config get needs a dotted setting path')
+    if (parsed.positionals.length !== 1) throw new CliUsageError('config get accepts exactly one dotted setting path')
     const setting = resolveSetting(loadStudioConfig(rootOf(parsed)), path)
-    process.stdout.write(`${setting.value}\n`)
+    if (parsed.switches.has('json')) writeJson({ path, ...setting })
+    else process.stdout.write(`${setting.value}\n`)
+    return 0
+  }
+  if (subcommand === 'validate') {
+    const parsed = parseCliArguments(rest, new Set(['root', 'target']), new Set(['json']))
+    noPositionals(parsed, 'config validate')
+    const report = validateStudioConfig(loadStudioConfig(rootOf(parsed)))
+    if (parsed.switches.has('json')) writeJson(report)
+    else {
+      process.stdout.write(`Configuration validation: ${report.valid ? 'valid' : 'invalid'} (${report.root})\n`)
+      for (const diagnostic of report.diagnostics) {
+        process.stdout.write(`${diagnostic.file}${diagnostic.line === undefined ? '' : `:${diagnostic.line}`}: ${diagnostic.code}: ${diagnostic.message}\n`)
+      }
+      if (report.diagnostics.length === 0) process.stdout.write('No diagnostics.\n')
+    }
+    return report.valid ? 0 : 1
+  }
+  if (subcommand === 'explain') {
+    const parsed = parseCliArguments(rest, new Set(['root', 'target']), new Set(['json']))
+    const path = parsed.positionals[0]
+    if (path === undefined) throw new CliUsageError('config explain needs a dotted setting path')
+    if (parsed.positionals.length !== 1) throw new CliUsageError('config explain accepts exactly one dotted setting path')
+    const explained = explainSetting(loadStudioConfig(rootOf(parsed)), path)
+    if (parsed.switches.has('json')) writeJson(explained)
+    else {
+      process.stdout.write(`${explained.path}: ${explained.value.length > 0 ? explained.value : 'unset'} (${explained.source})\n`)
+      for (const candidate of explained.candidates) {
+        const value = candidate.present ? candidate.value ?? '(empty)' : '(absent)'
+        const state = candidate.winner ? 'winner' : candidate.valid ? 'eligible' : candidate.detail ?? 'ignored'
+        process.stdout.write(`  ${candidate.source}: ${value} [${state}]\n`)
+      }
+    }
     return 0
   }
   if (subcommand === 'resolve-code-root') {
-    const parsed = parseArguments(rest, new Set(['root', 'target']), new Set())
+    const parsed = parseCliArguments(rest, new Set(['root', 'target']), new Set(['json']))
+    noPositionals(parsed, 'config resolve-code-root')
     const config = loadStudioConfig(rootOf(parsed))
-    process.stdout.write(`${formatRootResolution(resolveCodeRoot(config, loadEngineRows()))}\n`)
+    const resolution = resolveCodeRoot(config, loadEngineRows())
+    if (parsed.switches.has('json')) writeJson(resolution)
+    else process.stdout.write(`${formatRootResolution(resolution)}\n`)
     return 0
   }
   if (subcommand === 'resolve-test-root') {
-    const parsed = parseArguments(rest, new Set(['root', 'target']), new Set())
+    const parsed = parseCliArguments(rest, new Set(['root', 'target']), new Set(['json']))
+    noPositionals(parsed, 'config resolve-test-root')
     const config = loadStudioConfig(rootOf(parsed))
-    process.stdout.write(`${formatRootResolution(resolveTestRoot(config, loadEngineRows()))}\n`)
+    const resolution = resolveTestRoot(config, loadEngineRows())
+    if (parsed.switches.has('json')) writeJson(resolution)
+    else process.stdout.write(`${formatRootResolution(resolution)}\n`)
     return 0
   }
   if (subcommand === 'rigor') {
-    const parsed = parseArguments(rest, new Set(['root', 'target']), new Set())
-    process.stdout.write(`${rigorLevel(loadStudioConfig(rootOf(parsed)))}\n`)
+    const parsed = parseCliArguments(rest, new Set(['root', 'target']), new Set(['json']))
+    noPositionals(parsed, 'config rigor')
+    const config = loadStudioConfig(rootOf(parsed))
+    if (parsed.switches.has('json')) writeJson({ path: 'modes.rigor', ...resolveSetting(config, 'modes.rigor') })
+    else process.stdout.write(`${rigorLevel(config)}\n`)
     return 0
   }
-  throw new UsageError(`unknown config subcommand: ${subcommand ?? '(missing)'}`)
+  throw new CliUsageError(`unknown config subcommand: ${subcommand ?? '(missing)'}`)
+}
+
+function runDoctor(argv: readonly string[], packageRoot: string): number {
+  const parsed = parseCliArguments(argv, new Set(['target']), new Set(['json']))
+  noPositionals(parsed, 'doctor')
+  const report = doctorWorkspace({ target: resolve(parsed.values.get('target') ?? '.'), packageRoot })
+  if (parsed.switches.has('json')) writeJson(report)
+  else {
+    process.stdout.write(`Workspace integrity: ${report.status} (${report.target})\n`)
+    process.stdout.write(`Checked ${report.checked} managed files: ${report.missing.length} missing, ${report.modified.length} modified, ${report.obsolete.length} obsolete\n`)
+    for (const issue of [...report.errors, ...report.warnings]) {
+      process.stdout.write(`  ${issue.path}: ${issue.reason}\n`)
+    }
+    for (const suggestion of report.suggestions) process.stdout.write(`Hint: ${suggestion}\n`)
+  }
+  return report.status === 'failures' ? 1 : 0
 }
 
 /** Execute the CLI and return its process exit code. */
@@ -221,11 +251,12 @@ export function runCli(argv: readonly string[], options: { packageRoot?: string 
     }
     if (command === 'init') return runInit(rest, packageRoot)
     if (command === 'status') return runStatus(rest)
+    if (command === 'doctor' || command === 'verify') return runDoctor(rest, packageRoot)
     if (command === 'config') return runConfig(rest)
     if (command === 'qa') return runQaCli(rest, { packageRoot })
-    throw new UsageError(`unknown command: ${command}`)
+    throw new CliUsageError(`unknown command: ${command}`)
   } catch (error) {
-    if (error instanceof UsageError) {
+    if (error instanceof CliUsageError) {
       process.stderr.write(`dsh-game-studio: ${error.message}\nRun \`dsh-game-studio --help\` for usage.\n`)
       return 2
     }

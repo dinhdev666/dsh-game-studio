@@ -24,8 +24,11 @@ exact events, matching rules and limits:
   (default 40 KB) under `design/`, `docs/architecture/` or `production/session-state/` and returns
   its heading index; ranged reads pass;
 - **Shell and path safety** — refuses `git commit --no-verify` / `-n`, force pushes, destructive
-  `git reset --hard` / forced `git clean`, recursive forced deletion, `sudo`, world-writable
-  `chmod 777`, secret `.env*` access and text edits of `.uasset`/`.umap` files;
+  `git reset --hard` / forced `git clean`, recursive forced deletion, `sudo`/`doas` privilege
+  escalation (including wrappers and quoted command substitutions), world-writable `chmod 777`,
+  secret `.env*` access and text edits of `.uasset`/`.umap` files;
+- **Sensitive paths** — denies reading, viewing, searching or modifying `.env*` files, including
+  case variants and symlink aliases; `.env.example` and `.env.sample` remain allowed;
 - **Generated-runtime protection** — refuses file-tool mutation of `.dsh/runtime/**`,
   `.dsh/scripts/game-studio.mjs` and `.dsh/game-studio.json`;
 - **Commit validation** — blocks commits with invalid staged data JSON; appends design-section,
@@ -44,6 +47,10 @@ exact events, matching rules and limits:
   and an optional cached plugin update notice;
 - **Lifecycle audit** — best-effort agent start/dispose records in
   `production/session-logs/agent-audit.log`;
+- **Guard decision audit** — opt-in JSON Lines records for guarded read, mutation, shell and
+  search calls in `production/session-logs/guard-audit.jsonl`; set `features.guard_audit` or
+  `DSH_GAME_STUDIO_GUARD_AUDIT`. Records contain stable decision codes and a command digest, not
+  raw shell text; the file rotates once at 256 KiB and auditing never changes a decision;
 - **Session checkpoint archive** — logs compaction markers and archives changed checkpoint and
   git activity at root-agent turn end without deleting `active.md`. `features.session_state: off`
   disables this pipeline.

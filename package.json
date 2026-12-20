@@ -29,18 +29,22 @@
     "README.md",
     "CONTRIBUTING.md",
     "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "upstream.lock.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit",
     "test": "pnpm run build && tsx --test tests/*.test.ts",
     "port": "tsx scripts/port-upstream.ts",
     "generate:studio": "tsx scripts/port-upstream.ts",
+    "check:generated": "tsx scripts/port-upstream.ts --check",
+    "upstream:checkout": "tsx scripts/fetch-upstream.ts",
     "check:commits": "tsx scripts/check-commit-messages.ts",
     "verify:content": "tsx scripts/verify-content.ts",
     "verify:package": "tsx scripts/verify-package.ts",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run verify:content && pnpm run verify:package"
+    "check": "pnpm run typecheck && pnpm run typecheck:scripts && pnpm run test && pnpm run verify:content && pnpm run verify:package"
   },
   "engines": {
     "dsh": "^0.3.0-rc.4",

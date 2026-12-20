@@ -36,8 +36,9 @@ export function apply(ctx) {
 }
 export { registerStudioHooks, STUDIO_HOOK_CAPABILITIES } from './hooks/index.js';
 export { createStudioSkillProvider, runtimePreamble, STUDIO_PROVIDER_NAME, STUDIO_SKILL_RANK } from './skills/provider.js';
-export { initializeWorkspace, isInitializedStudio, readStudioMarker, studioStatus, STUDIO_MARKER } from './workspace/init.js';
-export { loadStudioConfig, renderResolvedConfig, resolveSetting } from './config/studio-config.js';
+export { doctorWorkspace, initializeWorkspace, inspectStudioMarker, isInitializedStudio, readStudioMarker, studioStatus, STUDIO_MARKER, STUDIO_SCHEMA_VERSION, } from './workspace/init.js';
+export { explainSetting, loadStudioConfig, renderResolvedConfig, resolveConfigJson, resolveSetting, unknownConfigKeys, validateStudioConfig, } from './config/studio-config.js';
+export { CliUsageError, parseCliArguments, } from './config/cli-args.js';
 const plugin = { name, inject, apply };
 export default plugin;
 //# sourceMappingURL=index.js.map

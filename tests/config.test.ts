@@ -6,9 +6,11 @@ import { describe, it } from 'node:test'
 import {
   LOCALLY_OVERRIDABLE,
   STUDIO_ENUMS,
+  explainSetting,
   loadStudioConfig,
   renderResolvedConfig,
   resolveSetting,
+  validateStudioConfig,
 } from '../src/config/studio-config.js'
 import { parseYaml, scalarAt, arrayAt, childKeysAt } from '../src/config/yaml.js'
 import { useTemporaryDirectories } from './helpers.js'
@@ -64,6 +66,70 @@ describe('YAML subset reader', () => {
     const parsed = parseYaml('\uFEFFproject:\r\n  stage: Production\r\nbad:\r\n\tvalue: nope\r\n')
     assert.equal(scalarAt(parsed.data, 'project.stage'), 'Production')
     assert.ok(parsed.notes.some((note) => note.includes('tab indentation on line 4')))
+  })
+
+  it('parses sequences of mappings without losing nested keys', () => {
+    const parsed = parseYaml([
+      'items:',
+      '  - name: alpha',
+      '    role: damage',
+      '  - name: beta',
+      '    role: heal',
+    ].join('\n'))
+    assert.deepEqual(parsed.data.items, [
+      { name: 'alpha', role: 'damage' },
+      { name: 'beta', role: 'heal' },
+    ])
+    assert.deepEqual(parsed.notes, [])
+  })
+
+  it('keeps sibling keys when the first key in a sequence mapping has a block value', () => {
+    const nested = parseYaml([
+      'items:',
+      '  - name:',
+      '      nested: alpha',
+      '    id: 1',
+    ].join('\n'))
+    assert.deepEqual(nested.data.items, [{ name: { nested: 'alpha' }, id: '1' }])
+    const sibling = parseYaml([
+      'items:',
+      '  - name:',
+      '    id: 1',
+    ].join('\n'))
+    assert.deepEqual(sibling.data.items, [{ name: '', id: '1' }])
+    assert.deepEqual(nested.notes, [])
+    assert.deepEqual(sibling.notes, [])
+  })
+
+  it('parses multiline flow arrays and quoted keys containing colons', () => {
+    const parsed = parseYaml([
+      'targets: [one,',
+      '  two,',
+      '  "three"]',
+      '"a:b": value',
+      "'x:y': 'quoted: value' # note",
+    ].join('\n'))
+    assert.deepEqual(parsed.data.targets, ['one', 'two', 'three'])
+    assert.equal(parsed.data['a:b'], 'value')
+    assert.equal(parsed.data['x:y'], 'quoted: value')
+    assert.deepEqual(parsed.notes, [])
+  })
+
+  it('parses multiline flow collections with comments between lines', () => {
+    const parsed = parseYaml([
+      'targets: [one, # first',
+      '  two] # done',
+      'mapping: {a: 1, # nested',
+      '  b: 2}',
+    ].join('\n'))
+    assert.deepEqual(parsed.data.targets, ['one', 'two'])
+    assert.deepEqual(parsed.data.mapping, { a: '1', b: '2' })
+    assert.deepEqual(parsed.notes, [])
+  })
+
+  it('reports unterminated flow collections instead of returning corrupted values', () => {
+    const parsed = parseYaml('targets: [one, two\nnext: value\n')
+    assert.ok(parsed.notes.some((note) => /unterminated flow/u.test(note)))
   })
 })
 
@@ -221,10 +287,11 @@ describe('studio configuration resolution', () => {
   })
 
   it('exports the enum and local override tables for native guardrail reuse', () => {
-    assert.equal(Object.keys(STUDIO_ENUMS).length, 26)
+    assert.equal(Object.keys(STUDIO_ENUMS).length, 27)
     assert.equal(LOCALLY_OVERRIDABLE.size, 15)
     assert.deepEqual(STUDIO_ENUMS['updates.check'], ['true', 'false'])
     assert.deepEqual(STUDIO_ENUMS['features.read_guard'], ['on', 'off', 'true', 'false'])
+    assert.deepEqual(STUDIO_ENUMS['features.guard_audit'], ['on', 'off', 'true', 'false', 'yes', 'no', '1', '0'])
     assert.deepEqual(STUDIO_ENUMS['project.goal'], ['jam', 'learn', 'hobby', 'portfolio', 'sell', 'early_access', 'publisher', 'mobile', 'other'])
     assert.equal(LOCALLY_OVERRIDABLE.has('updates.check'), true)
     assert.equal(LOCALLY_OVERRIDABLE.has('features.read_guard_kb'), true)
@@ -290,5 +357,115 @@ describe('studio configuration resolution', () => {
     assert.match(result.stdout, /rigor: standard \(project\.yaml\)/u)
     assert.match(result.stdout, /automation: collaborative \(default\)/u)
     assert.match(result.stdout, /qa\.level: standard \(rigor:standard\)/u)
+  })
+
+  it('reports unknown requested keys instead of silently dropping them', () => {
+    const dir = project({ 'project.yaml': 'modes:\n  rigor: standard\n' })
+    const config = loadStudioConfig(dir)
+    const typo = renderResolvedConfig(config, { keys: ['reveiw_mode'] })
+    assert.match(typo, /unknown config key.*reveiw_mode/iu)
+    const mixed = renderResolvedConfig(config, { keys: ['rigor', 'reveiw_mode'] })
+    assert.match(mixed, /^rigor: standard \(project\.yaml\)$/mu)
+    assert.match(mixed, /unknown config key.*reveiw_mode/iu)
+    for (const key of ['rigor', 'review_mode', 'automation', 'automation_always_ask', 'workflow', 'docs.density', 'story_granularity', 'qa.level', 'team.size', 'project.stage', 'testing.strict', 'performance.enforce', 'cert_tier', 'system_overrides', 'gate_level', 'engine_values', 'specialists', 'engine_row', 'review_gate', 'input_methods', 'perf_budgets']) {
+      assert.doesNotMatch(renderResolvedConfig(config, { keys: [key] }), /unknown config key/iu, key)
+    }
+  })
+
+  it('validates unknown keys, value shapes, enums and numeric ranges with file and line', () => {
+    const dir = project({
+      'project.yaml': [
+        'schema_version: 1',
+        'modes:',
+        '  rigor: standard',
+        '  review_mode: [full]',
+        '  reveiw_mode: full',
+        'features:',
+        '  token_budget_warn_at: 1.5',
+        '  read_guard_kb: -3',
+        'platform:',
+        '  targets: PC',
+        'qa:',
+        '  coverage_minimum: 120',
+      ].join('\n'),
+    })
+    const report = validateStudioConfig(loadStudioConfig(dir))
+    assert.equal(report.valid, false)
+    const at = (path: string): typeof report.diagnostics[number] | undefined => report.diagnostics.find((entry) => entry.path === path)
+    const unknown = at('modes.reveiw_mode')
+    assert.ok(unknown !== undefined)
+    assert.equal(unknown.code, 'unknown-key')
+    assert.equal(unknown.file, 'project.yaml')
+    assert.equal(unknown.line, 5)
+    const shape = at('modes.review_mode')
+    assert.ok(shape !== undefined)
+    assert.equal(shape.code, 'wrong-shape')
+    assert.equal(shape.line, 4)
+    assert.equal(at('platform.targets')?.code, 'wrong-shape')
+    assert.equal(at('features.token_budget_warn_at')?.code, 'out-of-range')
+    assert.equal(at('features.token_budget_warn_at')?.line, 7)
+    assert.equal(at('features.read_guard_kb')?.code, 'out-of-range')
+    assert.equal(at('qa.coverage_minimum')?.code, 'out-of-range')
+    const valid = project({ 'project.yaml': 'schema_version: 1\nmodes:\n  rigor: standard\nfeatures:\n  token_budget_warn_at: 0.7\n  read_guard_kb: 40\n' })
+    assert.deepEqual(validateStudioConfig(loadStudioConfig(valid)).diagnostics, [])
+    assert.equal(validateStudioConfig(loadStudioConfig(valid)).valid, true)
+  })
+
+  it('explains every precedence candidate and the winning source', () => {
+    const dir = project({
+      'project.yaml': 'modes:\n  rigor: full\n  review_mode: lean\n',
+      'project.local.yaml': 'modes:\n  review_mode: solo\n',
+      'production/review-mode.txt': 'full\n',
+    })
+    const explained = explainSetting(loadStudioConfig(dir), 'modes.review_mode')
+    assert.equal(explained.value, 'solo')
+    assert.equal(explained.source, 'project.local.yaml')
+    assert.deepEqual(explained.candidates.map((entry) => entry.source), [
+      'project.local.yaml', 'project.yaml', 'production/review-mode.txt', 'rigor:full', 'default',
+    ])
+    const winner = explained.candidates.find((entry) => entry.winner)
+    assert.equal(winner?.source, 'project.local.yaml')
+    assert.equal(explained.candidates[1]?.value, 'lean')
+    assert.equal(explained.candidates[2]?.value, 'full')
+    assert.equal(explained.candidates[3]?.value, 'full')
+    assert.equal(explained.candidates[4]?.present, false)
+
+    const fallThrough = explainSetting(loadStudioConfig(project({ 'project.yaml': 'modes:\n  review_mode: lean\n' })), 'modes.automation')
+    assert.equal(fallThrough.source, 'default')
+    assert.equal(fallThrough.value, 'collaborative')
+    assert.equal(fallThrough.candidates.find((entry) => entry.winner)?.source, 'default')
+  })
+
+  it('validates features.guard_audit against the hook audit switch values', () => {
+    for (const value of ['on', 'off', 'true', 'false', 'yes', 'no', '1', '0']) {
+      const dir = project({ 'project.yaml': `features:\n  guard_audit: "${value}"\n` })
+      const report = validateStudioConfig(loadStudioConfig(dir))
+      assert.deepEqual(report.diagnostics, [], `expected guard_audit=${value} to be accepted`)
+      assert.equal(report.valid, true)
+    }
+    const dir = project({ 'project.yaml': 'schema_version: 1\nfeatures:\n  guard_audit: maybe\n' })
+    const report = validateStudioConfig(loadStudioConfig(dir))
+    assert.equal(report.valid, false)
+    const diagnostic = report.diagnostics.find((entry) => entry.path === 'features.guard_audit')
+    assert.ok(diagnostic !== undefined)
+    assert.equal(diagnostic.code, 'invalid-enum')
+    assert.equal(diagnostic.file, 'project.yaml')
+    assert.equal(diagnostic.line, 3)
+    assert.match(diagnostic.message, /features\.guard_audit/u)
+    const cli = spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts', 'config', 'validate', '--root', dir, '--json'], {
+      encoding: 'utf8',
+      cwd: join(import.meta.dirname, '..'),
+    })
+    assert.equal(cli.status, 1, cli.stderr)
+    const output = JSON.parse(cli.stdout) as { valid: boolean; diagnostics: Array<{ path: string; code: string }> }
+    assert.equal(output.valid, false)
+    assert.ok(output.diagnostics.some((entry) => entry.path === 'features.guard_audit' && entry.code === 'invalid-enum'))
+    const validDir = project({ 'project.yaml': 'features:\n  guard_audit: on\n' })
+    const validCli = spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts', 'config', 'validate', '--root', validDir, '--json'], {
+      encoding: 'utf8',
+      cwd: join(import.meta.dirname, '..'),
+    })
+    assert.equal(validCli.status, 0, validCli.stderr)
+    assert.equal((JSON.parse(validCli.stdout) as { valid: boolean }).valid, true)
   })
 })

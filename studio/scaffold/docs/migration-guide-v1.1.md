@@ -1,8 +1,8 @@
 # Migration Guide: v1.0 → v1.1 project.yaml
 
 This guide covers converting an **existing project's config files** to
-`project.yaml`. It is distinct from the template-diff instructions in
-the upstream `UPGRADING.md` — that file tells you which *skill and agent
+`project.yaml`. It is distinct from the template-update instructions for the DSH Game Studio
+package (`init --refresh`): that guide tells you which *skill and agent
 files* changed between releases and whether they're safe to overwrite. This
 guide covers your *project's own data*: the values you configured in
 `production/stage.txt`, `production/review-mode.txt`, and

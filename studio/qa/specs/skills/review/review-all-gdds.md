@@ -7,7 +7,7 @@
 
 ## Skill Summary
 
-`/review-all-gdds` is an Opus-tier skill that performs a holistic cross-GDD
+`/review-all-gdds` is a skill that performs a holistic cross-GDD
 review across the system GDDs in `design/gdd/`. After loading everything
 (Phase 1), it runs two independent reviews in parallel as `game-designer`
 sub-agents: Phase 2, Cross-GDD Consistency (dependency bidirectionality, rule

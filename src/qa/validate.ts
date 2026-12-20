@@ -6,6 +6,7 @@ import {
   loadQaCatalog, QA_AGENT_CATEGORIES, QA_SKILL_CATEGORIES, readRubricSection, resolveInside, toPosix,
   type QaEnvironment,
 } from './assets.js'
+import { QA_LIMITS } from './limits.js'
 import { listAgentNames, listSkillNames } from './targets.js'
 import type { QaValidationIssue, QaValidationReport } from './types.js'
 
@@ -28,6 +29,9 @@ const FORBIDDEN_ASSET_TOKENS: readonly { readonly label: string; readonly patter
   { label: 'removed skill frontmatter key', pattern: /\b(?:allowed-tools|argument-hint)\b/u },
   { label: 'removed fork context', pattern: /\bcontext:\s*fork\b/u },
   { label: 'upstream model or tool grant', pattern: /\bmodel:\s*(?:opus|sonnet|haiku|inherit)\b|\btools:\s*(?:Read|Write|Edit|Glob|Grep|Bash|Agent)\b|\b(?:disallowedTools|maxTurns|permissionMode):/u },
+  { label: 'upstream model tier', pattern: /\b(?:Sonnet|Haiku|Opus)(?:[- ](?:tier|model))?\b/iu },
+  { label: 'removed YAML helper', pattern: /\byaml-helper(?:\.sh)?\b|\b(?:get_effective_yaml_key|resolve_setting|get_yaml_key|is_locally_overridable|validate_enum_value|resolve_config)\b/u },
+  { label: 'bare Agent delegation', pattern: /\bvia\s+(?:the\s+)?`?Agent`?\b/u },
   { label: 'upstream subagent selector', pattern: /\bsubagent_type\b/u },
   { label: 'upstream argument variable', pattern: /\$ARGUMENTS\b/u },
   { label: 'upstream runtime variable', pattern: /\$\{?CLAUDE_[A-Z_]+\}?/u },
@@ -123,14 +127,19 @@ export function validateQaAssets(env: QaEnvironment): QaValidationReport {
   const expectedSpecSet = new Set(specPaths)
   for (const file of actualSpecFiles) if (!expectedSpecSet.has(file)) add('orphan-spec', toPosix(relative(env.assetsDir, file)), 'spec file has no catalog entry')
 
-  const rubricPath = join(env.assetsDir, 'quality-rubric.md')
+  const rubricPath = resolveInside(env.assetsDir, 'quality-rubric.md')
   let rubricMetrics = 0
   let skillMetrics = 0
   let agentMetrics = 0
-  if (!existsSync(rubricPath)) add('rubric', 'quality-rubric.md', 'rubric is missing')
+  if (rubricPath === undefined) add('rubric', 'quality-rubric.md', 'rubric path escapes QA assets')
+  else if (!existsSync(rubricPath)) add('rubric', 'quality-rubric.md', 'rubric is missing')
   else {
-    const rubric = readFileSync(rubricPath, 'utf8')
-    for (const token of FORBIDDEN_ASSET_TOKENS) if (token.pattern.test(rubric)) add('stale-token', 'quality-rubric.md', `rubric contains ${token.label}`)
+    const rubricSize = statSync(rubricPath).size
+    if (rubricSize > QA_LIMITS.rubricFileBytes) add('rubric', 'quality-rubric.md', `rubric is ${rubricSize} bytes, exceeding the ${QA_LIMITS.rubricFileBytes}-byte limit`)
+    else {
+      const rubric = readFileSync(rubricPath, 'utf8')
+      for (const token of FORBIDDEN_ASSET_TOKENS) if (token.pattern.test(rubric)) add('stale-token', 'quality-rubric.md', `rubric contains ${token.label}`)
+    }
     for (const category of QA_SKILL_CATEGORIES) {
       try {
         const section = readRubricSection(env.assetsDir, category, 'skill')
@@ -163,16 +172,18 @@ export function validateQaAssets(env: QaEnvironment): QaValidationReport {
   }
   if (templates !== QA_EXPECTED.templates) add('template-count', 'templates', `expected ${QA_EXPECTED.templates} templates, found ${templates}`)
 
-  const attributionPath = join(env.assetsDir, 'ATTRIBUTION.md')
-  if (!existsSync(attributionPath)) add('attribution', 'ATTRIBUTION.md', 'attribution notice is missing')
+  const attributionPath = resolveInside(env.assetsDir, 'ATTRIBUTION.md')
+  if (attributionPath === undefined) add('attribution', 'ATTRIBUTION.md', 'attribution path escapes QA assets')
+  else if (!existsSync(attributionPath)) add('attribution', 'ATTRIBUTION.md', 'attribution notice is missing')
   else {
     const attribution = readFileSync(attributionPath, 'utf8')
     for (const required of ['MIT', 'Donchitos', 'Copyright (c) 2026 Donchitos', 'Permission is hereby granted']) {
       if (!attribution.includes(required)) add('attribution', 'ATTRIBUTION.md', `attribution is missing ${JSON.stringify(required)}`)
     }
   }
-  const readmePath = join(env.assetsDir, 'README.md')
-  if (!existsSync(readmePath)) add('readme', 'README.md', 'native QA guide is missing')
+  const readmePath = resolveInside(env.assetsDir, 'README.md')
+  if (readmePath === undefined) add('readme', 'README.md', 'native QA guide path escapes QA assets')
+  else if (!existsSync(readmePath)) add('readme', 'README.md', 'native QA guide is missing')
 
   if (env.scope === 'package') {
     const liveSkills = listSkillNames(env.skillsDir)

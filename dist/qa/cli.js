@@ -1,14 +1,17 @@
 /** CLI adapter for `dsh-game-studio qa ...`; pure Node, no shell helpers. */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadQaCatalog, resolveQaEnvironment } from './assets.js';
+import { CliUsageError, parseCliArguments } from '../config/cli-args.js';
+import { resolveQaEnvironment } from './assets.js';
 import { runQaAudit, formatAuditReport } from './audit.js';
+import { formatQaCompareReport, runQaCompare } from './compare.js';
 import { buildQaContext, formatContextReport } from './context.js';
+import { QA_LIMITS } from './limits.js';
 import { formatRecordResult, recordQaResult } from './record.js';
 import { formatStaticReport, runQaStatic } from './static.js';
 import { formatValidationReport, validateQaAssets } from './validate.js';
-class QaUsageError extends Error {
+class QaUsageError extends CliUsageError {
 }
 const QA_USAGE = [
     'DSH Game Studio QA harness',
@@ -18,6 +21,7 @@ const QA_USAGE = [
     '  dsh-game-studio qa audit [--scope workspace|package] [--root DIR] [--json]',
     '  dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--root DIR] [--json]',
     '  dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--root DIR] [--json]',
+    '  dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]',
     '  dsh-game-studio qa validate [--scope workspace|package] [--root DIR] [--json]',
     '',
     'Workspace scope reads .dsh/skills, .dsh/agents, .dsh/qa and writes history only under .dsh/qa-state.',
@@ -25,36 +29,6 @@ const QA_USAGE = [
 ].join('\n');
 function defaultPackageRoot() {
     return resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-}
-function parseArgs(argv, valueFlags, switchFlags) {
-    const positionals = [];
-    const values = new Map();
-    const switches = new Set();
-    for (let index = 0; index < argv.length; index += 1) {
-        const token = argv[index] ?? '';
-        if (!token.startsWith('--')) {
-            positionals.push(token);
-            continue;
-        }
-        const equals = token.indexOf('=');
-        const name = equals === -1 ? token.slice(2) : token.slice(2, equals);
-        if (switchFlags.has(name)) {
-            switches.add(name);
-            continue;
-        }
-        if (!valueFlags.has(name))
-            throw new QaUsageError(`unknown option --${name}`);
-        if (equals !== -1) {
-            values.set(name, token.slice(equals + 1));
-            continue;
-        }
-        const next = argv[index + 1];
-        if (next === undefined)
-            throw new QaUsageError(`--${name} needs a value`);
-        values.set(name, next);
-        index += 1;
-    }
-    return { positionals, values, switches };
 }
 function scopeOf(parsed) {
     const raw = parsed.values.get('scope');
@@ -90,7 +64,7 @@ export function runQaCli(argv, options = {}) {
             return 0;
         }
         if (command === 'static') {
-            const parsed = parseArgs(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
             if (parsed.switches.has('help')) {
                 out(`${QA_USAGE}\n`);
                 return 0;
@@ -98,8 +72,6 @@ export function runQaCli(argv, options = {}) {
             if (parsed.positionals.length > 2 || (parsed.positionals.length === 2 && parsed.positionals[0] !== 'agent'))
                 throw new QaUsageError('static accepts one skill/agent name, all, or agent <name>');
             const environment = environmentOf(parsed, options);
-            if (!loadQaCatalog(environment.assetsDir))
-                return 1;
             let target = parsed.positionals[0] ?? 'all';
             if (target === 'agent') {
                 const name = parsed.positionals[1];
@@ -112,10 +84,10 @@ export function runQaCli(argv, options = {}) {
                 writeJson(out, report);
             else
                 out(formatStaticReport(report));
-            return 0;
+            return report.unknownTargets.length > 0 ? 1 : 0;
         }
         if (command === 'audit') {
-            const parsed = parseArgs(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
             if (parsed.switches.has('help')) {
                 out(`${QA_USAGE}\n`);
                 return 0;
@@ -130,7 +102,7 @@ export function runQaCli(argv, options = {}) {
             return 0;
         }
         if (command === 'context') {
-            const parsed = parseArgs(rest, new Set(['scope', 'root', 'mode']), new Set(['json', 'help']));
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root', 'mode']), new Set(['json', 'help']));
             if (parsed.switches.has('help')) {
                 out(`${QA_USAGE}\n`);
                 return 0;
@@ -151,7 +123,7 @@ export function runQaCli(argv, options = {}) {
             return 0;
         }
         if (command === 'record') {
-            const parsed = parseArgs(rest, new Set(['scope', 'root', 'verdict', 'date', 'report']), new Set(['json', 'help']));
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root', 'verdict', 'date', 'report']), new Set(['json', 'help', 'allow-missing']));
             if (parsed.switches.has('help')) {
                 out(`${QA_USAGE}\n`);
                 return 0;
@@ -169,15 +141,33 @@ export function runQaCli(argv, options = {}) {
                 throw new QaUsageError('record needs --verdict');
             let report;
             const reportOption = parsed.values.get('report');
-            if (reportOption === '-')
-                report = options.stdin === undefined ? readFileSync(0, 'utf8') : options.stdin();
-            else if (reportOption !== undefined)
-                report = readFileSync(resolve(options.cwd ?? process.cwd(), reportOption), 'utf8');
+            if (reportOption === '-') {
+                if (options.stdin === undefined) {
+                    const buffer = readFileSync(0);
+                    if (buffer.length > QA_LIMITS.reportBytes)
+                        throw new Error(`report input from stdin is ${buffer.length} bytes, exceeding the ${QA_LIMITS.reportBytes}-byte report limit`);
+                    report = buffer.toString('utf8');
+                }
+                else {
+                    report = options.stdin();
+                    const bytes = Buffer.byteLength(report);
+                    if (bytes > QA_LIMITS.reportBytes)
+                        throw new Error(`report input from stdin is ${bytes} bytes, exceeding the ${QA_LIMITS.reportBytes}-byte report limit`);
+                }
+            }
+            else if (reportOption !== undefined) {
+                const reportFile = resolve(options.cwd ?? process.cwd(), reportOption);
+                const reportStat = statSync(reportFile);
+                if (reportStat.size > QA_LIMITS.reportBytes)
+                    throw new Error(`report input file ${reportOption} is ${reportStat.size} bytes, exceeding the ${QA_LIMITS.reportBytes}-byte report limit`);
+                report = readFileSync(reportFile, 'utf8');
+            }
             const environment = environmentOf(parsed, options);
             const result = recordQaResult(environment, {
                 dimension: dimension, name, verdict,
                 ...(parsed.values.get('date') === undefined ? {} : { date: parsed.values.get('date') }),
                 ...(report === undefined ? {} : { report }),
+                ...(parsed.switches.has('allow-missing') ? { allowMissing: true } : {}),
                 ...(options.now === undefined ? {} : { now: options.now }),
             });
             if (parsed.switches.has('json'))
@@ -187,7 +177,7 @@ export function runQaCli(argv, options = {}) {
             return 0;
         }
         if (command === 'validate') {
-            const parsed = parseArgs(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
             if (parsed.switches.has('help')) {
                 out(`${QA_USAGE}\n`);
                 return 0;
@@ -201,10 +191,29 @@ export function runQaCli(argv, options = {}) {
                 out(formatValidationReport(report));
             return report.valid ? 0 : 1;
         }
+        if (command === 'compare') {
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root', 'baseline']), new Set(['json', 'help']));
+            if (parsed.switches.has('help')) {
+                out(`${QA_USAGE}\n`);
+                return 0;
+            }
+            if (parsed.positionals.length > 0)
+                throw new QaUsageError('compare takes no positional arguments');
+            const baselineValue = parsed.values.get('baseline');
+            if (baselineValue === undefined)
+                throw new QaUsageError('compare needs --baseline FILE');
+            const baselinePath = resolve(options.cwd ?? process.cwd(), baselineValue);
+            const report = runQaCompare(environmentOf(parsed, options), { baselinePath });
+            if (parsed.switches.has('json'))
+                writeJson(out, report);
+            else
+                out(formatQaCompareReport(report));
+            return report.regressed ? 1 : 0;
+        }
         throw new QaUsageError(`unknown QA command: ${command}`);
     }
     catch (error) {
-        if (error instanceof QaUsageError) {
+        if (error instanceof CliUsageError) {
             err(`qa: ${error.message}\nRun \`dsh-game-studio qa --help\` for usage.\n`);
             return 2;
         }
