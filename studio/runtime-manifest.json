@@ -20,9 +20,13 @@
     "scripts": 54,
     "engines": 28,
     "genres": 74,
+    "projectDocs": 60,
+    "scaffoldFiles": 66,
+    "qaAssets": 130,
+    "qaSpecs": 124,
     "templates": 3,
-    "listedFiles": 570,
-    "totalFiles": 571
+    "listedFiles": 766,
+    "totalFiles": 767
   },
   "files": [
     {
@@ -468,8 +472,8 @@
     {
       "path": "studio/docs/config-resolution.md",
       "source": ".claude/docs/config-resolution.md",
-      "sha256": "66aa46e8fd723d2155b889d161ce2d91bc280aae4bc6235812459b3f3dd19892",
-      "bytes": 3668,
+      "sha256": "7447ef30c747fe95bc5c3bd7687ecb07f2e147ce6feb2e3d7c731c8f7b3abd31",
+      "bytes": 3869,
       "kind": "doc",
       "origin": "adapted"
     },
@@ -500,224 +504,224 @@
     {
       "path": "studio/docs/director-gates/ad-art-bible.md",
       "source": ".claude/docs/director-gates/ad-art-bible.md",
-      "sha256": "24623e5d2af24b8033e60a49f0ed91724fea5a2069a4f2f028f1f644de900293",
-      "bytes": 1618,
+      "sha256": "f7cdb6e529acb05fac855e48c99fecd68d35a6020fbda3e7648e45afb15acf78",
+      "bytes": 1619,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/ad-concept-visual.md",
       "source": ".claude/docs/director-gates/ad-concept-visual.md",
-      "sha256": "cc27b36bf0b0d4592c39873f18d04bfe8ca92fabc0c2642887bbfe8389e6ec2c",
-      "bytes": 1564,
+      "sha256": "84cf648f788552aed85f46a5b3313c37a04a0ac844c8ca5376fffd88ca8e06ca",
+      "bytes": 1565,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/ad-phase-gate.md",
       "source": ".claude/docs/director-gates/ad-phase-gate.md",
-      "sha256": "11187ce2803e19b406c6ff25314487711f5a45093655a3e1d3ff660fc2ead27b",
-      "bytes": 2056,
+      "sha256": "3ff1e2d6e2d9d8dbc45a1fe85ffc7dec3136d014d6cb10c11d74f922a9eff6b6",
+      "bytes": 2057,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/ad-visual.md",
       "source": ".claude/docs/director-gates/ad-visual.md",
-      "sha256": "09801e2ed6b23576fb7aa4f256ee30abf922386011a40ddaf61171a796e43205",
-      "bytes": 1088,
+      "sha256": "eb7de66252bdf1a448cc6ef5649739020bd8377e51cd253a3e87243a69c68ce0",
+      "bytes": 1089,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/cd-gdd-align.md",
       "source": ".claude/docs/director-gates/cd-gdd-align.md",
-      "sha256": "04dca340d431770dcafa3849f5a4acf0852de70aa462d6b52780614ca9aff3f0",
-      "bytes": 1116,
+      "sha256": "2ff40a07a09450c1fd221f00d3a6f0eb1506c104534e09e1d854a7addb5e7258",
+      "bytes": 1136,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/cd-narrative.md",
       "source": ".claude/docs/director-gates/cd-narrative.md",
-      "sha256": "2b3653b0dad85f750547be363bd7f04b48041cd6e52918be7603c559662791c7",
-      "bytes": 1115,
+      "sha256": "90850ba2751a49bc24299c9e9c9493d661c24bf1440d854083911bbc6672b163",
+      "bytes": 1135,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/cd-phase-gate.md",
       "source": ".claude/docs/director-gates/cd-phase-gate.md",
-      "sha256": "e5643d6838cb0169b38dfafdfbdd025ca7f87723b03c1922daa1c1e5b993d345",
-      "bytes": 1530,
+      "sha256": "08a10d3b2a38a20b28e2ab9ef5f5d69c68ecd9773d4d476d9c07899c4aa9c642",
+      "bytes": 1550,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/cd-pillars.md",
       "source": ".claude/docs/director-gates/cd-pillars.md",
-      "sha256": "c3d89c7639b51d947845d202fb73f2a6d5d9dc0b1f2494c8a59e479d9167d7d4",
-      "bytes": 1103,
+      "sha256": "e8bff368763b5b85b2685faa35506e017abc459e433dc5bedd988674a2d12fe9",
+      "bytes": 1123,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/cd-playtest.md",
       "source": ".claude/docs/director-gates/cd-playtest.md",
-      "sha256": "c06460005440c2659dc7615bb9b408f240ec80d4415e0f6e90631d532d548cdc",
-      "bytes": 1167,
+      "sha256": "804eefa4c353e45843592f04993dfcaa3c3f65cbb435e45d9ccf267f1e96cab3",
+      "bytes": 1187,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/cd-systems.md",
       "source": ".claude/docs/director-gates/cd-systems.md",
-      "sha256": "6ffe572cf8269854e9cdc13c3154107eaa05fe0f2b6b89c08f5ebb5b0a33c89a",
-      "bytes": 1551,
+      "sha256": "0db9f84d0dd056d443dd9e4abe4e65179080438de155e306e09cb1db90959e6e",
+      "bytes": 1571,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/lp-code-review.md",
       "source": ".claude/docs/director-gates/lp-code-review.md",
-      "sha256": "015e05c374db311f4c97d1bf9c5745aa09e7cb66bb3da076ec975f7444a0c3bb",
-      "bytes": 955,
+      "sha256": "06734f6f9798a6e44bbb6a943574724e1c16fd37bc1b3a8ffa81ce6e6fd72b17",
+      "bytes": 970,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/lp-feasibility.md",
       "source": ".claude/docs/director-gates/lp-feasibility.md",
-      "sha256": "a4d67c7e79087eceed0375e7c4c3fc8794515da0acbc6faf45305238c3f78684",
-      "bytes": 1146,
+      "sha256": "f9ab63903edfeb7b1044a652bf364075c0360e919a6fa08893b1ead36aa9e143",
+      "bytes": 1161,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/nd-consistency.md",
       "source": ".claude/docs/director-gates/nd-consistency.md",
-      "sha256": "b2fcbfbf66a392d3c8fc2d89391b0f00e8ed02830a5e80a37c706d2739cb8bf7",
-      "bytes": 1045,
+      "sha256": "792db4b3ee103e01a6311c0fa0fc8876f56d9d38c2d283bfc0dedefaf0b73626",
+      "bytes": 1046,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/pr-epic.md",
       "source": ".claude/docs/director-gates/pr-epic.md",
-      "sha256": "250bf9fb1d22c119c9f90716ffee6774d1a1f97c9128239448c438213686a02f",
-      "bytes": 1690,
+      "sha256": "623d4097161280a5eec04e6662af534c4651ab703540564b1c0a02c484861504",
+      "bytes": 1710,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/pr-milestone.md",
       "source": ".claude/docs/director-gates/pr-milestone.md",
-      "sha256": "6951266c747f8991ab053dd083ed8bceb4ae759d5ecb5c8451d37d69d6754dc6",
-      "bytes": 1045,
+      "sha256": "1bdf63e48d5999f337fa55a5cf2e350f4e5b2d5930e5d8f77fcf61f4c524c184",
+      "bytes": 1065,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/pr-phase-gate.md",
       "source": ".claude/docs/director-gates/pr-phase-gate.md",
-      "sha256": "799ad36dcc4e37eb230f82ec8ae38468da8116737c12783322d823b7a36deb7a",
-      "bytes": 1994,
+      "sha256": "d3c8a6040c5e194386b6127ea32fd62b0b6ef71db0530763167e1b72f71d8003",
+      "bytes": 2014,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/pr-scope.md",
       "source": ".claude/docs/director-gates/pr-scope.md",
-      "sha256": "8c48f9903804ef1a1eba266aa68da69804752045c2d3b1b60525a07db5ee2a5a",
-      "bytes": 1162,
+      "sha256": "693e22939a60eb7717843f41556ab01778770f7657b965ee19607ae088203553",
+      "bytes": 1182,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/pr-sprint.md",
       "source": ".claude/docs/director-gates/pr-sprint.md",
-      "sha256": "855c719828f92d3788a22761b5cd2a9b2d008ffd0645e81b64fd78da6e374bf1",
-      "bytes": 1072,
+      "sha256": "88d679da69abfa3b4606897f3421adb5d7957934e8934c0ba7d52339a246cae0",
+      "bytes": 1092,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/ql-story-ready.md",
       "source": ".claude/docs/director-gates/ql-story-ready.md",
-      "sha256": "80d9b1c0de13915c4107beb32bb2cf21357bda01fefbf43f8ddbde9622846f11",
-      "bytes": 1436,
+      "sha256": "33678d203c58d86652c43b73e55dbbc2b321f3181ce41a4f4a8482816cf97fa1",
+      "bytes": 1437,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/ql-test-coverage.md",
       "source": ".claude/docs/director-gates/ql-test-coverage.md",
-      "sha256": "70f04f2cccfb96d698b5f9e94c855ed08dd4a28e978ced3d26a901a5d9afe75f",
-      "bytes": 1079,
+      "sha256": "23c7a93be551520b122294e78d719a684f7e46cf6c1df6d8ff21c080181f44a2",
+      "bytes": 1080,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-adr.md",
       "source": ".claude/docs/director-gates/td-adr.md",
-      "sha256": "a793f3b29a82e3ac7c11254456125f66c181161b762c18e80bc6c793597ebc34",
-      "bytes": 1033,
+      "sha256": "b887af173e51a8b2ab1d58cda30cd805b105124ace776278730196200a57d735",
+      "bytes": 1053,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-architecture.md",
       "source": ".claude/docs/director-gates/td-architecture.md",
-      "sha256": "059bdb845813471e397e65d95722a848628339870fe5e7174ece44b530918da8",
-      "bytes": 1176,
+      "sha256": "a9004c63ffb2a5247cf73a49733accb5938162f608054fc41423399fb5e8cd32",
+      "bytes": 1196,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-change-impact.md",
       "source": ".claude/docs/director-gates/td-change-impact.md",
-      "sha256": "f5cd7a8bc3c03dd024a8e2480347f78f3d7947ab9083e8c1cc095562202691e3",
-      "bytes": 1289,
+      "sha256": "8a693a7f0caabe89cba3d4a54f420ff79701ca69a98a41e99ef0f7707ff0082b",
+      "bytes": 1309,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-engine-risk.md",
       "source": ".claude/docs/director-gates/td-engine-risk.md",
-      "sha256": "f529389fe90cf5c2dc19bb8647266fef3dc0d2c86f2b983ac58eada37e3afb66",
-      "bytes": 1108,
+      "sha256": "f86e6f2f76d21733f637143ea5246dfa4d8bf3d4b4160c085f92b1f09c6b5e70",
+      "bytes": 1128,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-feasibility.md",
       "source": ".claude/docs/director-gates/td-feasibility.md",
-      "sha256": "a9fc59b79406daa233c5e03acc4731569441cccf9310e3184ed162e484154070",
-      "bytes": 1133,
+      "sha256": "3c857396c0b3376f6853eaa5f7dfdebd4286f352ba732c0b9d3b1a51ebb97f01",
+      "bytes": 1153,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-manifest.md",
       "source": ".claude/docs/director-gates/td-manifest.md",
-      "sha256": "4f5415bdbefa53e615ae233e02a125a9133c1c926d839dad6dad02070f0fd97d",
-      "bytes": 1289,
+      "sha256": "4bf64591d011f636b3f14bb813b8809a0d1c95d60fc7bbc183fe35d6f3824d94",
+      "bytes": 1309,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-phase-gate.md",
       "source": ".claude/docs/director-gates/td-phase-gate.md",
-      "sha256": "564aaecfc69f5265a4eabf4da52a55425a2abf6495f89677169e74f5f9437cdb",
-      "bytes": 1906,
+      "sha256": "afd3b59ead7fc143538c4dd3366d602a145f8ef6f8cf368ad7984c4121cb331d",
+      "bytes": 1926,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/director-gates/td-system-boundary.md",
       "source": ".claude/docs/director-gates/td-system-boundary.md",
-      "sha256": "1829a37b6eb780ca64b842708c50f0ed24628c5eec6bac23151c9916129663f5",
-      "bytes": 1785,
+      "sha256": "3a1e4810703a5e47432dac86fb7b77b9c6941f621b54597176ee2acd2f7952d3",
+      "bytes": 1805,
       "kind": "doc",
       "origin": "upstream"
     },
@@ -732,24 +736,24 @@
     {
       "path": "studio/docs/dsh-differences.md",
       "source": null,
-      "sha256": "0492a9abf98f94fd45ae1843b4db1c81200fd36b2b36b2a1958f6c80927162e6",
-      "bytes": 7561,
+      "sha256": "7f1427db0bbd4ffc10685e9a90b4913e47e2308ed34186448d95d0310c56bde2",
+      "bytes": 8553,
       "kind": "doc",
       "origin": "generated"
     },
     {
       "path": "studio/docs/dsh-runtime.md",
       "source": null,
-      "sha256": "5d940faa5fccd25d4a07d902cc939e32ad752af6a019e15e1aff52e9091fab86",
-      "bytes": 4481,
+      "sha256": "e279dd8dc19f6902f5aa4dc323c49b2a5006bebe6dcd3865b8160b067d586114",
+      "bytes": 5603,
       "kind": "doc",
       "origin": "generated"
     },
     {
       "path": "studio/docs/effects-map.md",
       "source": ".claude/docs/effects-map.md",
-      "sha256": "9c49d4e4ceb3ab258a0cfc5995226ba49d68bca5f2e7d77866bf396a9ad00117",
-      "bytes": 132910,
+      "sha256": "17946acb725aa39afe4ea25321b49173049777e743d19d1968b666f8749e2e89",
+      "bytes": 133205,
       "kind": "doc",
       "origin": "upstream"
     },
@@ -764,64 +768,64 @@
     {
       "path": "studio/docs/hooks-reference.md",
       "source": ".claude/docs/hooks-reference.md",
-      "sha256": "792927bbfb886f000ab096c6f2c095890b0c38fa5b001c08abd0d9fb855aa02f",
-      "bytes": 3279,
+      "sha256": "7ed1f3abac9af6f2ba5eec697511bb6f3f197508e131ed4ca0a14c8964380a56",
+      "bytes": 6428,
       "kind": "doc",
       "origin": "adapted"
     },
     {
       "path": "studio/docs/hooks-reference/hook-input-schemas.md",
       "source": ".claude/docs/hooks-reference/hook-input-schemas.md",
-      "sha256": "c293ef332419bc2419e3a0059f3f2538ba672cc89255a3ad2f93100d17fe033d",
-      "bytes": 6873,
+      "sha256": "1cdf1bf61188a12a3625547a454daaaf8ce626705324b2998590cf88c17d0e56",
+      "bytes": 7010,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/post-merge-asset-validation.md",
       "source": ".claude/docs/hooks-reference/post-merge-asset-validation.md",
-      "sha256": "4fd35c9683e6340336984ca8e832334c275b6e9f145c6c93b9feab37fcab94be",
-      "bytes": 3035,
+      "sha256": "250df0eb0b8adcabc50a4d149b243adb5298f1369a79068cd2965d024b979c10",
+      "bytes": 3123,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/post-sprint-retrospective.md",
       "source": ".claude/docs/hooks-reference/post-sprint-retrospective.md",
-      "sha256": "16143b88e901f1c7bb49f96088a6220bf06fa0856e0ecc187f04f3ff398f0e5e",
-      "bytes": 2613,
+      "sha256": "822853f2e9521be00b281596f38279d10d7fee7be857501b6228b95e805d2b07",
+      "bytes": 2701,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/pre-commit-code-quality.md",
       "source": ".claude/docs/hooks-reference/pre-commit-code-quality.md",
-      "sha256": "c6fe15c9c2cd39c83552ea66ed641c0daaaba8fbe2a515154b4d0b4bdf8f39d0",
-      "bytes": 3330,
+      "sha256": "4df80fbaf7bda57e58e8b64d9593ad5d4a9c502af0a610b1dcad287ea6f12117",
+      "bytes": 3421,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/pre-commit-design-check.md",
       "source": ".claude/docs/hooks-reference/pre-commit-design-check.md",
-      "sha256": "9553e95bedaca57b38b36ab1511f88536765155e4f9ef40684c779323b2b7e81",
-      "bytes": 2661,
+      "sha256": "503d5ba622f247b805b3040d117ea83511f15cd0d58d78c9a44391e153e0d4f3",
+      "bytes": 2749,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/hooks-reference/pre-push-test-gate.md",
       "source": ".claude/docs/hooks-reference/pre-push-test-gate.md",
-      "sha256": "ea4d5ead58232a920e2ab598c1e3be95eab1e425006bc11a68f4a0560db8c2ad",
-      "bytes": 2401,
+      "sha256": "4c641437b0debbb9390bb45c122c4ce429d3b3e318df46fab498955c9ac19881",
+      "bytes": 2489,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/local-instructions-template.md",
       "source": ".claude/docs/CLAUDE-local-template.md",
-      "sha256": "cdbb4c4f5ff8333f721823de6a30020b7da75ff88e0a744e1e0ee4ec59abaa2d",
-      "bytes": 1878,
+      "sha256": "e23e816f76500379a64d5566d3546abb934058c861d20cf5c49925462cb26bc0",
+      "bytes": 1932,
       "kind": "doc",
       "origin": "adapted"
     },
@@ -868,8 +872,8 @@
     {
       "path": "studio/docs/settings-local-template.md",
       "source": ".claude/docs/settings-local-template.md",
-      "sha256": "c400261b06186aad3fd4ac9d21b6ae8f21904096eabe79dba3ea3d19f33fca9e",
-      "bytes": 1575,
+      "sha256": "6e0f95a579cc9e9ae9fef8d6d2de54934e138ac287824e6ca7c57b767e5b2e15",
+      "bytes": 1866,
       "kind": "doc",
       "origin": "adapted"
     },
@@ -2340,16 +2344,16 @@
     {
       "path": "studio/gitattributes.template",
       "source": ".gitattributes",
-      "sha256": "7ce17c67346ee68a2227ce8794136c8735acce3d3e60202fc4bfe304dd39a126",
-      "bytes": 1494,
+      "sha256": "fde6dfe0bee77fa10fa4ac6e8315398ddeae9fee4589317ebe6a6ca986d727f9",
+      "bytes": 1223,
       "kind": "template",
       "origin": "upstream"
     },
     {
       "path": "studio/gitignore.template",
       "source": ".gitignore",
-      "sha256": "380e0c2feb89516a27740686bc934086a8789ff42bbc0a90d93d6048e2f82982",
-      "bytes": 3295,
+      "sha256": "448147544fcc52dace3504cec25b403827dc620ddf2e1b28c47053aaadcdb7c4",
+      "bytes": 3141,
       "kind": "template",
       "origin": "upstream"
     },
@@ -2360,6 +2364,1046 @@
       "bytes": 1173,
       "kind": "template",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/qa/ATTRIBUTION.md",
+      "source": "LICENSE",
+      "sha256": "c2936e5ed81949ed647d6923bd7c20c7aa30b76846103b14ef94d198b9ad8cb2",
+      "bytes": 1705,
+      "kind": "qa-attribution",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/README.md",
+      "source": null,
+      "sha256": "20feb89cd08cc67484caaaac4ff923e8242980eaca32bb39d881ffed3123fe9a",
+      "bytes": 4047,
+      "kind": "qa-guide",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/qa/catalog.json",
+      "source": "studio-tests/catalog.yaml",
+      "sha256": "9cc541b4040b5c46d3da3bd79dc00f802516b7362c19603e9bf66c693ddf1eb5",
+      "bytes": 18794,
+      "kind": "qa-catalog",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/quality-rubric.md",
+      "source": "studio-tests/quality-rubric.md",
+      "sha256": "b5ba6de0476592959f71ee4519676910112733ece084ff454a8e9ad2e11e41e7",
+      "bytes": 16695,
+      "kind": "qa-rubric",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/directors/art-director.md",
+      "source": "studio-tests/agents/directors/art-director.md",
+      "sha256": "0b47813eb712465b6e531e2be25365dc6612516b6cf0796bfbf6ad5db1f1baa2",
+      "bytes": 9448,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/directors/creative-director.md",
+      "source": "studio-tests/agents/directors/creative-director.md",
+      "sha256": "112e0e5d0c2079b289ec58ec8cb9fd8ddb743ee4d9dba4f4c952e3d1938026f6",
+      "bytes": 9497,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/directors/producer.md",
+      "source": "studio-tests/agents/directors/producer.md",
+      "sha256": "97a6b23dfe671dc7c265ac293c3b178c55b372fb43a4bcc0deede71f3a5ae7c9",
+      "bytes": 11238,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/directors/technical-director.md",
+      "source": "studio-tests/agents/directors/technical-director.md",
+      "sha256": "397a8f123bbe68fc6f8dd8bfeed97b495e7a5bfe6a9228374b3f3d883214a06e",
+      "bytes": 12004,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/godot/godot-csharp-specialist.md",
+      "source": "studio-tests/agents/engine/godot/godot-csharp-specialist.md",
+      "sha256": "d85fd1d4480a4ed8b3ed2bc670852de9c4ac44bfa32cc19b2bd13d82d56a0fda",
+      "bytes": 5951,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/godot/godot-gdextension-specialist.md",
+      "source": "studio-tests/agents/engine/godot/godot-gdextension-specialist.md",
+      "sha256": "a6bd5ebc1218ea2be0ee0815153b718a9120eb38eb6186dce948f17b7de8c4dc",
+      "bytes": 6619,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/godot/godot-gdscript-specialist.md",
+      "source": "studio-tests/agents/engine/godot/godot-gdscript-specialist.md",
+      "sha256": "fde791e60728364a17133e1d1d4178c53bb8fdfc953811f8eda68f9fa2b29a34",
+      "bytes": 5976,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/godot/godot-shader-specialist.md",
+      "source": "studio-tests/agents/engine/godot/godot-shader-specialist.md",
+      "sha256": "687bfdb6a04026d7c5469b75aba0f1ec135c143b7b7460604f2feef17bd89cd3",
+      "bytes": 6589,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/godot/godot-specialist.md",
+      "source": "studio-tests/agents/engine/godot/godot-specialist.md",
+      "sha256": "db4a269215465cc25cc480a38dab272af1fc0de2b6f7310a6cbbd71903f31181",
+      "bytes": 7111,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unity/unity-addressables-specialist.md",
+      "source": "studio-tests/agents/engine/unity/unity-addressables-specialist.md",
+      "sha256": "29145f5850fbf7e709e7cb7647b49f613ff1a5c438cca0b1ab8fde85c0dc86e5",
+      "bytes": 7428,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unity/unity-dots-specialist.md",
+      "source": "studio-tests/agents/engine/unity/unity-dots-specialist.md",
+      "sha256": "a28e0d5f906f7ce45e93f92a5a49989f93f7cb8f3f892d19ab24d5245b62849b",
+      "bytes": 6935,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unity/unity-shader-specialist.md",
+      "source": "studio-tests/agents/engine/unity/unity-shader-specialist.md",
+      "sha256": "af05265086f55ae0bb4cdcdf3fe347d0b1de76691ee2da5b4cc6f0ffacb2bdec",
+      "bytes": 6377,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unity/unity-specialist.md",
+      "source": "studio-tests/agents/engine/unity/unity-specialist.md",
+      "sha256": "3c0a574c2e07c2d32098e6aa76b9404b3065d4d931f96b69eb40395a8b5221dc",
+      "bytes": 7186,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unity/unity-ui-specialist.md",
+      "source": "studio-tests/agents/engine/unity/unity-ui-specialist.md",
+      "sha256": "63af53bf88e475db0f3d119ce783ab9196bd7bee860efe5cba75b52dcf0ee058",
+      "bytes": 6379,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unreal/ue-blueprint-specialist.md",
+      "source": "studio-tests/agents/engine/unreal/ue-blueprint-specialist.md",
+      "sha256": "89e15ef0fa9fc8779a35af12a413fb93a348c4f492df032650e74a42e8c03bb9",
+      "bytes": 6862,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unreal/ue-gas-specialist.md",
+      "source": "studio-tests/agents/engine/unreal/ue-gas-specialist.md",
+      "sha256": "4905b665aaef41a42a41ab8e1b46d2c9d5ed2f836771aec1a2cfbb44969f46ef",
+      "bytes": 8028,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unreal/ue-replication-specialist.md",
+      "source": "studio-tests/agents/engine/unreal/ue-replication-specialist.md",
+      "sha256": "dfd46909d200ed13662de5ca90973433b89c04870f49f994de7d6facd91e4f17",
+      "bytes": 7941,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unreal/ue-umg-specialist.md",
+      "source": "studio-tests/agents/engine/unreal/ue-umg-specialist.md",
+      "sha256": "d27176145e5986765908741a30472344f5f63f1475ff21deb0398463050cc047",
+      "bytes": 7289,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/engine/unreal/unreal-specialist.md",
+      "source": "studio-tests/agents/engine/unreal/unreal-specialist.md",
+      "sha256": "490969b2f187ecad789720e6a8b5a5d522e8eb231b854ff36b77ce924f943c82",
+      "bytes": 6943,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/audio-director.md",
+      "source": "studio-tests/agents/leads/audio-director.md",
+      "sha256": "c6b26e30db68a0f9e381d29d6baaab1e689df37ca444adacaa7cd39fa2b25c8c",
+      "bytes": 8926,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/game-designer.md",
+      "source": "studio-tests/agents/leads/game-designer.md",
+      "sha256": "cbbec44b54fa4f5f0f1b77c15e4b470bcaeaf5d756f8d950865b9087ce15d49b",
+      "bytes": 9942,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/lead-programmer.md",
+      "source": "studio-tests/agents/leads/lead-programmer.md",
+      "sha256": "a6dd48551aaeaab8eb53408d91e1098543b62e84138023caf921b1e0ab3fefb4",
+      "bytes": 9639,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/level-designer.md",
+      "source": "studio-tests/agents/leads/level-designer.md",
+      "sha256": "be0712d18ef287ee3ca7d79eae3ca13029712617f999a8ffa4ef6911a47cc487",
+      "bytes": 9029,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/narrative-director.md",
+      "source": "studio-tests/agents/leads/narrative-director.md",
+      "sha256": "c7222b4318d02903ccc630d333380a564d19dc3f50a5c5b73dbf79bcc0b0d4e1",
+      "bytes": 10855,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/qa-lead.md",
+      "source": "studio-tests/agents/leads/qa-lead.md",
+      "sha256": "7c71027f182fda438ce5706eb05d506c5465443d5250e9ee401f94ec0bcd90c2",
+      "bytes": 10822,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/leads/systems-designer.md",
+      "source": "studio-tests/agents/leads/systems-designer.md",
+      "sha256": "f0b78717d447f187c6c6386f1d1b53d6d7dc692a9d906be56ec9ed4937b7d90c",
+      "bytes": 8931,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/analytics-engineer.md",
+      "source": "studio-tests/agents/operations/analytics-engineer.md",
+      "sha256": "b049881deb8d1e8aee561429bfa629f09105ee0fac7009f2cda7dbc1ba2dbd0f",
+      "bytes": 9225,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/community-manager.md",
+      "source": "studio-tests/agents/operations/community-manager.md",
+      "sha256": "28067a56ba32e921ff08a5c12e5f90826a15cd5a1be8909a65e6b8aa9052a8c7",
+      "bytes": 8416,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/devops-engineer.md",
+      "source": "studio-tests/agents/operations/devops-engineer.md",
+      "sha256": "de39d38707fafbe69cd2f655e7f8a5d8fe03279de98329f3a82fad6f50a35777",
+      "bytes": 8569,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/economy-designer.md",
+      "source": "studio-tests/agents/operations/economy-designer.md",
+      "sha256": "5f15893977ca5fad0247a7f82854d3dfa00aad5bc4be959cd9ee37255679ac49",
+      "bytes": 8287,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/live-ops-designer.md",
+      "source": "studio-tests/agents/operations/live-ops-designer.md",
+      "sha256": "92f3a45b4aac2bcb274a4b0f57c320ee5e5c1db4c023997ced74cdaed89b4a31",
+      "bytes": 7589,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/localization-lead.md",
+      "source": "studio-tests/agents/operations/localization-lead.md",
+      "sha256": "79b49b0a6f2e6776b86cd5cfe4cbb49ff0f25c01631b2cbffa704653206978b4",
+      "bytes": 8842,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/operations/release-manager.md",
+      "source": "studio-tests/agents/operations/release-manager.md",
+      "sha256": "472a9468172dc9d08d662af1d2c13956bd454a0ebdeae3cdbd8f4300bb2a1f86",
+      "bytes": 8503,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/qa/accessibility-specialist.md",
+      "source": "studio-tests/agents/qa/accessibility-specialist.md",
+      "sha256": "77ff0df3cd8a0b65e614b8c640b2d70804136393a5db0c398ef4c74289bc915b",
+      "bytes": 7376,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/qa/qa-tester.md",
+      "source": "studio-tests/agents/qa/qa-tester.md",
+      "sha256": "246d1cee86b309c5c2711b59d8fff002895a1a81601302ecef52efcc7d76ab3e",
+      "bytes": 9165,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/qa/security-engineer.md",
+      "source": "studio-tests/agents/qa/security-engineer.md",
+      "sha256": "76732c4bfe1219347505bf3cfb667f04479d7cf2d932e354d2f04645b0179e45",
+      "bytes": 8815,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/ai-programmer.md",
+      "source": "studio-tests/agents/specialists/ai-programmer.md",
+      "sha256": "c701ed1ae8a3f87c478deb4c82e7e336c3d1def0793e1b7672374dd4d52b1a67",
+      "bytes": 6402,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/engine-programmer.md",
+      "source": "studio-tests/agents/specialists/engine-programmer.md",
+      "sha256": "0f829659bb334246c63f51c50b626785b4e586ea5af2d0e1a34e60034744aafe",
+      "bytes": 5903,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/gameplay-programmer.md",
+      "source": "studio-tests/agents/specialists/gameplay-programmer.md",
+      "sha256": "a76e74089b5b2203fe9cee5588f5450c949866486800b8aebf1dc56ede73f5e2",
+      "bytes": 5830,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/network-programmer.md",
+      "source": "studio-tests/agents/specialists/network-programmer.md",
+      "sha256": "4568344d6e9b673cd221523cbb4f061804cbc5d4cb7f0b323f614a730a3f5e45",
+      "bytes": 6227,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/performance-analyst.md",
+      "source": "studio-tests/agents/specialists/performance-analyst.md",
+      "sha256": "0a882538641836c3ea9cf1edd71c96153f20fa640a5387ed28f6976ef02ed6d2",
+      "bytes": 6840,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/prototyper.md",
+      "source": "studio-tests/agents/specialists/prototyper.md",
+      "sha256": "0607acf3a4437aa22b9fc92e447e8b422dae242ec861a2d0e6421e998585730c",
+      "bytes": 9312,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/sound-designer.md",
+      "source": "studio-tests/agents/specialists/sound-designer.md",
+      "sha256": "67207fccaa78af45045de011d9da0191977462272bf6276b29723b538603d68e",
+      "bytes": 6067,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/technical-artist.md",
+      "source": "studio-tests/agents/specialists/technical-artist.md",
+      "sha256": "1a21a18be7fb35fc9ce8fc11e168a051e5778aa575dc9f788e01739c279e0430",
+      "bytes": 6141,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/tools-programmer.md",
+      "source": "studio-tests/agents/specialists/tools-programmer.md",
+      "sha256": "e3ff4ee969d4a0d0e599213d44b9abab58324625a05ec833f3def2c6653f40f7",
+      "bytes": 6214,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/ui-programmer.md",
+      "source": "studio-tests/agents/specialists/ui-programmer.md",
+      "sha256": "366d734758484aa8f919e5e6c1961e4866bc5243af9158e5cfc06793ac5df940",
+      "bytes": 5883,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/ux-designer.md",
+      "source": "studio-tests/agents/specialists/ux-designer.md",
+      "sha256": "fe5183cb99f353d8af3c1ee13e1cb6d627c3059323c29c54b60a5ee286dd1716",
+      "bytes": 6768,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/world-builder.md",
+      "source": "studio-tests/agents/specialists/world-builder.md",
+      "sha256": "ad06ca27f1e012e9af42bcdb5137f900e473e0ec218b70af32df9d2e9b7c8771",
+      "bytes": 8096,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/agents/specialists/writer.md",
+      "source": "studio-tests/agents/specialists/writer.md",
+      "sha256": "77ef1ef9f7eeaa63183362c1b33cd0f44e39871bf12c7a8573235e4822a02953",
+      "bytes": 7783,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/asset-audit.md",
+      "source": "studio-tests/skills/analysis/asset-audit.md",
+      "sha256": "0f193d0e79f362513d1b56077cf5d0bad970cc50c4cdf45a477451a5b57add63",
+      "bytes": 16136,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/balance-check.md",
+      "source": "studio-tests/skills/analysis/balance-check.md",
+      "sha256": "2062539cfe4ac1c4612f7d3319b0826f310f830cc06f3e9fd5f9dc5b83153cff",
+      "bytes": 12815,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/code-review.md",
+      "source": "studio-tests/skills/analysis/code-review.md",
+      "sha256": "9e430b216981e8d5ee94e396b213b1d9d0aaaf166eb4e9c79d60591580cef23c",
+      "bytes": 14683,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/consistency-check.md",
+      "source": "studio-tests/skills/analysis/consistency-check.md",
+      "sha256": "2817a470a8c4ecc98872a24103c2a1fd86a3226e7f0d4051f2b376881abdccd4",
+      "bytes": 18510,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/content-audit.md",
+      "source": "studio-tests/skills/analysis/content-audit.md",
+      "sha256": "3f1658f3459cfd41c0ecba4207c2f899e6529d95bac9ad5307acca502db571d9",
+      "bytes": 15532,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/estimate.md",
+      "source": "studio-tests/skills/analysis/estimate.md",
+      "sha256": "3dec6c2683299d5e36113cd1b2d62463d8a4a83649da408880a8d8e73de01cd7",
+      "bytes": 9732,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/perf-profile.md",
+      "source": "studio-tests/skills/analysis/perf-profile.md",
+      "sha256": "c5bbf2fbb8d3a88b410ea24a2a199d095eee4306b64bfce3a6d782ae168d5544",
+      "bytes": 15620,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/scope-check.md",
+      "source": "studio-tests/skills/analysis/scope-check.md",
+      "sha256": "8cbefee49fb6decd23ae2713f95d7fd4b30a440e4a3ded9c77e285418a26c772",
+      "bytes": 10260,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/security-audit.md",
+      "source": "studio-tests/skills/analysis/security-audit.md",
+      "sha256": "f7b88a3bfbd50fa0308e3f405c1db206af3c9f07663d3bf827e0c20142177d2a",
+      "bytes": 16665,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/tech-debt.md",
+      "source": "studio-tests/skills/analysis/tech-debt.md",
+      "sha256": "bf0d389214453d0da41f84c7e32eb8e309e7a16a01bd8a0c92619d7c44c01b1a",
+      "bytes": 15514,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/test-evidence-review.md",
+      "source": "studio-tests/skills/analysis/test-evidence-review.md",
+      "sha256": "105036e873a9dab05fafbde554fd88652296a15686ea78bd43e521696650e864",
+      "bytes": 17226,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/analysis/test-flakiness.md",
+      "source": "studio-tests/skills/analysis/test-flakiness.md",
+      "sha256": "b02829ba5858a9988f031f9bb41217c9008a8fee20a47f97f62cdfaf29e9dd8b",
+      "bytes": 11188,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/architecture-decision.md",
+      "source": "studio-tests/skills/authoring/architecture-decision.md",
+      "sha256": "123b779fc84d9d4578aaa6c9dc30d2eb68a129b961d0d86f3d24279366bd5f01",
+      "bytes": 19200,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/art-bible.md",
+      "source": "studio-tests/skills/authoring/art-bible.md",
+      "sha256": "9dd9fdbc24870f4c114a9c32c837b2d6703d29e0f49a31e5deb8dfa6ce16eff3",
+      "bytes": 16924,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/create-architecture.md",
+      "source": "studio-tests/skills/authoring/create-architecture.md",
+      "sha256": "af6a753e52c6672c201e3dd84d5da3172cd31c1d5c7295717cf923b884b37358",
+      "bytes": 20274,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/design-system.md",
+      "source": "studio-tests/skills/authoring/design-system.md",
+      "sha256": "04dfd5def62b517c6447360c39a883d68fb346e485ffca52fbc50c91944703cc",
+      "bytes": 25006,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/quick-design.md",
+      "source": "studio-tests/skills/authoring/quick-design.md",
+      "sha256": "899402b5ad78a9fb1a67a1203b407a98bb835a345859c1762c175a8570e2437e",
+      "bytes": 12579,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/ux-design.md",
+      "source": "studio-tests/skills/authoring/ux-design.md",
+      "sha256": "50e7baaf018aece5acb6980892b95b587802afda7e667a6c37fa52d5fbcd2715",
+      "bytes": 15660,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/authoring/ux-review.md",
+      "source": "studio-tests/skills/authoring/ux-review.md",
+      "sha256": "c0ddde3bccfcc1083a8bce3fad7154d66247558a6cdb804b0abf97afe49f9941",
+      "bytes": 12792,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/gate/gate-check.md",
+      "source": "studio-tests/skills/gate/gate-check.md",
+      "sha256": "f60a05b9b652f35276ac1bc64e56aa0389328e218b4d7436832458b6b35497af",
+      "bytes": 24490,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/create-control-manifest.md",
+      "source": "studio-tests/skills/pipeline/create-control-manifest.md",
+      "sha256": "78809855ae853e9c8d37d3396e8aa43d20defa809c3093c462dba59de4fdadaa",
+      "bytes": 12125,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/create-epics.md",
+      "source": "studio-tests/skills/pipeline/create-epics.md",
+      "sha256": "d4410f344e2d7fb4808eba4ffd5792e28bb9876f630e14e895f3d2dfb4ee8b2a",
+      "bytes": 16159,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/create-stories.md",
+      "source": "studio-tests/skills/pipeline/create-stories.md",
+      "sha256": "63d4fc1465998fe5c1e3e5d1ffb898b96db4be7c120b6cb6666f7467414ed874",
+      "bytes": 17696,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/dev-story.md",
+      "source": "studio-tests/skills/pipeline/dev-story.md",
+      "sha256": "be01647eea6379973bc10160f5a17928cf483c1f7859b17757065930aa406f08",
+      "bytes": 25678,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/map-systems.md",
+      "source": "studio-tests/skills/pipeline/map-systems.md",
+      "sha256": "088b340a41cf077cbc481272c9de215cb2edf5dcf617ad787fbfee42c43549b5",
+      "bytes": 14707,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/propagate-design-change.md",
+      "source": "studio-tests/skills/pipeline/propagate-design-change.md",
+      "sha256": "16f9d695d02a52f77e55a28bbf64a791dff85c50bc6eb0d7be747cc62336bc3b",
+      "bytes": 13420,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/pipeline/vertical-slice.md",
+      "source": "studio-tests/skills/pipeline/vertical-slice.md",
+      "sha256": "875a98818a06741dcfb311470fa721c362d0adc412ac06ca5cf28feff430695c",
+      "bytes": 16224,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/readiness/story-done.md",
+      "source": "studio-tests/skills/readiness/story-done.md",
+      "sha256": "1e54ac75bddaf629e4ab90bace87b04dab5691888d295840f1e05a4877d0a03c",
+      "bytes": 22159,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/readiness/story-readiness.md",
+      "source": "studio-tests/skills/readiness/story-readiness.md",
+      "sha256": "95bfcee09993f04bf0305b749ff9c780e0b62f090f55bbcb1190f6ff32a3d929",
+      "bytes": 20016,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/review/architecture-review.md",
+      "source": "studio-tests/skills/review/architecture-review.md",
+      "sha256": "b38752a83f377c04fad6907c4537b0dac32ad1e989262c60d732e83d4238afbc",
+      "bytes": 13321,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/review/design-review.md",
+      "source": "studio-tests/skills/review/design-review.md",
+      "sha256": "98ed1185c48c5eae42500a76b3ea1fdedf813eb4a0c18f72b8f4d282273313f7",
+      "bytes": 13589,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/review/review-all-gdds.md",
+      "source": "studio-tests/skills/review/review-all-gdds.md",
+      "sha256": "b8cd84b8931f5520ef047a87fc4e1e966b16a385a1d19b9a88b4b9ef22931b61",
+      "bytes": 20060,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/sprint/milestone-review.md",
+      "source": "studio-tests/skills/sprint/milestone-review.md",
+      "sha256": "1efc5c4594cc332c2dbb458a68dcb01032b6656bc883c7a39b3eaa8c7f9abb91",
+      "bytes": 14782,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/sprint/patch-notes.md",
+      "source": "studio-tests/skills/sprint/patch-notes.md",
+      "sha256": "61ff063017027dc03cc7786cfb18880389a5f5a7ad4e57d8e6d64eb97e8fe5b0",
+      "bytes": 12976,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/sprint/retrospective.md",
+      "source": "studio-tests/skills/sprint/retrospective.md",
+      "sha256": "af713aa45fa19b44caf14adb964d2d4591072c831936553dd5e0756f79192591",
+      "bytes": 13222,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/sprint/sprint-plan.md",
+      "source": "studio-tests/skills/sprint/sprint-plan.md",
+      "sha256": "e63a18792e019c6b288b2878d6134fea9d83c8ae856013722952be0fbdadd8da",
+      "bytes": 15185,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/sprint/sprint-status.md",
+      "source": "studio-tests/skills/sprint/sprint-status.md",
+      "sha256": "3cb349ce5023205bece837b5bd0065f49a8d42871a3c843581e9d8f1a9b0bcb2",
+      "bytes": 12238,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/sprint/write-changelog.md",
+      "source": "studio-tests/skills/sprint/write-changelog.md",
+      "sha256": "473d78b9573fca82b9c158aaf1c9245645c081a77513cb00ed1f5ea25f287342",
+      "bytes": 12498,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-audio.md",
+      "source": "studio-tests/skills/team/team-audio.md",
+      "sha256": "8a620ea397b4c091637c5d497cd83401093f167c7dcc6ade3e37c2bc8ad08a9a",
+      "bytes": 17851,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-combat.md",
+      "source": "studio-tests/skills/team/team-combat.md",
+      "sha256": "120e1645e96c45ef7980077053b08b8358ab7dc6cfb67291993dcbd135f91bc1",
+      "bytes": 15649,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-level.md",
+      "source": "studio-tests/skills/team/team-level.md",
+      "sha256": "f9db82e6c85da0a6d44dc2f2e1931c329d08aed26e82299e75f8eea40bb0446c",
+      "bytes": 15482,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-live-ops.md",
+      "source": "studio-tests/skills/team/team-live-ops.md",
+      "sha256": "f34898378ccee074f881b81b613ff391441b60adcec5e7accf03cc19e6e14800",
+      "bytes": 15330,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-narrative.md",
+      "source": "studio-tests/skills/team/team-narrative.md",
+      "sha256": "dd51571fa085e8427f6259a2183ba781bb8c55d27a2b866114f477e6a8e2ee43",
+      "bytes": 18673,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-polish.md",
+      "source": "studio-tests/skills/team/team-polish.md",
+      "sha256": "38d2e44375d76ae1916cbd055715a92a54f4c5b59b3b5bc525073da434ba3480",
+      "bytes": 24358,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-qa.md",
+      "source": "studio-tests/skills/team/team-qa.md",
+      "sha256": "7d94dd0f55db8306e89aa308ea2421dbb079ece28056b95e099026837f8f943f",
+      "bytes": 25677,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-release.md",
+      "source": "studio-tests/skills/team/team-release.md",
+      "sha256": "07090124cc78550461623d25f3530b2641de399ba42aef150f4f40d34332d22d",
+      "bytes": 22479,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/team/team-ui.md",
+      "source": "studio-tests/skills/team/team-ui.md",
+      "sha256": "1da29028cf478fd3fc1227c8eba7b2b14e5ce0f1b7c4e2613931bb47888539bc",
+      "bytes": 17828,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/adopt.md",
+      "source": "studio-tests/skills/utility/adopt.md",
+      "sha256": "f0c85679625190d4edfcfb87530c07be2470839734d1c919d03ad4255992cee3",
+      "bytes": 15311,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/asset-spec.md",
+      "source": "studio-tests/skills/utility/asset-spec.md",
+      "sha256": "cf6d733f7d5dc918f0546b52456928a5b9533567dbb60329cd2e842dfc3fa6aa",
+      "bytes": 13563,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/brainstorm.md",
+      "source": "studio-tests/skills/utility/brainstorm.md",
+      "sha256": "e4fba5bb78bc9f003d0c948e66288e0b1387fd117974286382662c44161e8116",
+      "bytes": 15386,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/bug-report.md",
+      "source": "studio-tests/skills/utility/bug-report.md",
+      "sha256": "6f5a8d99059d7de808df14d495a9d27cd963725891b8c0b6d951090208414d1b",
+      "bytes": 15245,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/bug-triage.md",
+      "source": "studio-tests/skills/utility/bug-triage.md",
+      "sha256": "d58e903f0644512b1c9a734ed2693b6df6f726623f872272bc4857438ddb411c",
+      "bytes": 11111,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/cut.md",
+      "source": "studio-tests/skills/utility/cut.md",
+      "sha256": "23914628546c3f4e678b5a5395c6ea9bf84f2bbae552800f3d5b3e1ae732ba16",
+      "bytes": 9208,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/day-one-patch.md",
+      "source": "studio-tests/skills/utility/day-one-patch.md",
+      "sha256": "7c67d0f58df79a70b80b2b3a19864d7b51d322f1170052230f978945401f7d78",
+      "bytes": 12729,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/hotfix.md",
+      "source": "studio-tests/skills/utility/hotfix.md",
+      "sha256": "f9574f93eaa13831c91204815e1cbe50cc4eade3c46113fd2e990c755650b5ea",
+      "bytes": 14210,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/launch-checklist.md",
+      "source": "studio-tests/skills/utility/launch-checklist.md",
+      "sha256": "91c488c91122b0bd847bd8dc644a08f9978b5b07c2540998f6090aee9a5845ff",
+      "bytes": 14546,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/localize.md",
+      "source": "studio-tests/skills/utility/localize.md",
+      "sha256": "a88e0f6244513952ca1d61751b56051182a754fd3403ab135941390514bb8d90",
+      "bytes": 11115,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/next-step.md",
+      "source": "studio-tests/skills/utility/next-step.md",
+      "sha256": "0c772ddb69f1eb56390786e193bbddb8ba59d11e2945cb6acb9417eeabed9bf4",
+      "bytes": 18565,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/onboard.md",
+      "source": "studio-tests/skills/utility/onboard.md",
+      "sha256": "1f22f729340f16ab66f07dfcde4c4caeca60d2112a34786a08228aa0afbe188b",
+      "bytes": 9547,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/playtest-report.md",
+      "source": "studio-tests/skills/utility/playtest-report.md",
+      "sha256": "585169ec053d52067419bf3253e001beb1faf9736477a25a003097bda0cb0297",
+      "bytes": 10338,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/project-settings.md",
+      "source": "studio-tests/skills/utility/project-settings.md",
+      "sha256": "cab4f04a9f7b3ae5eca19e54a970bd043092cd1e8aab1876ff042b9a9e12841a",
+      "bytes": 12430,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/project-stage-detect.md",
+      "source": "studio-tests/skills/utility/project-stage-detect.md",
+      "sha256": "d62a1c648a0c9d9811ebba021c1964782ad37c4462dc8bf73b898c6a35f7d6a6",
+      "bytes": 13990,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/prototype.md",
+      "source": "studio-tests/skills/utility/prototype.md",
+      "sha256": "1b29854394fc3156eb43e9d4671b3b2e1bcd1689e54bccfc8bedcefca6852ad7",
+      "bytes": 26788,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/qa-plan.md",
+      "source": "studio-tests/skills/utility/qa-plan.md",
+      "sha256": "27b0b7420f313197db6f652ae0a5fd78495bd485d9a61804c065183b5bb6129f",
+      "bytes": 9442,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/regression-suite.md",
+      "source": "studio-tests/skills/utility/regression-suite.md",
+      "sha256": "b7ee6135c20d9e3a234336f70e540fcce6e5fe2666ad339e402bf43b16faf16a",
+      "bytes": 12553,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/release-checklist.md",
+      "source": "studio-tests/skills/utility/release-checklist.md",
+      "sha256": "bae5f2d05cb6e2ab03d2c699dc746897b3eded7b95537a23d1ab5dec3b55953a",
+      "bytes": 13448,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/reverse-document.md",
+      "source": "studio-tests/skills/utility/reverse-document.md",
+      "sha256": "e35ba3207e726a208f8f583a1d58fa86e163f6f37168ec5fe7825bed5eb17424",
+      "bytes": 13683,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/setup-engine.md",
+      "source": "studio-tests/skills/utility/setup-engine.md",
+      "sha256": "d553c27b51846649d3a6479634f9cfc5c043065f8c88536aeb1a570b1d5165d1",
+      "bytes": 19364,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/skill-improve.md",
+      "source": "studio-tests/skills/utility/skill-improve.md",
+      "sha256": "7baec5954f49f9edb93d006e7232b7fb6bcb26e2d76527853b1c7177b63ca7ee",
+      "bytes": 8037,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/skill-test.md",
+      "source": "studio-tests/skills/utility/skill-test.md",
+      "sha256": "f369792bc817991042f5a197912525177a981b8c30f9d5e7becae8ee06a1257d",
+      "bytes": 10277,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/smoke-check.md",
+      "source": "studio-tests/skills/utility/smoke-check.md",
+      "sha256": "b0ccbcb50d8f235799673d7d13e59a4382a904305586e9f1b36dc0c9a1d70514",
+      "bytes": 23296,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/soak-test.md",
+      "source": "studio-tests/skills/utility/soak-test.md",
+      "sha256": "9b944034a6d66fb214149bb4e3fd8433a595856c11f9096484517ed41995e358",
+      "bytes": 10438,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/start.md",
+      "source": "studio-tests/skills/utility/start.md",
+      "sha256": "f584647700a8413ea6085fec0979adc40abf1a0458df9435f55fff4d88a57b30",
+      "bytes": 23320,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/test-helpers.md",
+      "source": "studio-tests/skills/utility/test-helpers.md",
+      "sha256": "a68a12d9e9fa26536c8a5af7fc8351f1064d3d8ceec538c647dd456ffc2c1390",
+      "bytes": 10685,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/specs/skills/utility/test-setup.md",
+      "source": "studio-tests/skills/utility/test-setup.md",
+      "sha256": "2e5d3f33b0d2d985a37b9497d4699941a3dffe3f580d5d7b319c5fd64bb658f7",
+      "bytes": 9264,
+      "kind": "qa-spec",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/templates/agent-test-spec.md",
+      "source": "studio-tests/templates/agent-test-spec.md",
+      "sha256": "99f79aaa2b909ff48854a26ec034599376259b4a88fc4334b5dcf4ae53f6037a",
+      "bytes": 5140,
+      "kind": "qa-template",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/qa/templates/skill-test-spec.md",
+      "source": "studio-tests/templates/skill-test-spec.md",
+      "sha256": "ca4e394c7ccdf350eeab80612738a91d27e8c54fa21390787743bc09434fe8f5",
+      "bytes": 5487,
+      "kind": "qa-template",
+      "origin": "adapted"
     },
     {
       "path": "studio/rules/INDEX.md",
@@ -2480,6 +3524,534 @@
       "bytes": 716,
       "kind": "rule",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/scaffold/design/AGENTS.md",
+      "source": "design/CLAUDE.md",
+      "sha256": "814869b879a23b6b850ba05db1c92ff0aebae42cd186b63a3edcd2e574086022",
+      "bytes": 3006,
+      "kind": "project-guidance",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/design/registry/entities.yaml",
+      "source": "design/registry/entities.yaml",
+      "sha256": "2a9ffe8ac630f6189d12522a01e41093f9eadf09ca65bd9d805d346b69b0975d",
+      "bytes": 8116,
+      "kind": "project-scaffold",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/AGENTS.md",
+      "source": "docs/CLAUDE.md",
+      "sha256": "c32138479e95a1d7faf23279e5599b1500ed965a0728f5643bdc076d41e11f75",
+      "bytes": 1509,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/COLLABORATIVE-DESIGN-PRINCIPLE.md",
+      "source": "docs/COLLABORATIVE-DESIGN-PRINCIPLE.md",
+      "sha256": "3d9c8e9969e22824bef11c3adf30ad3f94c4d0ac05c80fb8d7b10a3714424f11",
+      "bytes": 22473,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/WORKFLOW-GUIDE.md",
+      "source": "docs/WORKFLOW-GUIDE.md",
+      "sha256": "7de9b573efa4a1f73c72975934a094bf3c95156155643b64ccdc2012720ce319",
+      "bytes": 71226,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/architecture/tr-registry.yaml",
+      "source": "docs/architecture/tr-registry.yaml",
+      "sha256": "ba54fca3e83ccd349c86aae1a55c1645154271de3f033f786fe4374038eb928b",
+      "bytes": 2879,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/README.md",
+      "source": "docs/engine-reference/README.md",
+      "sha256": "3c1b8cd158a2b50f7277df97b4072ead47b4e459518c03d39ae324f6dc5997f2",
+      "bytes": 2794,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/VERSION.md",
+      "source": "docs/engine-reference/godot/VERSION.md",
+      "sha256": "ca3522430fd4e93d2d786f1d9292c5debb264208fc2067092e1cf6eafe44897f",
+      "bytes": 2394,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/breaking-changes.md",
+      "source": "docs/engine-reference/godot/breaking-changes.md",
+      "sha256": "6d566ed89500235f1935aef48ddf66bb7677e16d0f98ea4de2a977e21eeafdca",
+      "bytes": 10616,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/current-best-practices.md",
+      "source": "docs/engine-reference/godot/current-best-practices.md",
+      "sha256": "a4d5aecc4512efc54bbe953ba4df9914a1a74c9d5d7343f612f74b7294c7054d",
+      "bytes": 12060,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/deprecated-apis.md",
+      "source": "docs/engine-reference/godot/deprecated-apis.md",
+      "sha256": "1a66684256189c9e11900a9ce1e948a9ad84459dcaaa26ef76bc775499832f98",
+      "bytes": 3872,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/animation.md",
+      "source": "docs/engine-reference/godot/modules/animation.md",
+      "sha256": "3f309b298a442ee5e19b9d3f036a12f5f0d5cc8c70b76c9f148542471421ebbf",
+      "bytes": 3061,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/audio.md",
+      "source": "docs/engine-reference/godot/modules/audio.md",
+      "sha256": "e346e34f63b48d04b04d055bdc64f02767f06368065d959940d923212215b18f",
+      "bytes": 2671,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/input.md",
+      "source": "docs/engine-reference/godot/modules/input.md",
+      "sha256": "2aada941fbd899c7d16651d0fc29658010fd38f8ffa8b2c1b6587193e9d12dc4",
+      "bytes": 3058,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/navigation.md",
+      "source": "docs/engine-reference/godot/modules/navigation.md",
+      "sha256": "75bab2ba713a946ffe1dff6438179205b9743193b27013d791ca6d359fc748ef",
+      "bytes": 3446,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/networking.md",
+      "source": "docs/engine-reference/godot/modules/networking.md",
+      "sha256": "0c268b5fdeb6c592c19fb9e342a419ef3ed4436fbd490bd4c73e0bd7bad43259",
+      "bytes": 2579,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/physics.md",
+      "source": "docs/engine-reference/godot/modules/physics.md",
+      "sha256": "c4a3ef5417e634a207e2ecedc1ff457512c50974534cae2d7636536bf52eef77",
+      "bytes": 3290,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/rendering.md",
+      "source": "docs/engine-reference/godot/modules/rendering.md",
+      "sha256": "a504d88f0536dda804e819373b11624669bce245f74c90292461c9efb9ec96aa",
+      "bytes": 4468,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/godot/modules/ui.md",
+      "source": "docs/engine-reference/godot/modules/ui.md",
+      "sha256": "cdd6f0d69706c057a7c051a80eb60262fc2c5348ffdc62d9f59139a2269dbb1c",
+      "bytes": 3677,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/PLUGINS.md",
+      "source": "docs/engine-reference/unity/PLUGINS.md",
+      "sha256": "634f012d107d5cd4185b537507729f81aa182de09987c52c1f3309f117c0b7e8",
+      "bytes": 8696,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/VERSION.md",
+      "source": "docs/engine-reference/unity/VERSION.md",
+      "sha256": "115bd52ba5009cf3590c80ebba801fcccd15a3d460855b6a7dafcac1d3f321d2",
+      "bytes": 7839,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/breaking-changes.md",
+      "source": "docs/engine-reference/unity/breaking-changes.md",
+      "sha256": "18552463ef012450a493ec20046e0722bc53b629116caf1b482c0e076aa41391",
+      "bytes": 4051,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/current-best-practices.md",
+      "source": "docs/engine-reference/unity/current-best-practices.md",
+      "sha256": "4a49203b4f33d35fded2771758d4dab0b0d28fc75de3a3191fc5a2c31b7af1e8",
+      "bytes": 10182,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/deprecated-apis.md",
+      "source": "docs/engine-reference/unity/deprecated-apis.md",
+      "sha256": "e72ebe44b37c85aa9bf45123aad31425d3170889b59723ce3420cea2558ba691",
+      "bytes": 4409,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/animation.md",
+      "source": "docs/engine-reference/unity/modules/animation.md",
+      "sha256": "a34f5c692dee08f1f1f3d805fd79a14957ca5443ecf6a06e446ec5af5bdd882b",
+      "bytes": 6460,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/audio.md",
+      "source": "docs/engine-reference/unity/modules/audio.md",
+      "sha256": "a4b9cc6ea8d8e4d662698cebad19739d5d044440148e05bb37e82098ce971002",
+      "bytes": 6029,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/input.md",
+      "source": "docs/engine-reference/unity/modules/input.md",
+      "sha256": "5763459442ecbbb843b90e6deb8955e76f4dcc5c44ce9911d2300994a1ad390a",
+      "bytes": 7575,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/navigation.md",
+      "source": "docs/engine-reference/unity/modules/navigation.md",
+      "sha256": "fa9fa5e442a97282c83ab17a86a22b5afd610ab604f7f4c516953d77f32edcc2",
+      "bytes": 7277,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/networking.md",
+      "source": "docs/engine-reference/unity/modules/networking.md",
+      "sha256": "bae4446e74e369bc0d854f3f1db0627a2c761a44414cb951d429547e4893be32",
+      "bytes": 7531,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/physics.md",
+      "source": "docs/engine-reference/unity/modules/physics.md",
+      "sha256": "695a063419773551158803d264e2fea534cdab8f7638e4a4052af8e3201252b2",
+      "bytes": 6145,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/rendering.md",
+      "source": "docs/engine-reference/unity/modules/rendering.md",
+      "sha256": "0e92faf290529cf7d01512e40b501fb8fd908a5a65eb24512bd541aef875e47f",
+      "bytes": 5682,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/modules/ui.md",
+      "source": "docs/engine-reference/unity/modules/ui.md",
+      "sha256": "eb562e228579a79d5bd7cd90dbfe3b885098f413399a50e56b920811ecd0e34a",
+      "bytes": 7676,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/plugins/addressables.md",
+      "source": "docs/engine-reference/unity/plugins/addressables.md",
+      "sha256": "7d816932c765ddde59e1c0739ad813c9dccb3d8b9d098c761469300f8b9e8286",
+      "bytes": 8222,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/plugins/cinemachine.md",
+      "source": "docs/engine-reference/unity/plugins/cinemachine.md",
+      "sha256": "015401a08d7e56729b57d58509ba73c31265134b6b75c33f9fb896e81192571a",
+      "bytes": 7179,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unity/plugins/dots-entities.md",
+      "source": "docs/engine-reference/unity/plugins/dots-entities.md",
+      "sha256": "2f25288586c23be8ab02d8d575fa4ec0ffda1bc9b767f60ccbe21d6c7fc7b9e1",
+      "bytes": 9193,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/PLUGINS.md",
+      "source": "docs/engine-reference/unreal/PLUGINS.md",
+      "sha256": "54f29315bda8b3c1c2b69de0aec0551aff34b430629b78839d9588417381257e",
+      "bytes": 11771,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/VERSION.md",
+      "source": "docs/engine-reference/unreal/VERSION.md",
+      "sha256": "ede0f05e5e932f9dd3c95f3cabb25922b20b6d8eff1001c8e995ad2d46b606da",
+      "bytes": 7051,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/breaking-changes.md",
+      "source": "docs/engine-reference/unreal/breaking-changes.md",
+      "sha256": "a09644018f1d4a44d6230f4001d8bfb75e52c13dfabd068d2ee247a5e87c844c",
+      "bytes": 10437,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/current-best-practices.md",
+      "source": "docs/engine-reference/unreal/current-best-practices.md",
+      "sha256": "3a368803c41a2d798b560a76633a18a7c684a9c538b33f08949897761a6856bd",
+      "bytes": 16698,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/deprecated-apis.md",
+      "source": "docs/engine-reference/unreal/deprecated-apis.md",
+      "sha256": "0241d87b3e535fe5a9f01dff811534ada50073165e1caa3e4cdd5c36a4deb400",
+      "bytes": 8572,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/animation.md",
+      "source": "docs/engine-reference/unreal/modules/animation.md",
+      "sha256": "cdcd87543de1af981725c3cd6f799a265d8d4c655cb597c6ada51199701b4212",
+      "bytes": 7446,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/audio.md",
+      "source": "docs/engine-reference/unreal/modules/audio.md",
+      "sha256": "9921b8365938258d013562260342024dbdb22124cd6b1af12cde41118e5881d2",
+      "bytes": 7063,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/input.md",
+      "source": "docs/engine-reference/unreal/modules/input.md",
+      "sha256": "9028f94eba067676e67334ff45b243c00498e7a2ff8b040fee797a365f05707a",
+      "bytes": 8154,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/navigation.md",
+      "source": "docs/engine-reference/unreal/modules/navigation.md",
+      "sha256": "36386a8039dd01cb2caf523721b7f24b99b7b8b43c52c727468daae9da67d2e8",
+      "bytes": 7887,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/networking.md",
+      "source": "docs/engine-reference/unreal/modules/networking.md",
+      "sha256": "7a93652c397952bc621db78835cf3b5625775b916846c4880bb41dcdbc273830",
+      "bytes": 10247,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/physics.md",
+      "source": "docs/engine-reference/unreal/modules/physics.md",
+      "sha256": "1b6e37e0cfb7082801a84c9b6b388de3c72a4790f0c304a52be4d9b9f489574d",
+      "bytes": 6981,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/rendering.md",
+      "source": "docs/engine-reference/unreal/modules/rendering.md",
+      "sha256": "f482041dd302712d15d1dcccf4822ac8551c6359fbcfcbbbf119016626623c7b",
+      "bytes": 10126,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/modules/ui.md",
+      "source": "docs/engine-reference/unreal/modules/ui.md",
+      "sha256": "ce3dd69d610a7421c5310dbe92d64e6f07aed8e0c8b3b1c902726ea1f128c2a3",
+      "bytes": 7571,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/plugins/common-ui.md",
+      "source": "docs/engine-reference/unreal/plugins/common-ui.md",
+      "sha256": "22670acf08273611d853bf8c5e54aa4c65247ddced56a596e49da12de8e16806",
+      "bytes": 10261,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/plugins/gameplay-ability-system.md",
+      "source": "docs/engine-reference/unreal/plugins/gameplay-ability-system.md",
+      "sha256": "479e58deafd02521d7b1fc9172e0dd657004843d9660681307633762e0ff2624",
+      "bytes": 13493,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/plugins/gameplay-camera-system.md",
+      "source": "docs/engine-reference/unreal/plugins/gameplay-camera-system.md",
+      "sha256": "e5e7b45e383eba6f8c9d2f59bc58440e63edb360df6d49b7790997bb7dcac067",
+      "bytes": 7695,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/unreal/plugins/pcg.md",
+      "source": "docs/engine-reference/unreal/plugins/pcg.md",
+      "sha256": "85d602c2457c95b8e484393a9ed6950e662a595e23fa8d5eadbb2e2390c0098f",
+      "bytes": 7939,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/VERSION.md",
+      "source": "docs/engine-reference/web/VERSION.md",
+      "sha256": "7fb1e96270f22385ae09cc5d99a75fe767e11ede02dc084a896e1f29cf23f10d",
+      "bytes": 5229,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/breaking-changes.md",
+      "source": "docs/engine-reference/web/breaking-changes.md",
+      "sha256": "b85eb829bfef60ae01db3e7cc85f159029dd1348c7cc8bd92b92fb3090d0a30c",
+      "bytes": 9615,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/current-best-practices.md",
+      "source": "docs/engine-reference/web/current-best-practices.md",
+      "sha256": "5e8325198ee808413e1a9abf11d2c6796740e1f5b6e63dcdcf26f38bc37ae623",
+      "bytes": 7089,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/deprecated-apis.md",
+      "source": "docs/engine-reference/web/deprecated-apis.md",
+      "sha256": "53b2b77643689099030f6d43cd61bb6ada30d7fbba762c7c3e5c6d4e4a57d8ba",
+      "bytes": 5633,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/phaser.md",
+      "source": "docs/engine-reference/web/phaser.md",
+      "sha256": "6aa95f1e9f0fa6b6660419809c425ce863721bcd6356f3b2c16b2d85e538c6e9",
+      "bytes": 4472,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/pixijs.md",
+      "source": "docs/engine-reference/web/pixijs.md",
+      "sha256": "f772e3973cdcc1e0bc412fe1c32b0dd67ace5bd9425381d9f74347995b62fd88",
+      "bytes": 3719,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/engine-reference/web/threejs.md",
+      "source": "docs/engine-reference/web/threejs.md",
+      "sha256": "1cc64612b744fc9094a1f3a40dd603c4a72d2669a94550f70e838ae9e514090b",
+      "bytes": 4504,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/migration-guide-v1.1.md",
+      "source": "docs/migration-guide-v1.1.md",
+      "sha256": "2a1020f7a09a30f6f692197d013600d3851561ca6ebd31b12a79db693c10c37e",
+      "bytes": 6750,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/registry/architecture.yaml",
+      "source": "docs/registry/architecture.yaml",
+      "sha256": "995d2ddd997f96ab70efac8caa8100cd25aedaefea5470a0749bb09375a2064a",
+      "bytes": 8936,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/docs/skill-flow-diagrams.md",
+      "source": "docs/skill-flow-diagrams.md",
+      "sha256": "664519fefcc11da5134c538b70d10aabf2255263c9cf9447d4137c12760d998e",
+      "bytes": 26130,
+      "kind": "project-doc",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/scaffold/production/.gdignore",
+      "source": "production/.gdignore",
+      "sha256": "fb2bc70c9ed16996ebef2a5d9cb94940551cccfebc7c57b984d5c9896e14f8fb",
+      "bytes": 159,
+      "kind": "project-scaffold",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scaffold/production/session-state/.gitkeep",
+      "source": "production/session-state/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "kind": "project-scaffold",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scaffold/src/.gitkeep",
+      "source": "src/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "kind": "project-scaffold",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/scaffold/src/AGENTS.md",
+      "source": "src/CLAUDE.md",
+      "sha256": "00894e1e3d24d400d1bef345e7767bf97ea8063d963119723d156671a93bae80",
+      "bytes": 1475,
+      "kind": "project-guidance",
+      "origin": "adapted"
     },
     {
       "path": "studio/scripts/adr-dep-graph.sh",
@@ -2828,8 +4400,8 @@
     {
       "path": "studio/scripts/set-stage.sh",
       "source": ".claude/scripts/set-stage.sh",
-      "sha256": "ce580f5943851e11f0655b0996a9e079318c151a6ee8ee096842ba767d863135",
-      "bytes": 13827,
+      "sha256": "2a0c905f5d75fd7f1a4aa5eed801a21a2d37b92455b4ba2910cbc517103915b3",
+      "bytes": 13588,
       "kind": "script",
       "origin": "upstream"
     },
@@ -3700,8 +5272,8 @@
     {
       "path": "studio/skills/next-step/SKILL.md",
       "source": ".claude/skills/next-step/SKILL.md",
-      "sha256": "bf5799302c90d214f1f9149532174b1258356b7cb2fbca7d1f248a4ecbf16ea8",
-      "bytes": 23349,
+      "sha256": "fc5ffee2530e7cb0743f001eb23882476a0030d87f9927a3114502ad32b8499a",
+      "bytes": 23333,
       "kind": "skill",
       "origin": "upstream"
     },
@@ -4172,16 +5744,16 @@
     {
       "path": "studio/skills/skill-improve/SKILL.md",
       "source": ".claude/skills/skill-improve/SKILL.md",
-      "sha256": "1bf3381ee743272f6a6bab11ec882c2da7d1ee0011de7950dce4ba2bf8be9753",
-      "bytes": 3062,
+      "sha256": "8814c7f066d1aeb96fb21caf3ca6a0f007e34bc0bb0511c1e586b759705d4b68",
+      "bytes": 5044,
       "kind": "skill",
       "origin": "adapted"
     },
     {
       "path": "studio/skills/skill-test/SKILL.md",
       "source": ".claude/skills/skill-test/SKILL.md",
-      "sha256": "e53f43b0e5a0a34d9d82e63b2a37c0cbb334e7ee55e38fb3daff67d4c136d0bc",
-      "bytes": 3987,
+      "sha256": "5710f0892f6e83077b2ad861f4023f7a8212b1afffba91512273ea74bcdcf888",
+      "bytes": 7682,
       "kind": "skill",
       "origin": "adapted"
     },

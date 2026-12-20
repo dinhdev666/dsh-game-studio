@@ -8,21 +8,29 @@
  *   config resolve [--keys a,b] [--root DIR] [SYSTEM]
  *   config get PATH [--root DIR]
  *   config resolve-code-root [--root DIR]
+ *   config resolve-test-root [--root DIR]
  *   config rigor [--root DIR]
+ *   qa static|audit|context|record|validate ...
  */
 
-import { readdirSync, realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { packageRootFrom, packageVersionFrom } from './paths.js'
+import { packageRootFrom, packageVersionFrom, STUDIO_ID } from './paths.js'
 import {
   loadStudioConfig,
   renderResolvedConfig,
   resolveSetting,
   rigorLevel,
 } from './config/studio-config.js'
-import { scalarAt } from './config/yaml.js'
+import {
+  formatRootResolution,
+  loadEngineRows,
+  resolveCodeRoot,
+  resolveTestRoot,
+} from './config/engine.js'
 import { initializeWorkspace, studioStatus } from './workspace/init.js'
+import { runQaCli } from './qa/index.js'
 
 interface ParsedArguments {
   readonly positionals: string[]
@@ -71,6 +79,13 @@ function usage(): string {
     '  dsh-game-studio config resolve [--keys a,b] [--root DIR] [SYSTEM]',
     '  dsh-game-studio config get PATH [--root DIR]',
     '  dsh-game-studio config resolve-code-root [--root DIR]',
+    '  dsh-game-studio config resolve-test-root [--root DIR]',
+    '  dsh-game-studio config rigor [--root DIR]',
+    '  dsh-game-studio qa static [name|all|agent name] [--scope workspace|package] [--json]',
+    '  dsh-game-studio qa audit [--scope workspace|package] [--json]',
+    '  dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--json]',
+    '  dsh-game-studio qa record <spec|category|static> <name> --verdict <value> --report <file|-> [--date YYYY-MM-DD]',
+    '  dsh-game-studio qa validate [--json]',
     '',
     'init copies the studio runtime into <target>/.dsh and adds project.yaml only when missing.',
     'Existing files are preserved unless --refresh is given.',
@@ -81,30 +96,19 @@ function rootOf(parsed: ParsedArguments): string {
   return resolve(parsed.values.get('root') ?? parsed.values.get('target') ?? process.cwd())
 }
 
-function resolveCodeRoot(root: string): string {
-  const config = loadStudioConfig(root)
-  const candidates = [
-    config.local?.exists === true ? scalarAt(config.local.data, 'engine.name') : undefined,
-    scalarAt(config.base.data, 'engine.name'),
-  ]
-  const engine = candidates.find((value): value is string => value !== undefined)
-  if (engine !== undefined) {
-    const source = candidates[0] !== undefined ? 'project.local.yaml' : 'engine.name'
-    const key = engine.toLowerCase()
-    if (key === 'godot') return `src\t${source}`
-    if (key === 'unity') return `Assets\t${source}`
-    if (key.startsWith('unreal')) return `Source\t${source}`
-  }
-  const found: string[] = []
+function studioVersion(packageRoot: string): string {
+  const packaged = packageVersionFrom(packageRoot)
+  if (packaged !== undefined && packaged.length > 0) return packaged
+  // The project-local launcher runs the copied runtime from `<project>/.dsh/runtime/`.
+  // That copy deliberately has no package.json, so its sibling marker supplies
+  // the version written by initialization.
   try {
-    for (const entry of readdirSync(root, { withFileTypes: true })) {
-      if (entry.isDirectory() && ['src', 'Assets', 'Source'].includes(entry.name)) found.push(entry.name)
-    }
+    const marker = JSON.parse(readFileSync(resolve(packageRoot, 'game-studio.json'), 'utf8')) as Record<string, unknown>
+    if (marker.name === STUDIO_ID && typeof marker.version === 'string' && marker.version.length > 0) return marker.version
   } catch {
-    // An unreadable root resolves to unset below.
+    // Fall through to the unknown-version result.
   }
-  if (engine === undefined && found.length === 1 && found[0] !== undefined) return `${found[0]}\tdetected`
-  return '\tunset'
+  return 'unknown'
 }
 
 function runInit(argv: readonly string[], packageRoot: string): number {
@@ -184,7 +188,14 @@ function runConfig(argv: readonly string[]): number {
   }
   if (subcommand === 'resolve-code-root') {
     const parsed = parseArguments(rest, new Set(['root', 'target']), new Set())
-    process.stdout.write(`${resolveCodeRoot(rootOf(parsed))}\n`)
+    const config = loadStudioConfig(rootOf(parsed))
+    process.stdout.write(`${formatRootResolution(resolveCodeRoot(config, loadEngineRows()))}\n`)
+    return 0
+  }
+  if (subcommand === 'resolve-test-root') {
+    const parsed = parseArguments(rest, new Set(['root', 'target']), new Set())
+    const config = loadStudioConfig(rootOf(parsed))
+    process.stdout.write(`${formatRootResolution(resolveTestRoot(config, loadEngineRows()))}\n`)
     return 0
   }
   if (subcommand === 'rigor') {
@@ -205,12 +216,13 @@ export function runCli(argv: readonly string[], options: { packageRoot?: string 
       return 0
     }
     if (command === '--version' || command === '-v') {
-      process.stdout.write(`${packageVersionFrom(packageRoot) ?? 'unknown'}\n`)
+      process.stdout.write(`${studioVersion(packageRoot)}\n`)
       return 0
     }
     if (command === 'init') return runInit(rest, packageRoot)
     if (command === 'status') return runStatus(rest)
     if (command === 'config') return runConfig(rest)
+    if (command === 'qa') return runQaCli(rest, { packageRoot })
     throw new UsageError(`unknown command: ${command}`)
   } catch (error) {
     if (error instanceof UsageError) {

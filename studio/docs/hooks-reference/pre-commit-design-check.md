@@ -1,6 +1,6 @@
 # Hook: pre-commit-design-check
 
-> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths below show the upstream layout with its runtime prefix normalized to `.dsh/` so they cannot be mistaken for live hook instructions.
+> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths, sample code and runtime names below are retained verbatim from upstream (for example `.claude/`, `Claude Code`, `Agent` and `yaml-helper.sh`) so the historical design stays accurate. They are not live DSH instructions.
 
 ## Trigger
 

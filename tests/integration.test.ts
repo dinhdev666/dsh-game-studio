@@ -30,7 +30,7 @@ describe('built plugin bundle', () => {
         },
       },
       on(event: string) {
-        assert.ok(['tools/pre-execute', 'tools/post-execute', 'agent/created', 'agent/disposed'].includes(event), event)
+        assert.ok(['tools/pre-execute', 'tools/post-execute', 'agent/created', 'agent/disposed', 'agent/turn-stopping'].includes(event), event)
         const dispose = (): void => {}
         listeners.add(dispose)
         return dispose
@@ -51,7 +51,7 @@ describe('built plugin bundle', () => {
     assert.ok(listed.candidates.some((candidate) => candidate.name === 'start'))
     assert.ok(listed.candidates.some((candidate) => candidate.name === 'prototype'))
     assert.ok(listed.candidates.some((candidate) => candidate.name === 'story-done'))
-    assert.equal(listeners.size, 4)
+    assert.equal(listeners.size, 5)
     const start = listed.candidates.find((candidate) => candidate.name === 'start')
     assert.ok(start !== undefined)
     const loaded = await provider.get(start, {})
@@ -107,5 +107,29 @@ describe('compiled CLI and copied project runtime', () => {
     const result = spawnSync(process.execPath, [join(PACKAGE_ROOT, 'dist', 'cli.js'), 'unknown-command'], { encoding: 'utf8' })
     assert.equal(result.status, 2)
     assert.match(result.stderr, /unknown command/u)
+  })
+
+  it('runs the QA harness from the copied project runtime in workspace and package scopes', () => {
+    const target = temporary.temp('dsh-game-studio-copied-qa-')
+    const cli = join(PACKAGE_ROOT, 'dist', 'cli.js')
+    const init = spawnSync(process.execPath, [cli, 'init', '--target', target], { encoding: 'utf8' })
+    assert.equal(init.status, 0, init.stderr)
+    const launcher = join(target, '.dsh', 'scripts', 'game-studio.mjs')
+    const audit = spawnSync(process.execPath, [launcher, 'qa', 'audit', '--json'], { cwd: target, encoding: 'utf8' })
+    assert.equal(audit.status, 0, audit.stderr)
+    const report = JSON.parse(audit.stdout) as { scope?: string; counts?: Record<string, number> }
+    assert.equal(report.scope, 'workspace')
+    assert.equal(report.counts?.skills, 75)
+    assert.equal(report.counts?.agents, 49)
+    assert.equal(report.counts?.aliases, 3)
+
+    const statik = spawnSync(process.execPath, [launcher, 'qa', 'static', 'skill-test', '--json'], { cwd: target, encoding: 'utf8' })
+    assert.equal(statik.status, 0, statik.stderr)
+    assert.match(statik.stdout, /"verdict":\s*"COMPLIANT"/u)
+
+    // Package scope must also resolve the copied .dsh/qa tree when launched from outside the workspace.
+    const validate = spawnSync(process.execPath, [launcher, 'qa', 'validate', '--json'], { cwd: PACKAGE_ROOT, encoding: 'utf8' })
+    assert.equal(validate.status, 0, validate.stderr)
+    assert.match(validate.stdout, /"valid":\s*true/u)
   })
 })

@@ -17,8 +17,10 @@ The command:
 - accepts a comma-separated `--keys` list and may be called again for other keys;
 - resolves the same precedence chain the upstream helper documented.
 
-Related commands: `config get <path>` prints one resolved value; `config resolve-code-root` prints
-the engine code root or a reason it is unresolved; `rigor` prints the rigor level. See the project
+Related commands: `config get <path>` prints one resolved value; `config resolve-code-root` and
+`config resolve-test-root` print the resolved engine roots or the validation reason; `rigor`
+prints the rigor level. Derived `--keys` labels include `gate_level`, `engine_values`,
+`specialists`, `review_gate`, `perf_budgets`, `input_methods` and `engine_row`. See the project
 README for the complete CLI contract.
 
 ## Skills run it themselves
@@ -69,7 +71,7 @@ degradations:
 
 | Condition | Behavior |
 |---|---|
-| `project.yaml` absent | local and defaults; a note says the file is absent |
+| `project.yaml` absent | defaults; local overrides are ignored and a note says the base file is absent |
 | Empty or truncated file | defaults; a note distinguishes empty from absent |
 | Malformed YAML | unreadable keys resolve empty and fall through |
 | Invalid enum value | chain continues; the rejected value is named in `notes:` |

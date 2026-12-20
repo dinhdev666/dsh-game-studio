@@ -131,9 +131,9 @@ For each step in the current stage (from the catalog):
 bash .dsh/scripts/artifact-check.sh --phase [current-phase]
 ```
 
-Run it exactly as written, here and below: from the project root, with the
-relative path — no absolute path, no `cd`, no `2>&1`. This skill's permission
-grant matches that form; any other asks the user to approve it.
+Run it from the project root, with the relative path — no absolute path, no
+`cd`, no `2>&1`. DSH does not pre-approve commands for a skill; if the client
+asks for approval, let the user decide.
 
 It evaluates every `glob`, `pattern`, `min_count` and `any_of` in the catalog
 against the working tree and reports one line per step. Map its statuses:
@@ -238,8 +238,9 @@ step is the first of these that applies:
      say what to add next, in your own words, and `/create-stories` adds it to
      the brief's Features (with your yes) and makes its stories. `/cut` goes
      under "Coming up after that"
-4. Stories exist → run `.dsh/scripts/story-status.sh` with the `bash` tool before continuing. It
-   prints one line per unfinished story, **already in the route's order** — `IN_REVIEW`, then `IN_PROGRESS`, then `TODO` (a
+4. Stories exist → the list below was printed by `.dsh/scripts/story-status.sh`
+   before you read this skill: one line per unfinished story, **already in
+   the route's order** — `IN_REVIEW`, then `IN_PROGRESS`, then `TODO` (a
    `Ready` or `Not Started` story) in build order — then `BLOCKED`, `OTHER`,
    `NO_STATUS` and the `COMPLETE` count:
 

@@ -3,7 +3,13 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
-import { loadStudioConfig, renderResolvedConfig, resolveSetting } from '../src/config/studio-config.js'
+import {
+  LOCALLY_OVERRIDABLE,
+  STUDIO_ENUMS,
+  loadStudioConfig,
+  renderResolvedConfig,
+  resolveSetting,
+} from '../src/config/studio-config.js'
 import { parseYaml, scalarAt, arrayAt, childKeysAt } from '../src/config/yaml.js'
 import { useTemporaryDirectories } from './helpers.js'
 
@@ -122,6 +128,107 @@ describe('studio configuration resolution', () => {
     assert.deepEqual(resolveSetting(config, 'modes.rigor'), { value: 'minimal', source: 'default' })
     assert.deepEqual(resolveSetting(config, 'modes.automation'), { value: 'collaborative', source: 'default' })
     assert.deepEqual(resolveSetting(config, 'qa.level'), { value: 'minimal', source: 'rigor:minimal' })
+  })
+
+  it('names rejected enum values in notes while falling through to defaults', () => {
+    const dir = project({
+      'project.yaml': [
+        'modes:',
+        '  rigor: extreme',
+        '  automation: automatic',
+        'testing:',
+        '  strict:',
+        '    logic: maybe',
+        'updates:',
+        '  check: sometimes',
+      ].join('\n'),
+    })
+    const config = loadStudioConfig(dir)
+    const notes = config.notes.join('; ')
+    assert.match(notes, /modes\.rigor: 'extreme' is not a valid value \(expected: minimal\|standard\|full\)/u)
+    assert.match(notes, /modes\.automation: 'automatic' is not a valid value \(expected: collaborative\|guided\|autonomous\)/u)
+    assert.match(notes, /testing\.strict\.logic: 'maybe' is not a valid value \(expected: true\|false\)/u)
+    assert.match(notes, /updates\.check: 'sometimes' is not a valid value \(expected: true\|false\)/u)
+    assert.deepEqual(resolveSetting(config, 'modes.rigor'), { value: 'minimal', source: 'default' })
+    const output = renderResolvedConfig(config)
+    assert.match(output, /^notes: .*modes\.rigor: 'extreme'.*updates\.check: 'sometimes'/mu)
+    assert.doesNotMatch(output, /^updates\.check:/mu)
+  })
+
+  it('reports invalid boolean shorthand and local enum values', () => {
+    const shorthand = project({ 'project.yaml': 'testing:\n  strict: perhaps\n' })
+    assert.match(loadStudioConfig(shorthand).notes.join('; '), /testing\.strict: 'perhaps' is not a valid value \(expected: true\|false\)/u)
+
+    const dir = project({
+      'project.yaml': 'modes:\n  automation: guided\n',
+      'project.local.yaml': 'modes:\n  rigor: extreme\n  review_mode: nonsense\n  automation: robotic\n',
+    })
+    const config = loadStudioConfig(dir)
+    const notes = config.notes.join('; ')
+    assert.match(notes, /local: modes\.review_mode: 'nonsense' is not a valid value \(expected: full\|lean\|solo\)/u)
+    assert.match(notes, /local: modes\.rigor: 'extreme' is not a valid value/u)
+    assert.match(notes, /local: modes\.automation: 'robotic' is not a valid value/u)
+    assert.match(notes, /local: not locally overridable, ignored — modes\.rigor/u)
+    assert.deepEqual(resolveSetting(config, 'modes.automation'), { value: 'guided', source: 'project.yaml' })
+    assert.deepEqual(resolveSetting(config, 'modes.review_mode'), { value: 'solo', source: 'rigor:minimal' })
+  })
+
+  it('names duplicate merged blocks and duplicate leaves with line numbers', () => {
+    const dir = project({
+      'project.yaml': [
+        'modes:',
+        '  rigor: full',
+        'modes:',
+        '  automation: guided',
+        '  rigor: extreme',
+      ].join('\n'),
+    })
+    const config = loadStudioConfig(dir)
+    const notes = config.notes.join('; ')
+    assert.match(notes, /duplicate key `modes` \(lines 1, 3\): read here as one merged block/u)
+    assert.match(notes, /duplicate key `modes\.rigor` \(lines 2, 5\): only the last one is used/u)
+    assert.match(notes, /modes\.rigor: 'extreme' is not a valid value/u)
+    assert.deepEqual(resolveSetting(config, 'modes.automation'), { value: 'guided', source: 'project.yaml' })
+    assert.match(renderResolvedConfig(config, { keys: ['rigor', 'automation'] }), /notes: duplicate key `modes`/u)
+  })
+
+  it('ignores an orphan local file instead of applying overrides without a base', () => {
+    const dir = project({
+      'project.local.yaml': [
+        'modes:',
+        '  automation: guided',
+        '  review_mode: solo',
+        '  automation_always_ask: [file_deletions]',
+      ].join('\n'),
+    })
+    const config = loadStudioConfig(dir)
+    assert.match(config.notes.join('; '), /project\.local\.yaml has no project\.yaml base — local overrides ignored/u)
+    assert.deepEqual(resolveSetting(config, 'modes.automation'), { value: 'collaborative', source: 'default' })
+    assert.deepEqual(resolveSetting(config, 'modes.review_mode'), { value: 'solo', source: 'rigor:minimal' })
+    const output = renderResolvedConfig(config)
+    assert.match(output, /^automation: collaborative \(default\)$/mu)
+    assert.match(output, /^review_mode: solo \(rigor:minimal\)$/mu)
+    assert.match(output, /^automation_always_ask: scope_changes, file_deletions, schema_changes \(default\)$/mu)
+    assert.doesNotMatch(output, /project\.local\.yaml\)/u)
+  })
+
+  it('accepts documented dotted setting paths as --keys aliases', () => {
+    const dir = project({ 'project.yaml': 'modes:\n  rigor: standard\n' })
+    const output = renderResolvedConfig(loadStudioConfig(dir), { keys: ['modes.rigor', 'modes.automation', 'modes.review_mode'] })
+    assert.match(output, /^rigor: standard \(project\.yaml\)$/mu)
+    assert.match(output, /^automation: collaborative \(default\)$/mu)
+    assert.match(output, /^review_mode: lean \(rigor:standard\)$/mu)
+  })
+
+  it('exports the enum and local override tables for native guardrail reuse', () => {
+    assert.equal(Object.keys(STUDIO_ENUMS).length, 26)
+    assert.equal(LOCALLY_OVERRIDABLE.size, 15)
+    assert.deepEqual(STUDIO_ENUMS['updates.check'], ['true', 'false'])
+    assert.deepEqual(STUDIO_ENUMS['features.read_guard'], ['on', 'off', 'true', 'false'])
+    assert.deepEqual(STUDIO_ENUMS['project.goal'], ['jam', 'learn', 'hobby', 'portfolio', 'sell', 'early_access', 'publisher', 'mobile', 'other'])
+    assert.equal(LOCALLY_OVERRIDABLE.has('updates.check'), true)
+    assert.equal(LOCALLY_OVERRIDABLE.has('features.read_guard_kb'), true)
+    assert.equal(LOCALLY_OVERRIDABLE.has('modes.rigor'), false)
   })
 
   it('reads legacy mirrors below YAML and above rigor expansion', () => {

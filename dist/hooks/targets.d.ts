@@ -37,3 +37,13 @@ export declare function commandFromExec(exec: {
 export declare function workdirFromExec(exec: {
     readonly arguments: unknown;
 }): string | undefined;
+export interface SensitiveTargetDenial {
+    readonly code: string;
+    readonly reason: string;
+}
+/**
+ * Native equivalents of the upstream settings deny rules for private env
+ * files and binary engine assets. Only project-relative managed targets are
+ * checked for mutations; reads of env files are denied wherever they resolve.
+ */
+export declare function sensitiveTargetDenial(workspace: StudioWorkspace, toolNameRaw: string, argsRaw: unknown): SensitiveTargetDenial | undefined;

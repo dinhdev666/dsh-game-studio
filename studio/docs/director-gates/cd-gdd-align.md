@@ -2,7 +2,7 @@
 
 # CD-GDD-ALIGN — GDD Pillar Alignment Check
 
-Agent: `creative-director` | Model tier: Opus | Domain: Vision, pillars, player experience
+Agent: `creative-director` | Capability tier: strongest available | Domain: Vision, pillars, player experience
 
 **Trigger**: After a system GDD is authored (design-system, or any workflow that
 produces a GDD)

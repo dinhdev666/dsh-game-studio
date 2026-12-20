@@ -775,6 +775,99 @@ function forcePushViolation(branch) {
         reason: `DSH Game Studio safety guard: refusing to force-push to ${target}. Use a normal push for this branch, or move the work to a feature branch and push that normally. If rewriting this branch is intentional, ask the user to confirm and perform it outside the guarded tool call.`,
     };
 }
+function genericForcePushViolation() {
+    return {
+        kind: 'force-push',
+        summary: 'force push',
+        reason: 'DSH Game Studio safety guard: refusing to force-push in an initialized studio project. Use a normal push, or move the work to a feature branch and push that normally. If rewriting history is intentional, ask the user to confirm and perform it outside the guarded tool call.',
+    };
+}
+function destructiveGitViolation(summary, detail) {
+    return {
+        kind: 'destructive-git',
+        summary,
+        reason: `DSH Game Studio safety guard: refusing \`${summary}\` in an initialized studio project because it can discard uncommitted work. ${detail} If this is intentional, ask the user to confirm and run it outside the guarded tool call.`,
+    };
+}
+function recursiveDeleteViolation() {
+    return {
+        kind: 'recursive-delete',
+        summary: 'recursive forced deletion',
+        reason: 'DSH Game Studio safety guard: refusing recursive forced file deletion in an initialized studio project. Delete the specific files you created, or ask the user to confirm a broader cleanup and perform it outside the guarded tool call.',
+    };
+}
+function privilegeViolation(summary, detail) {
+    return {
+        kind: 'privilege-escalation',
+        summary,
+        reason: `DSH Game Studio safety guard: refusing \`${summary}\` in an initialized studio project. ${detail} Do not elevate privileges from a studio tool call; ask the user to run it outside the guarded tool call when it is truly needed.`,
+    };
+}
+function permissionsViolation(mode) {
+    return {
+        kind: 'unsafe-permissions',
+        summary: `chmod ${mode}`,
+        reason: `DSH Game Studio safety guard: refusing \`chmod ${mode}\` in an initialized studio project because world-writable permissions are unsafe. Use a scoped mode such as 755 for executables or 644 for files.`,
+    };
+}
+function shortFlagsInclude(value, flag) {
+    return value.startsWith('-') && !value.startsWith('--') && value.slice(1).includes(flag);
+}
+function isRecursiveForceRm(args) {
+    let recursive = false;
+    let force = false;
+    let afterDoubleDash = false;
+    for (const token of args) {
+        if (token.dynamic)
+            continue;
+        const value = token.value;
+        if (afterDoubleDash)
+            continue;
+        if (value === '--') {
+            afterDoubleDash = true;
+            continue;
+        }
+        if (value === '--recursive')
+            recursive = true;
+        if (value === '--force')
+            force = true;
+        if (shortFlagsInclude(value, 'r') || shortFlagsInclude(value, 'R'))
+            recursive = true;
+        if (shortFlagsInclude(value, 'f'))
+            force = true;
+    }
+    return recursive && force;
+}
+function cleanForces(args) {
+    for (const token of args) {
+        if (token.dynamic)
+            continue;
+        const value = token.value;
+        if (value === '--')
+            break;
+        if (value === '--force' || shortFlagsInclude(value, 'f'))
+            return true;
+    }
+    return false;
+}
+function resetIsHard(args) {
+    for (const token of args) {
+        if (token.dynamic)
+            continue;
+        if (token.value === '--hard')
+            return true;
+    }
+    return false;
+}
+function isPowerShellRecursiveDelete(argv) {
+    for (const token of argv.slice(1)) {
+        if (token.dynamic)
+            continue;
+        if (/^-(?:r|re|rec|recu|recur|recurs|recurse)$/iu.test(token.value))
+            return true;
+    }
+    return false;
+}
 function normalizePushDestination(destination, gitCwd, repoOverridden) {
     if (destination === 'HEAD' || destination === '@')
         return currentBranch(gitCwd, repoOverridden);
@@ -871,12 +964,17 @@ function analyzePush(args, gitCwd, repoOverridden) {
         const branch = normalizePushDestination(destination, gitCwd, repoOverridden);
         if (isProtectedBranch(branch))
             return forcePushViolation(branch);
+        if (forced)
+            return genericForcePushViolation();
     }
     if (forceFlag && refspecs.length === 0 && !dynamicAny) {
         const branch = currentBranch(gitCwd, repoOverridden);
         if (isProtectedBranch(branch))
             return forcePushViolation(branch);
+        return genericForcePushViolation();
     }
+    if (forceFlag)
+        return genericForcePushViolation();
     return undefined;
 }
 function analyzeGit(args, cwd, root) {
@@ -954,6 +1052,12 @@ function analyzeGit(args, cwd, root) {
         return commitViolation();
     if (subcommand.value === 'push')
         return analyzePush(rest, gitCwd, repoOverridden);
+    if (subcommand.value === 'reset' && resetIsHard(rest)) {
+        return destructiveGitViolation('git reset --hard', 'Commit or stash the work you want to keep first.');
+    }
+    if (subcommand.value === 'clean' && cleanForces(rest)) {
+        return destructiveGitViolation('git clean -f', 'Preview the removal with `git clean -n` and delete only known generated files.');
+    }
     return undefined;
 }
 function analyzeCommandString(command, flavor, initialCwd, root, depth) {
@@ -972,6 +1076,15 @@ function analyzeCommandString(command, flavor, initialCwd, root, depth) {
             if (subshellStack.length > 0)
                 cwd = subshellStack.pop();
             continue;
+        }
+        let sudoPrefix = false;
+        if (flavor === 'bash') {
+            const firstWord = item.words.find((word) => !word.dynamic && !isAssignment(word.value))?.value;
+            if (firstWord !== undefined) {
+                const firstBase = commandBaseName(firstWord).toLowerCase();
+                if (firstBase === 'sudo' || firstBase === 'sudo.exe')
+                    sudoPrefix = true;
+            }
         }
         const start = stripCommandPrefixes(item.words, flavor);
         const argv = item.words.slice(start);
@@ -1001,6 +1114,23 @@ function analyzeCommandString(command, flavor, initialCwd, root, depth) {
             if (violation !== undefined)
                 return violation;
         }
+        if (flavor === 'bash' && (commandName === 'sudo' || commandName === 'sudo.exe')) {
+            return privilegeViolation('sudo', 'Run the command as your normal user; the studio does not need elevated privileges.');
+        }
+        if (flavor === 'bash' && (commandName === 'rm' || commandName === 'rm.exe') && isRecursiveForceRm(argv.slice(1))) {
+            return recursiveDeleteViolation();
+        }
+        if (flavor === 'bash' && (commandName === 'chmod' || commandName === 'chmod.exe')) {
+            const mode = argv.slice(1).find((token) => !token.dynamic && !token.value.startsWith('-'))?.value;
+            if (mode !== undefined && /^(?:0?[0-7]?777)$/u.test(mode))
+                return permissionsViolation(mode);
+        }
+        if (flavor === 'pwsh' && ['remove-item', 'ri', 'rd', 'rm', 'rmdir', 'del', 'erase'].includes(commandName) && isPowerShellRecursiveDelete(argv)) {
+            return recursiveDeleteViolation();
+        }
+        if (sudoPrefix) {
+            return privilegeViolation('sudo', 'Run the command as your normal user; the studio does not need elevated privileges.');
+        }
     }
     return undefined;
 }
@@ -1028,6 +1158,392 @@ export function findGitSafetyViolation(command, flavor, context) {
     }
     catch {
         return undefined;
+    }
+}
+function protectedBranchName(branch) {
+    return branch === 'main' || branch === 'master' || (branch?.startsWith('release/') ?? false);
+}
+function pushDestinations(args, gitCwd, repoOverridden) {
+    const positionals = [];
+    let broad = false;
+    let afterDoubleDash = false;
+    for (let index = 0; index < args.length; index += 1) {
+        const token = args[index];
+        if (token === undefined)
+            break;
+        if (token.dynamic) {
+            if (!afterDoubleDash)
+                positionals.push(token);
+            continue;
+        }
+        const value = token.value;
+        if (afterDoubleDash) {
+            positionals.push(token);
+            continue;
+        }
+        if (value === '--') {
+            afterDoubleDash = true;
+            continue;
+        }
+        if (value.startsWith('--')) {
+            const equal = value.indexOf('=');
+            const name = equal >= 0 ? value.slice(0, equal) : value;
+            if (name === '--all' || name === '--branches' || name === '--mirror')
+                broad = true;
+            if (['--repo', '--receive-pack', '--exec', '--push-option'].includes(name) && equal < 0)
+                index += 1;
+            continue;
+        }
+        if (value.startsWith('-') && value.length > 1) {
+            if (value.includes('o') && index + 1 < args.length)
+                index += 1;
+            continue;
+        }
+        positionals.push(token);
+    }
+    const refspecs = positionals.slice(1);
+    const branches = [];
+    if (refspecs.length === 0 || broad) {
+        const branch = currentBranch(gitCwd, repoOverridden);
+        if (branch !== undefined)
+            branches.push(branch);
+    }
+    for (const refspec of refspecs) {
+        if (refspec.dynamic)
+            continue;
+        let raw = refspec.value;
+        if (raw.startsWith('+'))
+            raw = raw.slice(1);
+        if (raw.startsWith(':'))
+            continue;
+        const colon = raw.indexOf(':');
+        const destination = colon >= 0 ? raw.slice(colon + 1) : raw;
+        if (destination.length === 0)
+            continue;
+        const branch = normalizePushDestination(destination, gitCwd, repoOverridden);
+        if (branch !== undefined)
+            branches.push(branch);
+    }
+    return branches;
+}
+function collectGitAdvisories(args, cwd, root, actions, branches) {
+    let gitCwd = cwd;
+    let repoOverridden = false;
+    let index = 0;
+    const longWithValue = new Set(['--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--attr-source']);
+    while (index < args.length) {
+        const token = args[index];
+        if (token === undefined)
+            break;
+        if (token.dynamic)
+            return;
+        const value = token.value;
+        if (value === '--') {
+            index += 1;
+            break;
+        }
+        if (value === '-C' || (value.startsWith('-C') && value.length > 2)) {
+            let pathValue;
+            if (value === '-C') {
+                const next = args[index + 1];
+                if (next === undefined || next.dynamic)
+                    return;
+                pathValue = next.value;
+                index += 2;
+            }
+            else {
+                pathValue = value.slice(2);
+                index += 1;
+            }
+            if (pathValue.length === 0)
+                return;
+            if (isAbsolute(pathValue))
+                gitCwd = canonicalPath(resolve(pathValue));
+            else if (gitCwd !== undefined)
+                gitCwd = canonicalPath(resolve(gitCwd, pathValue));
+            else
+                return;
+            continue;
+        }
+        if (value === '-c' || (value.startsWith('-c') && value.length > 2)) {
+            if (value === '-c') {
+                if (index + 1 >= args.length)
+                    return;
+                index += 2;
+            }
+            else
+                index += 1;
+            continue;
+        }
+        if (value.startsWith('--git-dir') || value.startsWith('--work-tree'))
+            repoOverridden = true;
+        if (longWithValue.has(value)) {
+            index += 2;
+            continue;
+        }
+        if (value.startsWith('-')) {
+            index += 1;
+            continue;
+        }
+        break;
+    }
+    if (index >= args.length)
+        return;
+    const subcommand = args[index];
+    if (subcommand === undefined || subcommand.dynamic)
+        return;
+    index += 1;
+    if (gitCwd === undefined || !isWithinRoot(root, gitCwd))
+        return;
+    const rest = args.slice(index);
+    if (subcommand.value === 'push') {
+        for (const branch of pushDestinations(rest, gitCwd, repoOverridden)) {
+            if (protectedBranchName(branch))
+                branches.add(branch);
+        }
+        return;
+    }
+    if (subcommand.value === 'tag') {
+        const values = rest.filter((token) => !token.dynamic).map((token) => token.value);
+        if (values.length === 0)
+            return;
+        const listing = values.some((value) => value === '-l' || value === '--list' || value === '-v' || value === '--verify' || /^-n[0-9]*$/u.test(value)
+            || value === '--contains' || value === '--no-contains' || value === '--points-at' || value === '--merged' || value === '--no-merged'
+            || value.startsWith('--sort') || value.startsWith('--format') || value === '--column' || value === '--no-column');
+        if (!listing)
+            actions.add('git tag');
+        return;
+    }
+    if (subcommand.value === 'merge') {
+        const values = rest.filter((token) => !token.dynamic).map((token) => token.value);
+        if (!values.includes('--abort') && !values.includes('--quit'))
+            actions.add('git merge');
+    }
+}
+function collectShellAdvisories(command, flavor, initialCwd, root, depth, actions, branches) {
+    if (depth > 4 || command.length === 0)
+        return;
+    const tokens = flavor === 'bash' ? lexBash(command) : lexPwsh(command);
+    const items = splitCommands(tokens, flavor);
+    let cwd = initialCwd;
+    const subshellStack = [];
+    for (const item of items) {
+        if (item.kind === 'subshell-start') {
+            subshellStack.push(cwd);
+            continue;
+        }
+        if (item.kind === 'subshell-end') {
+            if (subshellStack.length > 0)
+                cwd = subshellStack.pop();
+            continue;
+        }
+        const start = stripCommandPrefixes(item.words, flavor);
+        const argv = item.words.slice(start);
+        const commandToken = argv[0];
+        if (commandToken === undefined || commandToken.dynamic)
+            continue;
+        const commandName = commandBaseName(commandToken.value).toLowerCase();
+        const isChangeDirectory = flavor === 'bash'
+            ? commandName === 'cd' || commandName === 'pushd'
+            : commandName === 'cd' || commandName === 'sl' || commandName === 'set-location' || commandName === 'chdir' || commandName === 'pushd' || commandName === 'push-location';
+        if (isChangeDirectory) {
+            cwd = updateCwd(cwd, argv, flavor);
+            continue;
+        }
+        if (commandName === 'popd' || (flavor === 'pwsh' && commandName === 'pop-location')) {
+            cwd = undefined;
+            continue;
+        }
+        const nested = extractNestedInvocation(commandName, argv.slice(1), flavor);
+        if (nested !== undefined)
+            collectShellAdvisories(nested.script, nested.flavor, cwd, root, depth + 1, actions, branches);
+        if (commandName === 'git' || commandName === 'git.exe')
+            collectGitAdvisories(argv.slice(1), cwd, root, actions, branches);
+        else if ((commandName === 'gh' || commandName === 'gh.exe') && argv[1]?.value === 'release' && ['create', 'upload', 'edit', 'delete'].includes(argv[2]?.value ?? ''))
+            actions.add('gh release');
+        else if ((commandName === 'butler' || commandName === 'butler.exe') && argv[1]?.value === 'push')
+            actions.add('butler push');
+        else if (['steamcmd', 'steamcmd.exe', 'steamcmd.sh'].includes(commandName) && argv.slice(1).some((token) => token.value === '+run_app_build'))
+            actions.add('steamcmd +run_app_build');
+    }
+}
+/**
+ * Warning-only shell advisories: protected-branch pushes and release actions
+ * that should be confirmed by the user. DSH pre-execute cannot carry a warning
+ * with an allow decision, so these are appended after dispatch.
+ */
+export function findShellAdvisoryMessages(command, flavor, context) {
+    try {
+        const root = canonicalPath(context.workspaceRoot);
+        let initialCwd = root;
+        if (context.workdir !== undefined && context.workdir.length > 0) {
+            const absolute = isAbsolute(context.workdir) ? resolve(context.workdir) : resolve(root, context.workdir);
+            try {
+                if (!existsSync(absolute) || !statSync(absolute).isDirectory())
+                    return [];
+            }
+            catch {
+                return [];
+            }
+            initialCwd = canonicalPath(absolute);
+        }
+        const actions = new Set();
+        const branches = new Set();
+        collectShellAdvisories(command, flavor, initialCwd, root, 0, actions, branches);
+        const messages = [];
+        for (const branch of branches) {
+            messages.push(`Push to protected branch '${branch}' detected. Reminder: Ensure build passes, unit tests pass, and no open bugs the release gate blocks (S1; S1-S3 at workflow: full).`);
+        }
+        if (actions.size > 0) {
+            messages.push(`This command runs ${[...actions].join(', ')}. Tagging, merging and deploying ask first (/hotfix, /team-release): go ahead only if the user approved this step.`);
+        }
+        return messages;
+    }
+    catch {
+        return [];
+    }
+}
+function collectGitInvocations(tokens, flavor, initialCwd, depth, out) {
+    if (depth > 4)
+        return;
+    const items = splitCommands(tokens, flavor);
+    let cwd = initialCwd;
+    const subshellStack = [];
+    for (const item of items) {
+        if (item.kind === 'subshell-start') {
+            subshellStack.push(cwd);
+            continue;
+        }
+        if (item.kind === 'subshell-end') {
+            if (subshellStack.length > 0)
+                cwd = subshellStack.pop();
+            continue;
+        }
+        const start = stripCommandPrefixes(item.words, flavor);
+        const argv = item.words.slice(start);
+        const commandToken = argv[0];
+        if (commandToken === undefined || commandToken.dynamic)
+            continue;
+        const commandName = commandBaseName(commandToken.value).toLowerCase();
+        const isChangeDirectory = flavor === 'bash'
+            ? commandName === 'cd' || commandName === 'pushd'
+            : commandName === 'cd' || commandName === 'sl' || commandName === 'set-location' || commandName === 'chdir' || commandName === 'pushd' || commandName === 'push-location';
+        if (isChangeDirectory) {
+            cwd = updateCwd(cwd, argv, flavor);
+            continue;
+        }
+        if (commandName === 'popd' || (flavor === 'pwsh' && commandName === 'pop-location')) {
+            cwd = undefined;
+            continue;
+        }
+        const nested = extractNestedInvocation(commandName, argv.slice(1), flavor);
+        if (nested !== undefined) {
+            const nestedTokens = nested.flavor === 'bash' ? lexBash(nested.script) : lexPwsh(nested.script);
+            collectGitInvocations(nestedTokens, nested.flavor, cwd, depth + 1, out);
+        }
+        if (!(commandName === 'git' || commandName === 'git.exe'))
+            continue;
+        const args = argv.slice(1);
+        let index = 0;
+        let gitCwd = cwd;
+        let repoOverridden = false;
+        const longWithValue = new Set(['--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--attr-source']);
+        while (index < args.length) {
+            const token = args[index];
+            if (token === undefined)
+                break;
+            if (token.dynamic)
+                break;
+            const value = token.value;
+            if (value === '--') {
+                index += 1;
+                break;
+            }
+            if (value === '-C' || (value.startsWith('-C') && value.length > 2)) {
+                let pathValue;
+                if (value === '-C') {
+                    const next = args[index + 1];
+                    if (next === undefined || next.dynamic) {
+                        index = args.length;
+                        break;
+                    }
+                    pathValue = next.value;
+                    index += 2;
+                }
+                else {
+                    pathValue = value.slice(2);
+                    index += 1;
+                }
+                if (pathValue.length === 0) {
+                    index = args.length;
+                    break;
+                }
+                if (isAbsolute(pathValue))
+                    gitCwd = canonicalPath(resolve(pathValue));
+                else if (gitCwd !== undefined)
+                    gitCwd = canonicalPath(resolve(gitCwd, pathValue));
+                else
+                    gitCwd = undefined;
+                continue;
+            }
+            if (value === '-c' || (value.startsWith('-c') && value.length > 2)) {
+                if (value === '-c') {
+                    if (index + 1 >= args.length) {
+                        index = args.length;
+                        break;
+                    }
+                    index += 2;
+                }
+                else
+                    index += 1;
+                continue;
+            }
+            if (value.startsWith('--git-dir') || value.startsWith('--work-tree'))
+                repoOverridden = true;
+            if (longWithValue.has(value)) {
+                index += 2;
+                continue;
+            }
+            if (value.startsWith('-')) {
+                index += 1;
+                continue;
+            }
+            break;
+        }
+        const subcommand = args[index];
+        if (subcommand === undefined || subcommand.dynamic)
+            continue;
+        out.push({
+            subcommand: subcommand.value,
+            args: args.slice(index + 1).map((token) => ({ value: token.value, dynamic: token.dynamic })),
+            ...(gitCwd === undefined ? {} : { cwd: gitCwd }),
+            repoOverridden,
+        });
+    }
+}
+/** Extract git subcommand invocations with their effective working directory. */
+export function findGitCommandInvocations(command, flavor, context) {
+    try {
+        const root = canonicalPath(context.workspaceRoot);
+        let initialCwd = root;
+        if (context.workdir !== undefined && context.workdir.length > 0) {
+            const absolute = isAbsolute(context.workdir) ? resolve(context.workdir) : resolve(root, context.workdir);
+            try {
+                if (!existsSync(absolute) || !statSync(absolute).isDirectory())
+                    return [];
+            }
+            catch {
+                return [];
+            }
+            initialCwd = canonicalPath(absolute);
+        }
+        const tokens = flavor === 'bash' ? lexBash(command) : lexPwsh(command);
+        const out = [];
+        collectGitInvocations(tokens, flavor, initialCwd, 0, out);
+        return out;
+    }
+    catch {
+        return [];
     }
 }
 //# sourceMappingURL=shell.js.map

@@ -38,7 +38,7 @@
 #   stage_txt    <value read back> production/stage.txt
 #
 # Exit codes: 0 both files hold the stage; 1 cannot read the root, write a file,
-# or find project-state.sh or the framework version; 2 usage error; 3 <Stage>
+# or find project-state.sh; 2 usage error; 3 <Stage>
 # is not a stage name; 4 the two files disagree after writing; 5 project.yaml
 # has a layout this script will not edit (`project:` as a one-line value).
 # A 3 or a 5 writes nothing.
@@ -102,10 +102,9 @@ replace_file() {
 Y_ACTION=""; Y_LINE="-"; Y_NEW=""
 if [ ! -f project.yaml ]; then
   Y_ACTION="created"
-  # The framework version these scripts ship with; update-check.sh holds the
-  # one copy a release bumps.
-  VERSION=$(sed -n 's/^UPDATE_CHECK_VERSION="\([^"]*\)".*/\1/p' "$HERE/../hooks/update-check.sh" 2>/dev/null | head -1)
-  [ -n "$VERSION" ] || { echo "set-stage: no framework version in $HERE/../hooks/update-check.sh; project.yaml not created" >&2; exit 1; }
+  # The framework version is embedded when the studio catalog is generated.
+  # DSH has no upstream hook dependency for this version.
+  VERSION="1.3.0"
   Y_NEW=$(mktemp "./.ccgs-stage-XXXXXX" 2>/dev/null) || { echo "set-stage: cannot create a temporary file in $(pwd)" >&2; exit 1; }
   # /gate-check's minimal template (references/6-update-stage.md, 6.1).
   {

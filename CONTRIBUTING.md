@@ -68,7 +68,7 @@ This repository follows [Conventional Commits 1.0.0](https://www.conventionalcom
 | `chore` | Maintenance that does not fit another type |
 | `revert` | Reverting an earlier commit |
 
-Common scopes are `skills`, `hooks`, `config`, `cli`, `workspace`, `runtime`,
+Common scopes are `skills`, `hooks`, `config`, `cli`, `workspace`, `qa`, `scaffold`, `runtime`,
 `icon`, `docs`, `deps`, and `release`. A scope is optional and should name the
 smallest meaningful area rather than a person or an entire project.
 
@@ -145,13 +145,20 @@ DSH event or service contract, cite the running contract or source you checked.
 ## Content changes
 
 The studio catalog is generated from Claude Code Game Studios. Do not hand-edit
-generated files under `studio/`; update the transformation in
-`scripts/port-upstream.ts`, then run:
+generated files under `studio/`, including `studio/qa/` and `studio/scaffold/`;
+update the transformation in `scripts/port-upstream.ts` or `scripts/qa-port.ts`,
+then run:
 
 ```sh
 pnpm run generate:studio
 pnpm run verify:content
+node dist/cli.js qa validate
 ```
+
+The adapted QA harness is packaged under `studio/qa/` and keeps its full
+upstream MIT notice in `studio/qa/ATTRIBUTION.md`. QA catalog, rubric, specs and
+templates are adapted data, not targets for hand edits. Mutable QA history is
+written only to `.dsh/qa-state/` after explicit user approval.
 
 Keep project documentation focused on DSH Game Studio and its upstream,
 Claude Code Game Studios. DSH Game Studio is an independent project that also
@@ -162,4 +169,5 @@ references to unrelated projects.
 
 By contributing, you agree that your contribution is licensed under the MIT
 License in [LICENSE](LICENSE), copyright Phạm Văn Định. Upstream attribution is
-recorded under [License and attribution](README.md#license-and-attribution).
+recorded under [License and attribution](README.md#license-and-attribution);
+the full upstream MIT notice for adapted QA assets travels with the package.

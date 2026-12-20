@@ -50,6 +50,12 @@ runtime guarantee.
   or activate those scripts. Native TypeScript studio guardrails replace them and are active in
   initialized workspaces. Their exact behavior, events and limits are documented in the project
   README.
+- The native equivalents cover the read guard; commit validation; protected-branch and release
+  advisories; write, registry, asset and skill-change advisories; destructive-shell and secret-path
+  protection; git activity, compaction and checkpoint archiving; and bounded session orientation.
+  Windows-only toast notifications and the upstream statusline JSON protocol are not reproduced:
+  DSH owns notifications and status display. Tool advisories are appended to the model-visible
+  result after a successful call because DSH's pre-execute allow decision cannot carry a warning.
 - The runtime pack calls these protections **studio guardrails**. It does not promise that a
   particular upstream hook name, event, JSON schema or exit code exists in DSH. The upstream hook
   documents are retained as historical reference with a banner saying so.
@@ -81,7 +87,8 @@ runtime guarantee.
   overrides and the legacy text mirrors where upstream documented them.
 - Skills resolve settings with the Node CLI, not by sourcing a shell library:
   `node .dsh/scripts/game-studio.mjs config resolve --keys a,b`. Related subcommands are
-  `config get <path>`, `config resolve-code-root` and `rigor`; see the project README for the
+  `config get <path>`, `config resolve-code-root`, `config resolve-test-root`,
+  `config rigor` and `rigor`; see the project README for the
   complete command contract.
 - `/project-settings` uses the CLI for reads and the copied `.dsh/scripts/config-set.sh` for
   validated writes. `log_decision` and `is_always_ask_category` are conventions described in
@@ -109,3 +116,7 @@ runtime guarantee.
 - Upstream-only internals are retained as reference only where useful, each marked by a banner
   under its title pointing to this page. The active runtime contract is this page,
   `dsh-runtime.md`, `config-resolution.md` and the project README.
+- The upstream QA harness is adapted into `.dsh/qa/` (catalog, rubric, 124 behavioral specs and
+  templates). `/skill-test` and `/skill-improve` drive it through the native
+  `node .dsh/scripts/game-studio.mjs qa ...` CLI. Static and audit modes are deterministic;
+  spec and category modes are structured semantic reviews of written instructions, not execution.

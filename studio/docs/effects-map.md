@@ -1,6 +1,6 @@
 # project.yaml — Effects Map
 
-> **Adapted config reference.** This page is the upstream project.yaml schema, rewritten for DSH. The Node CLI resolves values; native TypeScript studio guardrails replace upstream Bash hooks. Sections that describe upstream hooks, statusline, session-stop bookkeeping, update checks or model pins are historical design notes: treat a claimed hook or pin as active only when the project README confirms it. The runtime contract is [DSH differences](dsh-differences.md), [config resolution](config-resolution.md) and the README.
+> **Adapted config reference.** This page is the upstream project.yaml schema, rewritten for DSH. The Node CLI resolves values; native TypeScript studio guardrails replace upstream Bash hooks. Sections describing model pins, upstream permission grants or the upstream statusline are historical design notes: treat a claimed pin or permission as active only when the project README confirms it. The runtime contract is [DSH differences](dsh-differences.md), [config resolution](config-resolution.md) and the README.
 
 > ## READ ONE SECTION, NEVER THIS WHOLE FILE
 >
@@ -1735,9 +1735,7 @@ usual one (Godot `src/`, Unity `Assets/`, Unreal `Source/`, Web `src/`; the engi
 **Set by:** hand, or `/project-settings engine.code_root=<folder>`. `project.yaml` only:
 like every `engine.*` key it is shared by the team, never read from
 `project.local.yaml`
-**Read by:** `resolve_code_root` in `game-studio.mjs` (so `validate-commit.sh`,
-`detect-gaps.sh`, `session-start.sh`, `statusline.sh`) and `project-state.sh` (so
-`code-markers.sh` and the skills that read its `code_root` row)
+**Read by:** the Node CLI (`config resolve-code-root`, `config resolve-test-root`, `config resolve --keys engine_row`) and native guardrails (`commit-validation`, `write-guard`, `studio-context`). The copied `.dsh/scripts/project-state.sh` still reads the same value for explicit skill checks.
 
 A value that cannot be used — no such folder, different capitals on disk, `..`,
 an absolute path, or a framework folder (`.dsh`, `.git`, `production`,
@@ -1817,7 +1815,7 @@ implementation, review, and architecture validation
 > `build` gained readers as the parse-check and smoke gates landed; `run` gained
 > its reader last, when `/dev-story` Phase 6 step 4 started launching the game to
 > look at it. The per-skill table at the bottom is now current behaviour, not
-> intent. `validate-push.sh` was once named as a reader and never was.
+> intent. The native shell-advisories guardrail does not read `commands.*`; it only reminds about push and release actions.
 
 **Controls:** Explicit shell commands to build, test, run, and smoke-test the project
 **Values:** strings — shell-executable commands
@@ -1924,7 +1922,7 @@ Users override per-project as needed via `/project-settings commands.<field>=<va
 |-------|------------------------|
 | **smoke-check** | Runs `commands.test`, or the engine's default when it is unset; on Unreal it builds the editor target first. Critical path for QA hand-off. |
 | **launch-checklist** | Emits a checklist **item** asking whether the build produces a valid artifact. It does **not** run `commands.build`; the verification is a human step. |
-| **validate-push.sh** | Does **not** read `commands.*`. It warns on pushes to protected branches (`main`/`master`/`release/*`) and runs no build or smoke command — the block path in it is commented out, so it never fails a push. |
+| **shell-advisories** | Does **not** read `commands.*`. It appends reminders for pushes to `main`/`master`/`release/*` and for tag, merge, release and deployment actions; it never blocks or runs a build or smoke command. |
 | **dev-story** | Phase 6 step 2 is the parse check: `.dsh/scripts/godot-parse-check.gd` on Godot, `commands.smoke` on Unity, the editor-target build on Unreal. Phase 6 step 4 runs `commands.run` — the windowed game launch — to observe the feature and retain a screenshot (`.dsh/docs/run-and-observe.md`). |
 | **regression-suite** | Maps coverage by **globbing test filenames**. It does **not** invoke `commands.test`, so coverage here means "a test file exists", never "a test passed". |
 
@@ -1940,17 +1938,17 @@ Users override per-project as needed via `/project-settings commands.<field>=<va
 `/create-architecture`, `/create-control-manifest`, `/dev-story`,
 `/vertical-slice` — each reads `naming.*` from `project.yaml` and feeds the
 conventions into a brief, manifest or spec. **NOT by `/code-review` and NOT by
-`validate-commit.sh`**.
+the native commit-validation guardrail**.
   *(Reader list derived by grep, so treat it as the verified floor rather than
   a ceiling — a skill reading the value through a helper would not show up.)*
 
 > **These conventions are guidance, not a gate.** They reach your project by
 > being passed into briefs, manifests and specs for whoever writes the code.
 > Nothing checks the result: `/code-review` does not validate files against them
-> and `validate-commit.sh` does not warn on violations — neither contains any
+> and the native commit-validation guardrail does not warn on violations — neither contains any
 > naming logic. If you need enforcement, it has to be added.
 >
-> **Asset filenames.** `validate-assets.sh` warns when a file under Godot's
+> **Asset filenames.** the native asset-validation guardrail warns when a file under Godot's
 > `assets/` has an uppercase letter, a space or a hyphen in its name (it expects
 > lowercase with underscores), and it takes no config input. `/asset-spec`
 > specifies asset names from `naming.*`. Unity's `Assets/` and Unreal's `Content/`
@@ -2000,15 +1998,16 @@ No skill or studio guardrail validates code *against* these conventions — see 
 
 ## features.session_state
 
-**Controls:** upstream session-tracking hooks. DSH Game Studio does not ship those
-Bash hooks; session checkpoint guidance lives in `context-management.md` and any
-active guardrail behavior is documented in the project README.
+**Controls:** native session checkpoint bookkeeping. At root-agent turn end, a changed
+`production/session-state/active.md` and recent git activity are archived to
+`production/session-logs/session-log.md` by content hash; `active.md` is never deleted.
+A session created from compaction appends a marker to `compaction-log.txt`.
 **Values:** `off` | `on`
-**Default:** `on` in the upstream design.
+**Default:** `on`.
 **Set by:** `/project-settings`
-**Read by:** the CLI may report the stored value; no generated skill branches on it.
-The upstream hook behavior (session-start preview, compaction log, session archive,
-subagent audit log, statusline) is historical reference only.
+**Read by:** the native `session-checkpoint-archive` guardrail and the orientation
+checkpoint preview in `studio-context`. Turning it off also hides the checkpoint preview;
+git/config/stage/gap orientation remains available.
 
 ---
 
@@ -2048,54 +2047,51 @@ subagent audit log, statusline) is historical reference only.
 
 ## features.read_guard
 
-**Controls:** Whether a whole-file Read of a large design doc is refused  
-**Values:** `on` | `off`; `true` and `false` also work  
-**Default:** `on`  
-**Set by:** `/project-settings`  
-**Read by:** `validate-read.sh` (PreToolUse Read), through `.dsh/scripts/read-guard.sh check`
+**Controls:** whether a whole-file `read` of a large design document is refused.
+**Values:** `on` | `off`; `true` and `false` also work.
+**Default:** `on`.
+**Set by:** `/project-settings`
+**Read by:** the native `read-guard` guardrail on `tools/pre-execute`.
 
 > **Priority chain:** `features.read_guard` in `project.local.yaml` →
 > `project.yaml` → default **`on`**.
 
-A Read with no offset and no limit of a file under `design/`, `docs/architecture/`
-or `production/session-state/` that is over `features.read_guard_kb` is refused.
-The refusal lists the doc's headings with their line numbers, so the next call
-reads one section with offset and limit. A ranged read always passes, so no skill
-can get stuck behind the guard; images and PDFs are never checked. It blocks
-rather than warns because a warning would let the whole read happen, and the
-read is the cost.
+A `read` with neither `offset` nor `limit` of a regular file under `design/`,
+`docs/architecture/` or `production/session-state/` that is strictly over the byte threshold
+is refused before dispatch. The refusal lists up to 40 headings with line numbers, skipping
+fenced code blocks, so the next call can read one section. A ranged read always passes;
+images, PDFs and notebooks are never checked. The Node configuration CLI also exposes this
+preference, and the standalone `.dsh/scripts/read-guard.sh` helper remains available for
+explicit shell checks.
 
 ---
 
 ## features.read_guard_kb
 
-**Controls:** The size over which `features.read_guard` refuses a whole-file read  
-**Values:** a whole number of KB (1 KB = 1,024 bytes)  
-**Default:** `40`  
-**Set by:** `/project-settings`  
-**Read by:** `validate-read.sh`, through `.dsh/scripts/read-guard.sh check`
+**Controls:** the size over which `features.read_guard` refuses a whole-file read.
+**Values:** a positive whole number of KB (1 KB = 1,024 bytes).
+**Default:** `40` (40 KiB).
+**Set by:** `/project-settings`
+**Read by:** the native `read-guard` guardrail and the Node configuration resolver. The first
+of `project.local.yaml` and `project.yaml` that sets the key decides it; a non-positive or
+non-integer value falls back to 40 KB.
 
-> **Priority chain:** `features.read_guard_kb` in `project.local.yaml` →
-> `project.yaml` → default **`40`**. A value that is not a whole number is
-> ignored, and `read-guard.sh check` names it on its `threshold` row.
-
-By file size, not lines: token cost follows bytes, and one table row can be 2 KB.
-40 KB is about 10,000 tokens and sits above every shipped template (the largest is
-33 KB).
+By file size, not lines: token cost follows bytes. 40 KiB sits above every shipped template.
 
 ---
 
 ## updates.check
 
-**Controls:** upstream release-notification preference. DSH Game Studio does not
-run an automatic GitHub release check from its skills or role cards; this pack
-ships no background updater. Consult the project README for how the plugin is
-updated in your DSH installation.
+**Controls:** whether workspace context shows a one-line notice when a newer
+DSH Game Studio release is available. The native guardrail reads a per-user cache
+(`~/.cache/dsh-game-studio/latest-release.json`, or `$XDG_CACHE_HOME` when set) and
+refreshes it at most once a day from `dinhdev666/dsh-game-studio` GitHub releases.
+The refresh is non-blocking and never fails a session. It is disabled when `CI` is set.
 **Values:** `true` | `false`
-**Default:** `true` in the upstream design.
+**Default:** `true`.
 **Set by:** `/project-settings`
-**Read by:** the CLI may report the stored value; no generated skill or role card
-performs a network update check.
+**Read by:** the production plugin's `studio-context` orientation. The notice names the
+cached version and the releases page; turning it off only hides this plugin's notice.
 
 ---
 

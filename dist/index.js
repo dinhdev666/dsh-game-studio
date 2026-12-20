@@ -6,7 +6,7 @@
  * workspace initialization is an explicit project-local operation.
  */
 import { registerStudioHooks } from './hooks/index.js';
-import { packageRootFrom, skillsDirFrom, STUDIO_ID } from './paths.js';
+import { packageRootFrom, packageVersionFrom, skillsDirFrom, STUDIO_ID } from './paths.js';
 import { createStudioSkillProvider } from './skills/provider.js';
 /** Plugin row id and Cordis plugin name. */
 export const name = STUDIO_ID;
@@ -21,7 +21,12 @@ export function apply(ctx) {
         packageRoot,
         ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
     }));
-    const installHooks = () => registerStudioHooks(ctx, ctx.logger === undefined ? {} : { logger: ctx.logger });
+    const version = packageVersionFrom(packageRoot) ?? '0.0.0';
+    const installHooks = () => registerStudioHooks(ctx, {
+        ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
+        updatesCheck: true,
+        currentVersion: version,
+    });
     if (typeof ctx.effect === 'function') {
         ctx.effect(installHooks);
     }

@@ -8,9 +8,26 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { arrayAt, childKeysAt, readYaml, scalarAt, type ParsedYaml } from './yaml.js'
+import {
+  childKeysAt,
+  readYaml,
+  scalarAt,
+  type ParsedYaml,
+  type YamlMap,
+} from './yaml.js'
+import {
+  loadEngineRows,
+  normalizedScalarAt,
+  normalizeNull,
+  readTechnicalPreferences,
+  renderEngineRow,
+  renderInputMethods,
+  stringListAt,
+  type EngineRow,
+  type TechnicalPreferences,
+} from './engine.js'
 
-const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>> = {
+export const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>> = {
   'modes.review_mode': ['full', 'lean', 'solo'],
   'modes.rigor': ['minimal', 'standard', 'full'],
   'modes.workflow': ['minimal', 'standard', 'full'],
@@ -39,7 +56,7 @@ const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>> = {
   'updates.check': ['true', 'false'],
 }
 
-const LOCALLY_OVERRIDABLE: ReadonlySet<string> = new Set([
+export const LOCALLY_OVERRIDABLE: ReadonlySet<string> = new Set([
   'modes.review_mode',
   'modes.automation',
   'modes.automation_always_ask',
@@ -97,6 +114,15 @@ const LEGACY_FILES: Readonly<Record<string, string>> = {
 
 const ALWAYS_ASK_DEFAULT = ['scope_changes', 'file_deletions', 'schema_changes'] as const
 const STRICT_TEST_KINDS = ['logic', 'integration', 'visual', 'ui', 'config'] as const
+const KEY_ALIASES: Readonly<Record<string, string>> = {
+  'modes.rigor': 'rigor',
+  'modes.review_mode': 'review_mode',
+  'modes.automation': 'automation',
+  'modes.automation_always_ask': 'automation_always_ask',
+  'modes.workflow': 'workflow',
+  'modes.story_granularity': 'story_granularity',
+  'platform.cert_tier': 'cert_tier',
+}
 const GATE_LEVEL_DEFAULTS: Readonly<Record<string, string>> = {
   logic: 'blocking',
   integration: 'advisory',
@@ -134,6 +160,98 @@ function enumValid(path: string, value: string): boolean {
   return allowed === undefined || allowed.includes(value)
 }
 
+function stripYamlComment(raw: string): string {
+  let quote: '"' | "'" | undefined
+  for (let index = 0; index < raw.length; index += 1) {
+    const char = raw[index]
+    if (quote === '"' && char === '\\') {
+      index += 1
+      continue
+    }
+    if (quote !== undefined) {
+      if (char === quote) {
+        if (quote === "'" && raw[index + 1] === "'") index += 1
+        else quote = undefined
+      }
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      continue
+    }
+    if (char === '#' && (index === 0 || /\s/u.test(raw[index - 1] ?? ''))) return raw.slice(0, index).trimEnd()
+  }
+  return raw.trimEnd()
+}
+
+/**
+ * Report repeated mapping keys with their line numbers. Repeated blocks are
+ * merged and repeated leaves take the last value, but other YAML tools keep
+ * only the last block, so the merge must never be silent.
+ */
+function duplicateKeyNotes(text: string): string[] {
+  const notes: string[] = []
+  const lines = text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n').split('\n')
+  const frames: Array<{ indent: number; path: string }> = []
+  const seen = new Map<string, { line: number; merged: boolean }>()
+  let blockIndent: number | undefined
+  for (let index = 0; index < lines.length; index += 1) {
+    const raw = lines[index] ?? ''
+    if (/^[ \t]*$/u.test(raw) || /^[ \t]*#/u.test(raw)) continue
+    const leading = /^[ \t]*/u.exec(raw)?.[0] ?? ''
+    if (leading.includes('\t')) continue
+    const indent = leading.length
+    if (blockIndent !== undefined) {
+      if (indent > blockIndent) continue
+      blockIndent = undefined
+    }
+    const stripped = stripYamlComment(raw.slice(indent)).trim()
+    if (stripped.length === 0 || stripped === '---' || stripped === '...') continue
+    while (frames.length > 0 && (frames[frames.length - 1]?.indent ?? -1) >= indent) frames.pop()
+    if (stripped === '-' || stripped.startsWith('- ')) continue
+    const colon = stripped.indexOf(':')
+    if (colon <= 0) continue
+    const key = stripped.slice(0, colon).trim().replace(/^["']|["']$/gu, '')
+    if (key.length === 0) continue
+    const parent = frames[frames.length - 1]
+    const path = parent === undefined || parent.path.length === 0 ? key : `${parent.path}.${key}`
+    const rest = stripped.slice(colon + 1).trim()
+    if (/^[|>][-+0-9]*$/u.test(rest)) {
+      blockIndent = indent
+      continue
+    }
+    const merged = rest.length === 0
+    const previous = seen.get(path)
+    if (previous === undefined) {
+      seen.set(path, { line: index + 1, merged })
+    } else {
+      const behavior = previous.merged && merged
+        ? 'read here as one merged block, but other YAML tools keep only the last. Combine them into one.'
+        : 'only the last one is used. Delete the others.'
+      notes.push(`duplicate key \`${path}\` (lines ${previous.line}, ${index + 1}): ${behavior}`)
+    }
+    if (merged) frames.push({ indent, path })
+  }
+  return notes
+}
+
+function invalidEnumNotes(data: YamlMap, local: boolean): string[] {
+  const notes: string[] = []
+  const add = (path: string, value: string, allowed: readonly string[]): void => {
+    notes.push(`${local ? 'local: ' : ''}${path}: '${value}' is not a valid value (expected: ${allowed.join('|')}) — ignored, chain continued`)
+  }
+  for (const [path, allowed] of Object.entries(STUDIO_ENUMS)) {
+    const value = scalarAt(data, path)
+    if (value !== undefined && !allowed.includes(value)) add(path, value, allowed)
+  }
+  // The legacy scalar shorthand shares the two boolean values of each leaf.
+  const shorthand = scalarAt(data, 'testing.strict')
+  if (shorthand !== undefined && shorthand !== 'true' && shorthand !== 'false') {
+    add('testing.strict', shorthand, ['true', 'false'])
+  }
+  return notes
+}
+
 /** Load the two project configuration files and structural diagnostics. */
 export function loadStudioConfig(root: string): StudioProjectConfig {
   const base = readYaml(join(root, 'project.yaml'))
@@ -142,6 +260,15 @@ export function loadStudioConfig(root: string): StudioProjectConfig {
   if (!base.exists) notes.push('project.yaml absent — defaults in use')
   else if (base.empty) notes.push('project.yaml is EMPTY — defaults in use')
   if (base.notes.length > 0) notes.push(`project.yaml: ${base.notes.join(', ')}`)
+  if (base.exists) {
+    let raw = ''
+    try {
+      raw = readFileSync(join(root, 'project.yaml'), 'utf8')
+    } catch {
+      raw = ''
+    }
+    notes.push(...duplicateKeyNotes(raw), ...invalidEnumNotes(base.data, false))
+  }
   if (local.exists && !base.exists) notes.push('project.local.yaml has no project.yaml base — local overrides ignored')
   if (local.exists) {
     for (const path of leafPaths(local.data)) {
@@ -150,6 +277,13 @@ export function loadStudioConfig(root: string): StudioProjectConfig {
       }
     }
     if (local.notes.length > 0) notes.push(`project.local.yaml: ${local.notes.join(', ')}`)
+    let raw = ''
+    try {
+      raw = readFileSync(join(root, 'project.local.yaml'), 'utf8')
+    } catch {
+      raw = ''
+    }
+    notes.push(...duplicateKeyNotes(raw).map((note) => `local: ${note}`), ...invalidEnumNotes(local.data, true))
   }
   return { root, base, ...(local.exists ? { local } : {}), notes }
 }
@@ -212,7 +346,7 @@ export function resolveSetting(config: StudioProjectConfig, path: string): Setti
 }
 
 function configuredScalar(config: StudioProjectConfig, path: string, requireExistingBase: boolean): Setting | undefined {
-  if (LOCALLY_OVERRIDABLE.has(path) && config.local?.exists === true) {
+  if (LOCALLY_OVERRIDABLE.has(path) && config.local?.exists === true && config.base.exists) {
     const local = validated(path, scalarAt(config.local.data, path))
     if (local !== undefined) return { value: local, source: 'project.local.yaml' }
   }
@@ -228,12 +362,12 @@ function effectiveScalar(config: StudioProjectConfig, path: string): Setting {
 }
 
 function alwaysAsk(config: StudioProjectConfig): { values: readonly string[]; source: string } {
-  if (config.local?.exists === true) {
-    const local = arrayAt(config.local.data, 'modes.automation_always_ask')
+  if (config.local?.exists === true && config.base.exists) {
+    const local = stringListAt(config.local.data, 'modes.automation_always_ask')
     if (local !== undefined) return { values: local, source: 'project.local.yaml' }
   }
   if (config.base.exists) {
-    const base = arrayAt(config.base.data, 'modes.automation_always_ask')
+    const base = stringListAt(config.base.data, 'modes.automation_always_ask')
     if (base !== undefined) return { values: base, source: 'project.yaml' }
   }
   return { values: ALWAYS_ASK_DEFAULT, source: 'default' }
@@ -261,7 +395,7 @@ function gateLevel(config: StudioProjectConfig): string {
       value = leaf.value === 'true' ? 'blocking' : 'advisory'
     } else if (legacy === 'true' || legacy === 'false') {
       value = legacy === 'true' ? 'blocking' : 'advisory'
-      source = 'project.yaml'
+      source = 'testing.strict'
     }
     if (value === undefined) {
       value = GATE_LEVEL_DEFAULTS[kind] ?? 'advisory'
@@ -273,64 +407,102 @@ function gateLevel(config: StudioProjectConfig): string {
 }
 
 function engineLine(config: StudioProjectConfig): string {
-  const name = scalarAt(config.base.data, 'engine.name')
-  const version = scalarAt(config.base.data, 'engine.version')
+  const name = normalizedScalarAt(config.base.data, 'engine.name')
+  const version = normalizedScalarAt(config.base.data, 'engine.version')
   if (name === undefined) return 'unset (fall back to .dsh/docs/technical-preferences.md)'
   return `${name}${version === undefined ? '' : ` ${version}`} (project.yaml)`
 }
 
-function legacyTechnicalPreferences(root: string): Record<string, string> {
-  const candidates = [join(root, '.dsh/docs/technical-preferences.md'), join(root, 'docs/technical-preferences.md')]
-  const text = candidates.map((file) => { try { return readFileSync(file, 'utf8') } catch { return '' } }).find((body) => body.length > 0) ?? ''
-  const fields: Record<string, string> = {}
-  for (const name of ['Engine', 'Language']) {
-    const match = new RegExp(`^\\s*[-*]?\\s*\\*{0,2}${name}\\*{0,2}\\s*:\\s*(.+)$`, 'imu').exec(text)
-    const value = match?.[1]?.replace(/\r$/u, '').trim().replace(/^\[.*\]$/u, '')
-    if (value !== undefined && value.length > 0) fields[name.toLowerCase()] = value
+interface EngineValue {
+  readonly value: string | undefined
+  readonly source: string | undefined
+}
+
+interface EngineValues {
+  readonly name: EngineValue
+  readonly version: EngineValue
+  readonly language: EngineValue
+  readonly preferences: TechnicalPreferences
+}
+
+function projectEngineValue(config: StudioProjectConfig, field: string): EngineValue {
+  const value = normalizedScalarAt(config.base.data, `engine.${field}`)
+  return { value, source: value === undefined ? undefined : 'project.yaml' }
+}
+
+function resolvedEngineValues(config: StudioProjectConfig): EngineValues {
+  const preferences = readTechnicalPreferences(config.root)
+  let name = projectEngineValue(config, 'name')
+  let version = projectEngineValue(config, 'version')
+  let language = projectEngineValue(config, 'language')
+  // The legacy Engine line holds name and version together ("Godot 4.7",
+  // "Unreal Engine 5.4"). Its last word is the version when it starts with a digit.
+  const legacyLine = preferences.fields.Engine
+  if ((name.value === undefined || version.value === undefined) && legacyLine !== undefined) {
+    const split = legacyLine.lastIndexOf(' ')
+    const last = split < 0 ? legacyLine : legacyLine.slice(split + 1)
+    if (/^[0-9]/u.test(last)) {
+      if (version.value === undefined) version = { value: last, source: preferences.source }
+      if (name.value === undefined && split > 0) name = { value: legacyLine.slice(0, split).trimEnd(), source: preferences.source }
+    } else if (name.value === undefined) {
+      name = { value: legacyLine, source: preferences.source }
+    }
   }
-  return fields
+  if (language.value === undefined) {
+    const legacyLanguage = normalizeNull(preferences.fields.Language)
+    if (legacyLanguage !== undefined) language = { value: legacyLanguage, source: preferences.source }
+  }
+  return { name, version, language, preferences }
+}
+
+function taggedEngineValue(value: EngineValue): string {
+  return value.value === undefined ? 'unset' : `${value.value}(${value.source ?? 'unset'})`
 }
 
 function engineValues(config: StudioProjectConfig): string {
-  const fallback = legacyTechnicalPreferences(config.root)
-  const name = effectiveScalar(config, 'engine.name')
-  const version = effectiveScalar(config, 'engine.version')
-  const language = effectiveScalar(config, 'engine.language')
-  const parts: string[] = []
-  if (name.value.length > 0) parts.push(`name=${name.value}(${name.source})`)
-  else if (fallback.engine !== undefined) parts.push(`name=${fallback.engine}(.dsh/docs/technical-preferences.md)`)
-  else parts.push('name=unset')
-  if (version.value.length > 0) parts.push(`version=${version.value}(${version.source})`)
-  else parts.push('version=unset')
-  if (language.value.length > 0) parts.push(`language=${language.value}(${language.source})`)
-  else if (fallback.language !== undefined) parts.push(`language=${fallback.language}(.dsh/docs/technical-preferences.md)`)
-  else parts.push('language=unset')
-  return parts.join(' ')
+  const values = resolvedEngineValues(config)
+  return `name=${taggedEngineValue(values.name)} version=${taggedEngineValue(values.version)} language=${taggedEngineValue(values.language)}`
 }
 
 function perfBudgets(config: StudioProjectConfig): string {
   const keys = ['target_framerate', 'frame_budget_ms', 'draw_call_limit', 'memory_ceiling_mb']
-  return `${keys.map((key) => `${key}=${scalarAt(config.base.data, `performance.${key}`) ?? 'unset'}`).join(' ')} (project.yaml)`
+  return `${keys.map((key) => `${key}=${normalizedScalarAt(config.base.data, `performance.${key}`) ?? 'unset'}`).join(' ')} (project.yaml)`
 }
 
 function specialists(config: StudioProjectConfig): string {
-  const engine = scalarAt(config.base.data, 'engine.name') ?? ''
-  const primaryByName: Record<string, string> = {
-    Godot: 'godot-specialist',
-    Unity: 'unity-specialist',
-    Unreal: 'unreal-specialist',
-    Web: 'lead-programmer',
+  const values = resolvedEngineValues(config)
+  const preferences = values.preferences
+  const engine = (values.name.value ?? '').toLowerCase()
+  let primary: string | undefined
+  let primarySource = 'engine.name'
+  if (engine === 'godot') primary = 'godot-specialist'
+  else if (engine === 'unity') primary = 'unity-specialist'
+  else if (engine.startsWith('unreal')) primary = 'unreal-specialist'
+  else if (engine === 'web') primary = 'lead-programmer'
+  if (primary === undefined) {
+    primary = normalizeNull(preferences.fields.Primary)
+    primarySource = preferences.source
   }
-  const primary = primaryByName[engine]
-  const root = config.base.data.specialists
-  const nested = typeof root === 'object' && root !== null && !Array.isArray(root) ? root : undefined
-  const read = (key: string): string => {
-    const value = nested?.[key]
-    return typeof value === 'string' && value.length > 0 ? value : 'unset'
+  let source = 'project.yaml'
+  let code: string | undefined
+  let shader: string | undefined
+  let ui: string | undefined
+  let additional: string | undefined
+  if (childKeysAt(config.base.data, 'specialists').length > 0) {
+    code = normalizedScalarAt(config.base.data, 'specialists.code')
+    shader = normalizedScalarAt(config.base.data, 'specialists.shader')
+    ui = normalizedScalarAt(config.base.data, 'specialists.ui')
+    additional = stringListAt(config.base.data, 'specialists.additional')?.join(', ')
+  } else {
+    source = preferences.source
+    code = normalizeNull(preferences.fields['Language/Code Specialist'])
+    shader = normalizeNull(preferences.fields['Shader Specialist'])
+    ui = normalizeNull(preferences.fields['UI Specialist'])
+    additional = normalizeNull(preferences.fields['Additional Specialists'])
+    if (code === undefined && shader === undefined && ui === undefined && additional === undefined) source = 'no specialists block'
   }
-  const additional = nested?.additional
-  const additionalText = Array.isArray(additional) ? additional.filter((item) => typeof item === 'string' && item.length > 0).join(', ') || 'none' : 'none'
-  return `primary=${primary ?? 'unset'}(${primary === undefined ? 'unset' : 'engine.name'}) code=${read('code')} shader=${read('shader')} ui=${read('ui')} additional=${additionalText} (project.yaml; unset = skip that specialist)`
+  const primaryText = primary === undefined ? 'unset' : `${primary}(${primarySource})`
+  return `primary=${primaryText} code=${code ?? 'unset'} shader=${shader ?? 'unset'} ui=${ui ?? 'unset'} additional=${additional ?? 'none'} (${source}; unset = skip that specialist)`
 }
 
 function reviewGate(config: StudioProjectConfig): string {
@@ -344,7 +516,7 @@ function systemOverrides(config: StudioProjectConfig): string {
   const keys = childKeysAt(config.base.data, 'workflow_overrides.system_overrides')
   const pairs: string[] = []
   for (const key of keys) {
-    const value = scalarAt(config.base.data, `workflow_overrides.system_overrides.${key}`)
+    const value = normalizedScalarAt(config.base.data, `workflow_overrides.system_overrides.${key}`)
     if (value !== undefined) pairs.push(`${key}=${value}`)
   }
   return pairs.length > 0 ? pairs.join(' ') : 'none'
@@ -360,12 +532,20 @@ function effectiveTier(config: StudioProjectConfig, path: string): Setting {
 /** Render the resolved-config block requested by generated skills. */
 export function renderResolvedConfig(
   config: StudioProjectConfig,
-  options: { keys?: readonly string[]; system?: string } = {},
+  options: { keys?: readonly string[]; system?: string; engineRows?: readonly EngineRow[] } = {},
 ): string {
-  const wanted = new Set((options.keys ?? []).map((key) => key.trim()).filter((key) => key.length > 0))
+  const wanted = new Set((options.keys ?? [])
+    .map((key) => key.trim())
+    .filter((key) => key.length > 0)
+    .map((key) => KEY_ALIASES[key] ?? key))
   const all = wanted.size === 0
   const want = (label: string): boolean => all || wanted.has(label)
+  // Upstream emits derived lines only when they are named. The full block is
+  // the core settings only, so asking for everything does not inflate the
+  // per-skill bootstrap with values the skill did not request.
+  const named = (label: string): boolean => !all && wanted.has(label)
   const bare = !all && wanted.size <= 2
+  const engineRows = options.engineRows ?? loadEngineRows()
   const lines: string[] = []
   if (!bare) lines.push('=== DSH Game Studio Config (resolved: local -> yaml -> legacy -> default; use as-is) ===')
   for (const [path, label] of CONFIG_LABELS) {
@@ -388,11 +568,13 @@ export function renderResolvedConfig(
     lines.push(`platform.cert_tier: ${setting.value.length > 0 ? setting.value : '(unset — ask which platforms are in scope)'}`)
   }
   if (want('system_overrides')) lines.push(`system_overrides: ${systemOverrides(config)}`)
-  if (want('gate_level')) lines.push(`gate_level: ${gateLevel(config)}`)
-  if (want('engine_values')) lines.push(`engine_values: ${engineValues(config)}`)
-  if (want('specialists')) lines.push(`specialists: ${specialists(config)}`)
-  if (want('perf_budgets')) lines.push(`perf_budgets: ${perfBudgets(config)}`)
-  if (want('review_gate')) lines.push(`review_gate: ${reviewGate(config)}`)
+  if (named('gate_level')) lines.push(`gate_level: ${gateLevel(config)}`)
+  if (named('engine_values')) lines.push(`engine_values: ${engineValues(config)}`)
+  if (named('specialists')) lines.push(`specialists: ${specialists(config)}`)
+  if (named('engine_row')) lines.push(renderEngineRow(config, engineRows))
+  if (named('review_gate')) lines.push(`review_gate: ${reviewGate(config)}`)
+  if (named('input_methods')) lines.push(renderInputMethods(config))
+  if (named('perf_budgets')) lines.push(`perf_budgets: ${perfBudgets(config)}`)
   if (options.system !== undefined && options.system.length > 0) {
     const override = scalarAt(config.base.data, `workflow_overrides.system_overrides.${options.system}`)
     if (override !== undefined) lines.push(`workflow[${options.system}]: ${override} (system_overrides)`)

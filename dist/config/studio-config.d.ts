@@ -6,6 +6,9 @@
  * typo falls through instead of becoming effective configuration.
  */
 import { type ParsedYaml } from './yaml.js';
+import { type EngineRow } from './engine.js';
+export declare const STUDIO_ENUMS: Readonly<Record<string, readonly string[]>>;
+export declare const LOCALLY_OVERRIDABLE: ReadonlySet<string>;
 export interface Setting {
     readonly value: string;
     readonly source: string;
@@ -25,4 +28,5 @@ export declare function resolveSetting(config: StudioProjectConfig, path: string
 export declare function renderResolvedConfig(config: StudioProjectConfig, options?: {
     keys?: readonly string[];
     system?: string;
+    engineRows?: readonly EngineRow[];
 }): string;

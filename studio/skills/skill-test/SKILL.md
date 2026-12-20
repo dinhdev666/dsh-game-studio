@@ -1,83 +1,144 @@
 ---
 name: skill-test
-description: "Review a studio skill for structural quality and DSH fit. Use when asked to lint, audit or evaluate a skill file. Spec and rubric fixtures from upstream are not bundled."
+description: "Review a studio skill or role card for DSH fit and behavioral coverage. Runs deterministic static and audit checks, and evaluates the bundled spec and category rubric. Use when asked to lint, audit or evaluate a skill."
 user-invocable: true
 ---
 
 # Skill Test
 
-Reviews skills under `.dsh/skills/<name>/SKILL.md` and role cards under `.dsh/agents/<name>.md` as
-text. It does not run a skill and does not prove runtime behavior. Arguments are the text supplied
-with the command.
+Tests the skills and role cards of DSH Game Studio. The packaged harness lives at `.dsh/qa/`;
+history lives at `.dsh/qa-state/`. Arguments are the text supplied with the command.
 
-> **Upstream test harness not bundled.** Upstream v1.3.0 included a `studio-tests/` catalog, test
-> specs and quality rubrics used by spec/category/audit modes. The DSH runtime pack does not ship
-> that harness. This skill therefore performs a structural and DSH-fit review only; it does not
-> claim spec coverage, category scores or last-tested dates.
+| Mode | Command | Signal |
+|---|---|---|
+| `static` | `/skill-test static [name|all]` | Deterministic Node checks — seven for a skill; observations only for a role card |
+| `spec` | `/skill-test spec <name>` | Model reads the skill or role card against its bundled behavioral spec |
+| `category` | `/skill-test category <name|all>` | Model reads the skill or role card against its category rubric |
+| `audit` | `/skill-test audit` (also the no-argument default) | Deterministic coverage, spec presence and saved history |
 
-## Phase 1: Parse arguments
+Every mode reads text. None executes the skill under review, so a pass never proves runtime behavior.
+The harness is a native Node CLI: do not use Bash, Python or awk helper scripts for QA.
 
-- `static [skill-name]` or `static all`: review the named skill, or all skills under `.dsh/skills/`.
-- `static agent [name]`: review one role card under `.dsh/agents/`.
-- `spec ...`, `category ...`, `audit`: say in one line that the upstream spec/rubric/catalog
-  harness is not bundled, then offer `static` as the available check.
-- No argument or an unrecognized argument: show this usage and stop.
+## Phase 1: Parse arguments and scope
 
-Resolve a name to `.dsh/skills/<name>/SKILL.md` or `.dsh/agents/<name>.md`. If neither exists,
-report that it is neither a skill nor a role card and stop.
+Use `node .dsh/scripts/game-studio.mjs qa ...` for every mode. Scope defaults to `workspace` in an
+initialized project (`.dsh/skills`, `.dsh/agents`, `.dsh/qa`, history in `.dsh/qa-state`) and to the
+read-only packaged `studio/` tree before initialization. If the user supplies `--scope workspace` or
+`--scope package`, pass it through unchanged. Always state the scope printed by the CLI.
+
+- `static [name]` / `static all` / `static agent [name]` → Phase 2.
+- `spec <name>` → Phase 3.
+- `category <name|all>` → Phase 4.
+- `audit` or no argument → Phase 5.
+- Anything else → print the usage table and stop.
+
+Never infer a clean result from a missing asset, an unreadable file or a failed CLI call.
 
 ## Phase 2: Static review
 
-Read the skill's `SKILL.md` and every auxiliary file in its folder. For a role card read its file.
+Run:
 
-### Skill checks
-
-Report each as PASS, WARN, FAIL or NOT ASSESSED with the reason.
-
-1. **Frontmatter.** `name` and `description` are present; `name` matches the folder; optional fields
-   are limited to `whenToUse`, `user-invocable`, `disable-model-invocation` and `metadata`. An
-   upstream-only key such as `argument-hint`, `allowed-tools` or `model` is a FAIL.
-2. **Structure.** At least two phase or step headings, or a clear sequential workflow.
-3. **Outcome.** The skill states its verdict, report shape or output clearly, or says it produces an
-   artifact rather than a judgement.
-4. **Ask before writing.** If the skill writes or edits project files, it asks the user first or
-   names the collaboration-protocol exception it relies on.
-5. **Handoff.** The skill ends with a next step, a follow-up, or an explicit stop.
-6. **Runtime fit.** No pre-executed `!`...`` lines remain: commands are fenced and introduced as
-   instructions to run. No legacy argument placeholder, subagent-type selector, upstream runtime
-   path or shell config-helper name remains. Tool names are DSH names; `ask_user_question` is not
-   promised inside subagents.
-7. **Auxiliary files.** References named by the skill exist and use the same runtime rewrites.
-
-### Role-card checks
-
-1. `name` and `description` frontmatter only; no upstream tool, model or turn grants.
-2. The card states a clear role, responsibilities and boundaries.
-3. Delegation, if any, uses role cards and `subagent`, not upstream subagent types.
-4. Any question the card needs is returned to the caller because `ask_user_question` is unavailable
-   inside a subagent.
-5. No stale runtime paths or tool names.
-
-## Phase 3: Report
-
-```text
-=== Skill Static Review: /[name] ===
-Frontmatter: PASS | WARN | FAIL | NOT ASSESSED
-Structure: ...
-Outcome: ...
-Write approval: ...
-Handoff: ...
-Runtime fit: ...
-Auxiliary files: ...
-Verdict: COMPLIANT | WARNINGS | NON-COMPLIANT | NOT ASSESSED
+```sh
+node .dsh/scripts/game-studio.mjs qa static <name|all|agent name> --json
 ```
 
-Use `NOT ASSESSED` when a file could not be read or a check could not be applied; never count it as
-a pass. At least one FAIL gives `NON-COMPLIANT`; warnings only give `WARNINGS`; all pass gives
-`COMPLIANT`. List each finding with its file and line where possible.
+The CLI checks DSH frontmatter, phase structure, outcome vocabulary, ask-before-write language,
+handoff, runtime fit and auxiliary files. It never writes. Report its checks verbatim with their
+status and detail. Skill results are `COMPLIANT`, `WARNINGS`, `NON-COMPLIANT` or `NOT ASSESSED`;
+role-card checks are observations with no verdict. An unreadable or unknown target is `NOT ASSESSED`
+and stays in the denominator. If `static all` reports failures, recommend addressing
+`NON-COMPLIANT` skills first.
 
-## Phase 4: Limits and next step
+## Phase 3: Spec review
 
-Say that this review reads text and cannot prove behavior. To test behavior, run the skill on a
-real request in a throwaway project and compare the result. For an improvement loop, use
-`/skill-improve [name]`.
+Run `qa context <name> --mode spec --json` (or omit `--json` for a readable bundle). It resolves the
+catalog entry and returns the target files, adapted spec, project guidance and allowed verdicts.
+For a skill, read `SKILL.md` and every `references/` file as one skill. For a role card, read it as a
+prompt for `subagent` / `subagent_fork` / workflow `agent()`: DSH cards have only `name` and
+`description`, carry no model or tool grants, and cannot call `ask_user_question` inside a subagent.
+Where a case says an agent asks the user, it returns the question to its caller. Project guidance is
+`AGENTS.md` when present; DSH does not expand imports, so shared rules come from
+`.dsh/docs/studio-rules.md`.
+
+Evaluate every static assertion, every case assertion, and every protocol item independently:
+
+- `PASS` — the written instructions clearly satisfy it.
+- `PARTIAL` — they address it ambiguously or incompletely.
+- `FAIL` — given the fixture, the instructions would not satisfy it.
+- `NOT ASSESSED` — it cannot be evaluated: undefined fixture state, runtime-only behavior, or a
+  missing referenced file. A silent skill is `FAIL` or `PARTIAL`, not `NOT ASSESSED`.
+
+A case with no assertion list uses each expected-behavior bullet as an assertion. For a role card,
+a gate-ID case also reads the named gate's instructions under `.dsh/docs/director-gates/`. A redirect
+or escalation case passes when shared coordination rules cover it and the role card names the owner;
+cite both. Use the spec's own Protocol Compliance list, adding the four approval/handoff floor checks
+only when it omits them. Case verdict is the worst assertion result; Overall Verdict is the worst
+across static assertions, cases and protocol, ordered **FAIL > PARTIAL > NOT ASSESSED > PASS**.
+
+Report:
+
+```text
+=== Skill Spec Review: /[name] ===
+Scope: [scope]
+Spec: [resolved spec path]
+
+Static Assertions:
+  [PASS|PARTIAL|FAIL|NOT ASSESSED] [text]
+    Reason: [required for every non-PASS result]
+
+Case 1: [title]
+  Assertions:
+    [result] [text]
+      Reason: [required for every non-PASS result]
+  Case Verdict: [worst result]
+
+Protocol Compliance:
+  [result] [text]
+
+Overall Verdict: [worst result]
+```
+
+For a role card use `=== Role Card Spec Review: [name] ===`. After presenting the report, ask:
+"May I save this report and record the result in `.dsh/qa-state`?" If yes, write the report to
+`.dsh/qa-state/results/skill-test-spec-<name>-<date>.md` with the file tool, then run:
+
+```sh
+node .dsh/scripts/game-studio.mjs qa record spec <name> --verdict <PASS|PARTIAL|FAIL|NOT ASSESSED> --report .dsh/qa-state/results/skill-test-spec-<name>-<date>.md
+```
+
+If the user declines, write nothing. Never record `PASS` in place of `NOT ASSESSED`.
+
+## Phase 4: Category review
+
+For one entry run `qa context <name> --mode category --json` and evaluate every metric in the
+returned rubric section. For `all`, run `qa audit --json` to obtain the catalogued set and evaluate
+each skill and role card separately; list uncatalogued live skills and role cards as `NOT ASSESSED`
+by name rather than silently dropping them. `ux-review` uses the `review` metrics even though its
+catalog category is `authoring`; the CLI resolves this automatically.
+
+Each metric is `PASS`, `FAIL`, `WARN` or `NOT ASSESSED`. Quote the gap for every non-PASS. A missing
+rubric section is `NOT ASSESSED`; never borrow another category's metrics. Category verdict order:
+**FAIL > WARNINGS > NOT ASSESSED > PASS**. Report each metric, its status, a `Gap:` line when
+needed, the overall `Verdict:` and a concrete `Fix:` for FAIL or WARNINGS. For a role card, judge the
+card as a prompt and apply DSH rules: no model tiers or tool grants exist to score.
+
+After presenting one entry's report, ask: "May I record this category result in `.dsh/qa-state`?"
+Only on yes run `node .dsh/scripts/game-studio.mjs qa record category <name> --verdict <PASS|WARNINGS|FAIL|NOT ASSESSED>`.
+For `all`, ask once and list every entry that would be recorded.
+
+## Phase 5: Audit
+
+Run `node .dsh/scripts/game-studio.mjs qa audit` (add `--json` when you need machine-readable
+rows). Present the skill and role-card coverage tables, saved dates/results, and the change notes
+for aliases, uncatalogued entries, missing targets and missing specs. The three intentional aliases
+`changelog`, `help` and `settings` are exempt. The live tree, not the catalog, is the covered set.
+Audit writes nothing and issues no verdict. If history cannot be read it reports no saved records;
+say that history was unavailable rather than treating the entries as freshly passed.
+
+## Phase 6: Limits and next step
+
+Always state that spec and category results are judgements about written instructions, not runtime
+proof. To test behavior, run the skill on a real request in a throwaway project and compare the
+result. After static review recommend `/skill-test spec <name>` or `/skill-test category <name>`;
+after audit start with critical/high priority gaps; for an improvement loop use
+`/skill-improve [name]`. Use `qa validate` when the packaged harness itself needs an integrity check.

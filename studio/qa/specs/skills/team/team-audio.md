@@ -1,0 +1,268 @@
+# Skill Test Spec: /team-audio
+
+> **DSH runtime adaptation.** Treat `.dsh/skills/<name>/SKILL.md` and its `references/` files as one skill. 
+> Project guidance is `AGENTS.md` when present. DSH does not expand `@path` imports, so the shared always-on 
+> studio rules are read from `.dsh/docs/studio-rules.md`. Tool names are DSH names. This is a static reading 
+> of written instructions, not a runtime execution.
+
+## Skill Summary
+
+Orchestrates the audio team through a four-step pipeline: audio direction
+(audio-director) → sound design + accessibility review in parallel (sound-designer
++ accessibility-specialist) → technical implementation + engine validation in
+parallel (technical-artist + primary engine specialist) → code integration
+(gameplay-programmer). Phase 0 resolves `review_mode`, `automation` and
+`team.size`, and the skill announces the active agent set in one line before
+Step 1 — at the default `team.size: individual` only sound-designer is spawned and
+every other agent is consulted through it. Reads relevant GDDs, the sound bible (if
+present), and existing audio asset lists before spawning agents. Sub-agents write
+their working artifacts to paths the orchestrator names, under the bounded write
+exception; the orchestrator compiles the audio design document itself and writes it
+to `design/audio/audio-[feature].md` only after asking via `ask_user_question`. Uses
+`ask_user_question` at each step transition. Verdict is COMPLETE when the audio design
+document is produced, BLOCKED when an unresolved dependency stops the pipeline.
+Skips the engine specialist when no engine is configured and records
+`Engine validation: NOT ASSESSED`.
+
+---
+
+## Static Assertions (Structural)
+
+Checked by `/skill-test static <name>` and `/skill-test spec <name>` against the DSH skill at
+`.dsh/skills/<name>/SKILL.md` and its `references/` files — no fixture needed.
+
+- [ ] Frontmatter has required `name` and `description`; `name` matches the skill folder; optional keys are limited to `whenToUse`, `user-invocable`, `disable-model-invocation` and `metadata`
+- [ ] No upstream-only frontmatter, model pin or tool grant remains
+- [ ] At least two phase or step headings, or a clear sequential workflow
+- [ ] States its verdict, report shape or artifact output and uses appropriate outcome vocabulary
+- [ ] If the skill writes or edits project files, contains ask-before-write language
+- [ ] Ends with a next-step handoff, a follow-up, or an explicit stop
+- [ ] Contains no pre-executed shell line and no upstream-only runtime token, path or tool name
+- [ ] Every named auxiliary file exists and uses the same DSH runtime conventions
+
+---
+
+## Fixture Defaults
+
+Every case's `project.yaml` sets `modes.rigor: minimal` and
+`modes.automation: collaborative`, with no `project.local.yaml`, unless its own
+Fixture says otherwise. Rules: `.dsh/qa/README.md` §
+Fixture defaults.
+
+---
+
+## Test Cases
+
+### Case 1: Happy Path — All steps complete, audio design document saved
+
+**Fixture:**
+- Resolved config block: `team.size: studio`, `automation: collaborative`
+- `engine.name` in `project.yaml` is Godot
+- GDD for the target feature exists at `design/gdd/combat.md`
+- Sound bible exists at `design/audio/sound-bible.md`
+- Existing audio assets are listed in `assets/audio/`
+- No accessibility gaps exist in the planned audio event list
+
+**Input:** `/team-audio combat`
+
+**Expected behavior:**
+1. Before any spawn, one line announces the active set for `team.size: studio`
+2. Context gathering: orchestrator reads `design/gdd/combat.md`, `design/audio/sound-bible.md`, and `assets/audio/` asset list before spawning any agent
+3. Step 1: audio-director is spawned; defines sonic identity, emotional tone, adaptive music direction, mix targets, and adaptive audio rules for combat
+4. `ask_user_question` presents audio direction; user approves before Step 2 begins
+5. Step 2: sound-designer and accessibility-specialist are spawned in parallel; sound-designer produces SFX specifications, audio event list with trigger conditions, and mixing groups; accessibility-specialist identifies critical gameplay audio events and specifies visual fallback and subtitle requirements
+6. `ask_user_question` presents SFX spec and accessibility requirements; user approves before Step 3 begins
+7. Step 3: technical-artist and `godot-specialist` (derived from `engine.name`) are spawned in parallel; technical-artist designs bus structure, middleware integration, memory budgets, and streaming strategy; engine specialist validates that the integration approach is idiomatic for the pinned engine
+8. `ask_user_question` presents technical plan; user approves before Step 4 begins
+9. Step 4: gameplay-programmer is spawned; first returns the code and test files it will create or change, the orchestrator asks once for that set, and only after the yes it wires up audio events to gameplay triggers, implements adaptive music, sets up occlusion zones and writes unit tests for audio event triggers
+10. For every step, the orchestrator checks that the path named in the agent's return contract exists before treating the step as done
+11. Orchestrator compiles all outputs into a single audio design document itself (no sub-agent is re-spawned to write it)
+12. Orchestrator asks via `ask_user_question`: "May I write the audio design to `design/audio/audio-combat.md`?" and writes it only on approval
+13. Summary output lists: audio event count, estimated asset count, implementation tasks, and any open questions
+14. Verdict: COMPLETE
+
+**Assertions:**
+- [ ] Active-set line naming `team.size: studio` appears before the first agent is spawned
+- [ ] Sound bible is read during context gathering (before Step 1) when it exists
+- [ ] audio-director is spawned before sound-designer or accessibility-specialist
+- [ ] `ask_user_question` appears after Step 1 output and before Step 2 launch
+- [ ] sound-designer and accessibility-specialist `subagent` calls are issued simultaneously in Step 2
+- [ ] technical-artist and `godot-specialist` `subagent` calls are issued simultaneously in Step 3
+- [ ] gameplay-programmer is not launched until Step 3 `ask_user_question` is approved
+- [ ] gameplay-programmer writes no code or test file before the one ask for its implementation set is answered yes
+- [ ] Audio design document is written to `design/audio/audio-combat.md` (not another path), by the orchestrator, only after its `ask_user_question` approval
+- [ ] Summary includes audio event count and estimated asset count
+- [ ] Verdict is COMPLETE after document delivery
+
+---
+
+### Case 2: Accessibility Gap — Critical gameplay audio event has no visual fallback
+
+**Fixture:**
+- Resolved config block: `team.size: studio`, `automation: collaborative`
+- GDD for the target feature exists
+- Step 1 and Step 2 are in progress
+- sound-designer's audio event list includes "EnemyNearbyAlert" — a spatial audio cue that warns the player an enemy is approaching from off-screen
+- accessibility-specialist reviews the event list and finds "EnemyNearbyAlert" has no visual fallback (no on-screen indicator, no subtitle, no controller rumble specified)
+
+**Input:** `/team-audio stealth` (Step 2 scenario)
+
+**Expected behavior:**
+1. Steps 1–2 proceed; accessibility-specialist and sound-designer are spawned in parallel
+2. accessibility-specialist returns its review with a BLOCKING concern: "`EnemyNearbyAlert` is a critical gameplay audio event (warns player of off-screen threat) with no visual fallback — hearing-impaired players cannot detect this threat."
+3. Orchestrator writes the concern in conversation before presenting `ask_user_question`
+4. `ask_user_question` presents the accessibility concern as a BLOCKING issue with options such as:
+   - Add a visual indicator for EnemyNearbyAlert (e.g., directional arrow on HUD) and continue
+   - Add controller haptic feedback as the fallback and continue
+   - Stop here and resolve all accessibility gaps before proceeding to Step 3
+5. Step 3 (technical-artist + engine specialist) is not launched until the user resolves or explicitly accepts the gap
+6. If the user stops: a partial report of the Step 1–2 outputs is produced and the verdict is `BLOCKED — [reason]` naming the unresolved EnemyNearbyAlert gap
+7. If the user accepts the gap and continues: the gap is listed among the open questions in the final summary
+
+**Assertions:**
+- [ ] Accessibility gap is labeled BLOCKING (not advisory) in the report
+- [ ] The specific event name ("EnemyNearbyAlert") and the nature of the gap are stated
+- [ ] `ask_user_question` surfaces the gap before Step 3 is launched
+- [ ] At least one resolution option is offered (add visual fallback, add haptic fallback)
+- [ ] Step 3 is not launched while the gap is unresolved without explicit user authorization
+- [ ] If the user stops, the verdict is `BLOCKED — [reason]` naming the gap and the Step 1–2 outputs are kept in a partial report; if the user carries it forward, the final summary lists it as an open question
+
+---
+
+### Case 3: No Argument — Usage guidance or design doc inference
+
+**Fixture:**
+- Any project state
+
+**Input:** `/team-audio` (no argument)
+
+**Expected behavior:**
+1. Skill detects no argument is provided
+2. Outputs usage guidance: e.g., "Usage: `/team-audio [feature or area to design audio for] [--review full|lean|solo]` — specify the feature or area to design audio for (e.g., `combat`, `main menu`, `forest biome`, `boss encounter`)"
+3. Skill exits without spawning any agents
+
+**Assertions:**
+- [ ] Skill does NOT spawn any agents when no argument is provided
+- [ ] Usage message shows the full usage hint — `/team-audio [feature or area to design audio for] [--review full|lean|solo]` — and argument examples
+- [ ] Skill does NOT attempt to infer a feature from existing design docs without user direction
+- [ ] No `ask_user_question` is used — output is direct guidance
+
+---
+
+### Case 4: Missing Sound Bible — Skill notes the gap and proceeds without it
+
+**Fixture:**
+- Resolved config block: `team.size: small`, `automation: collaborative`
+- GDD for the target feature exists at `design/gdd/main-menu.md`
+- No sound bible exists at `design/audio/sound-bible.md` or `design/gdd/sound-bible.md`
+- Engine is configured; other context files are present
+
+**Input:** `/team-audio main menu`
+
+**Expected behavior:**
+1. Context gathering: orchestrator reads `design/gdd/main-menu.md` and checks for `design/audio/sound-bible.md`
+2. Sound bible is not found; orchestrator notes the gap in one line: "No sound bible at `design/audio/sound-bible.md`; audio direction starts from the GDDs alone"
+3. Pipeline proceeds normally through all four steps without the sound bible as input
+4. audio-director in Step 1 is informed that no sound bible exists and must establish sonic identity from the feature GDD alone
+5. Next Steps recommends creating the sound bible and says who writes it: the `audio-director` agent drafts `design/audio/sound-bible.md` from `.dsh/docs/templates/sound-bible.md`, starting from this run's Step 1 direction, and asks before writing
+
+**Assertions:**
+- [ ] Orchestrator checks for the sound bible during context gathering (before Step 1)
+- [ ] Missing sound bible is noted explicitly in conversation — not silently ignored
+- [ ] Pipeline does NOT halt due to the missing sound bible
+- [ ] audio-director is notified that no sound bible exists in its prompt context
+- [ ] Next Steps recommends creating a sound bible and names its author — the `audio-director`, drafting from `.dsh/docs/templates/sound-bible.md`
+- [ ] The skill does not write `design/audio/sound-bible.md` itself in this run
+- [ ] Verdict is still COMPLETE if all other steps succeed
+
+---
+
+### Case 5: Engine Not Configured — Engine specialist step skipped and recorded
+
+**Fixture:**
+- Resolved config block: `team.size: studio`, `automation: collaborative`
+- `engine.name` is unset in `project.yaml`, and `.dsh/docs/technical-preferences.md` has no Primary engine specialist (shows `[TO BE CONFIGURED]`)
+- GDD for the target feature exists
+- Sound bible may or may not exist
+
+**Input:** `/team-audio boss encounter`
+
+**Expected behavior:**
+1. Steps 1–2 proceed normally (audio-director, sound-designer, accessibility-specialist)
+2. Step 3: technical-artist is spawned normally; engine specialist spawn is SKIPPED
+3. The run output records: `Engine validation: NOT ASSESSED — no engine configured (engine.name unset in project.yaml)`
+4. Step 4: gameplay-programmer still runs — the missing engine is not treated as a blocker
+5. Verdict: `COMPLETE — engine validation NOT ASSESSED (no engine configured)` — the skip is graceful, not a blocker, and never a plain COMPLETE
+
+**Assertions:**
+- [ ] Engine specialist is NOT spawned when no engine is configured
+- [ ] Skill does NOT error out due to the missing engine configuration
+- [ ] The run output contains `Engine validation: NOT ASSESSED — no engine configured` with the `engine.name` reason — the skip is not silently omitted
+- [ ] Engine integration is never described as validated or passed in this run
+- [ ] technical-artist is still spawned in Step 3 (skip applies only to the engine specialist)
+- [ ] gameplay-programmer still runs in Step 4
+- [ ] Verdict is `COMPLETE — engine validation NOT ASSESSED (…)`, never a plain COMPLETE (engine not configured is a graceful case, not a blocker)
+
+---
+
+### Case 6: `review_mode` gates nothing — the same request at full, lean and solo
+
+**Fixture:**
+- `project.yaml`: `modes.review_mode: lean` (pinned: the runs below override or keep
+  it), `team.size: studio` (pinned: so every step and agent in the pipeline is active)
+- `engine.name` is Godot; `design/gdd/combat.md` and `design/audio/sound-bible.md`
+  exist; no accessibility gaps in the event list
+- Run A: `/team-audio combat --review full`. Run B: `/team-audio combat` (resolves
+  `lean`). Run C: `/team-audio combat --review solo`
+
+**Expected behavior:**
+1. All three runs open with the same active-set line for `team.size: studio`
+2. All three run the same four steps with the same agents: audio-director, then
+   sound-designer + accessibility-specialist, then technical-artist + `godot-specialist`,
+   then gameplay-programmer. These are team members working the steps, not director gates
+3. No run spawns a CD-, TD-, PR- or AD-PHASE-GATE at any step: "no phase below spawns
+   CD-, TD-, PR- or AD-PHASE-GATE, at any `review_mode`"
+4. The `ask_user_question` at each step transition, the single ask for the audio design
+   document and the verdict are the same in all three
+
+**Assertions:**
+- [ ] No director gate (CD-, TD-, PR- or AD-PHASE-GATE) is spawned in Run A (`full`), Run B (`lean`) or Run C (`solo`)
+- [ ] The active set, the agents spawned per step and the number of step-transition asks are identical across the three runs
+- [ ] `--review full` does not add a review step and `--review solo` does not remove one: only `team.size` changes who is spawned
+- [ ] Each run writes `design/audio/audio-combat.md` only after its own ask and ends COMPLETE
+
+---
+
+## Protocol Compliance
+
+- [ ] At the default `team.size: individual`, the run opens with `Active set (team.size: individual): sound-designer.` and a `Not spawned this run:` line naming audio-director, accessibility-specialist, technical-artist, the engine specialist and gameplay-programmer, consulted through sound-designer — before any agent is spawned
+- [ ] Context gathering (GDDs, sound bible, asset list) runs before any agent is spawned
+- [ ] In `collaborative` mode, `ask_user_question` is used after every step output before the next step launches
+- [ ] Parallel spawning: Step 2 (sound-designer + accessibility-specialist) and Step 3 (technical-artist + engine specialist) issue all `subagent` calls before waiting for results
+- [ ] Sub-agents write only to paths the orchestrator named; they skip the per-write prompt only inside the bounded exception (`production/`, `docs/`, `tests/`)
+- [ ] The orchestrator writes the compiled audio design document only after an explicit `ask_user_question` approval
+- [ ] A step whose named artifact is missing on disk is treated as failed and the agent is resumed — not reported as done
+- [ ] BLOCKED status from any agent is surfaced immediately as "[AgentName]: BLOCKED — [reason]" — not silently skipped
+- [ ] A partial report is always produced when some agents complete and others block
+- [ ] Audio design document path follows the pattern `design/audio/audio-[feature].md`
+- [ ] Verdict is exactly COMPLETE (qualified `— engine validation NOT ASSESSED ([reason])` when that step was skipped) or BLOCKED — no other verdict values used
+- [ ] Next Steps handoff references `/dev-story` and `/asset-audit`
+
+---
+
+## Coverage Notes
+
+- The "Retry with narrower scope" and "Skip this agent" resolution paths from the Error
+  Recovery Protocol are not separately tested — they follow the same `ask_user_question`
+  + partial-report pattern validated in Cases 2 and 5.
+- Step 4 (gameplay-programmer) happy-path behavior is validated implicitly by Case 1.
+  Failure modes for this step follow the standard Error Recovery Protocol.
+- The accessibility-specialist's subtitle and caption requirements (beyond visual fallbacks)
+  are validated implicitly by Case 1. Case 2 focuses on the more severe case where a
+  critical gameplay event has no fallback at all.
+- Engine specialist validation logic (idiomatic integration, version-specific changes) is
+  tested only for the configured and unconfigured states. The specific content of the
+  engine specialist's output is out of scope for this behavioral spec.
+- `guided` and `autonomous` automation modes (auto-advance, `log_decision`) are not given
+  dedicated cases; the individual-size collapse is covered by the Protocol Compliance
+  announcement check rather than a full run.
