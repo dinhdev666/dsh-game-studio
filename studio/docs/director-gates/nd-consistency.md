@@ -2,7 +2,7 @@
 
 # ND-CONSISTENCY — Narrative Director Consistency Check
 
-Agent: `narrative-director` | Model tier: session (inherit)
+Agent: `narrative-director` | Capability tier: session model
 
 **Trigger**: After writer deliverables (dialogue, lore, item descriptions) are
 authored, or when a design decision has narrative implications

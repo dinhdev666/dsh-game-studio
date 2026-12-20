@@ -2,7 +2,7 @@
 
 # PR-PHASE-GATE — Production Readiness at Phase Transition
 
-Agent: `producer` | Model tier: Opus | Domain: Scope, timeline, dependencies, production risk
+Agent: `producer` | Capability tier: strongest available | Domain: Scope, timeline, dependencies, production risk
 
 **Trigger**: At every `/gate-check` director panel — producer is on the panel at every `modes.workflow`; spawn in parallel with the rest of it (alone at `minimal`, with TD-PHASE-GATE at `standard`, with TD-PHASE-GATE, CD-PHASE-GATE and AD-PHASE-GATE at `full`)
 

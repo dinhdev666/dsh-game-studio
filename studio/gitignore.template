@@ -10,20 +10,15 @@ Thumbs.db
 Desktop.ini
 
 # === DSH Local ===
-.dsh/settings.local.json
 AGENTS.local.md
 project.local.yaml
 production/session-logs/
 # Ephemeral per-session checkpoint; never committed.
-production/session-state/
+production/session-state/*
+!production/session-state/.gitkeep
 .scratch/
 # Per-agent working memory written at runtime — not release material
 .dsh/agent-memory/
-# Worktrees from the prototyper and isolated subagents.
-# Each is a separate checkout; staging everything would add it as an embedded
-# repository.
-.dsh/worktrees/
-
 
 # === Local sandboxes and scratch work ===
 examples/

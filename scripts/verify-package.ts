@@ -62,7 +62,7 @@ check(
   !Object.keys(scripts ?? {}).some((name) => installLifecycle.includes(name)),
 )
 
-for (const required of ['dist/index.js', 'dist/cli.js', 'dist/index.d.ts', 'studio/skills', 'studio/runtime-manifest.json', 'cordis.patch.yml', 'icon.svg', ...SUPPORTED_LOCALES.map((locale) => `locale/${locale}.json`), 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'upstream.lock.json']) {
+for (const required of ['dist/index.js', 'dist/cli.js', 'dist/index.d.ts', 'dist/qa/index.js', 'studio/skills', 'studio/runtime-manifest.json', 'studio/qa/ATTRIBUTION.md', 'studio/qa/catalog.json', 'studio/scaffold/docs/WORKFLOW-GUIDE.md', 'cordis.patch.yml', 'icon.svg', ...SUPPORTED_LOCALES.map((locale) => `locale/${locale}.json`), 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'upstream.lock.json']) {
   check(`required packaged path exists: ${required}`, existsSync(join(ROOT, required)))
 }
 for (const declared of ['dist', 'studio', 'locale', 'icon.svg', 'cordis.patch.yml', 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'upstream.lock.json']) {
@@ -125,8 +125,10 @@ check('README is English-only', !CJK.test(readme))
 check('README credits Claude Code Game Studios', readme.includes('Claude Code Game Studios'))
 check('README positions DSH Game Studio as independent and forward-looking', readme.includes('foundation for independent, DSH-first features') && readme.includes('not limited to') && !/\bis (?:a|an independent) (?:DeepSeek Harness )?port of\b/iu.test(readme))
 check('README no longer references the removed notice', !readme.includes('THIRD_PARTY_NOTICES') && !contributing.includes('THIRD_PARTY_NOTICES'))
-check('README contains the requested attribution paragraph', readme.includes('## License and attribution') && readme.includes('MIT. Copyright (c) 2026 Phạm Văn Định.') && readme.includes('This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. The skill text shared with upstream is adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors.'))
+check('README contains the requested attribution paragraph', readme.includes('## License and attribution') && readme.includes('MIT. Copyright (c) 2026 Phạm Văn Định.') && readme.includes('This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. Studio skills, role cards, rules, templates, helper scripts and the QA harness are adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors.') && readme.includes('studio/qa/ATTRIBUTION.md'))
 check('README omits the full upstream MIT license block', !readme.includes('Upstream MIT license') && !readme.includes('Copyright (c) 2026 Donchitos and contributors'))
+const attribution = read('studio/qa/ATTRIBUTION.md')
+check('adapted QA harness retains upstream MIT notice', attribution.includes('Copyright (c) 2026 Donchitos') && attribution.includes('Permission is hereby granted, free of charge') && attribution.includes('THE SOFTWARE IS PROVIDED "AS IS"'))
 const license = read('LICENSE')
 check('LICENSE is MIT with the requested author', license.startsWith('MIT License\n\nCopyright (c) 2026 Phạm Văn Định\n') && license.includes('Permission is hereby granted, free of charge'))
 check('project docs do not name unrelated projects', !FORBIDDEN.test(readme) && !FORBIDDEN.test(contributing) && !FORBIDDEN.test(license) && !FORBIDDEN.test(read('AGENTS.md')))

@@ -106,6 +106,20 @@ export interface StudioHookOptions {
   readonly generatedFileGuard?: boolean | undefined
   readonly studioContext?: boolean | undefined
   readonly agentAuditLog?: boolean | undefined
+  readonly readGuard?: boolean | undefined
+  readonly writeGuard?: boolean | undefined
+  readonly registryGuard?: boolean | undefined
+  readonly assetValidation?: boolean | undefined
+  readonly skillChangeAdvisories?: boolean | undefined
+  readonly shellAdvisories?: boolean | undefined
+  readonly commitValidation?: boolean | undefined
+  readonly sensitivePaths?: boolean | undefined
+  readonly orientation?: boolean | undefined
+  readonly sessionStop?: boolean | undefined
+  /** Enable the cached plugin update notice (production plugin entry passes true). */
+  readonly updatesCheck?: boolean | undefined
+  readonly allowNetworkUpdates?: boolean | undefined
+  readonly currentVersion?: string | undefined
 }
 
 export interface StudioHookCapability {

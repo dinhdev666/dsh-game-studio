@@ -2,7 +2,7 @@
 
 # CD-SYSTEMS — Systems Decomposition Vision Check
 
-Agent: `creative-director` | Model tier: Opus | Domain: Vision, pillars, player experience
+Agent: `creative-director` | Capability tier: strongest available | Domain: Vision, pillars, player experience
 
 **Trigger**: After the systems index is written by `/map-systems` — validates the
 complete system set before GDD authoring begins

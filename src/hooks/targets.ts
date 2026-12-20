@@ -6,7 +6,7 @@
  * string while carrying its target in `arguments.path`.
  */
 
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import type { HookToolResultLike } from './types.js'
 import {
   asRecord,
@@ -144,4 +144,52 @@ export function commandFromExec(exec: { readonly arguments: unknown }): string |
 
 export function workdirFromExec(exec: { readonly arguments: unknown }): string | undefined {
   return nonEmptyString(asRecord(exec.arguments)?.workdir)
+}
+
+export interface SensitiveTargetDenial {
+  readonly code: string
+  readonly reason: string
+}
+
+function secretPathReason(relative: string, verb: string): string {
+  return `DSH Game Studio safety guard: refusing to ${verb} \`${relative}\` because .env files may contain secrets. Ask the user to handle secrets outside the model context, or use a documented non-secret example file.`
+}
+
+/**
+ * Native equivalents of the upstream settings deny rules for private env
+ * files and binary engine assets. Only project-relative managed targets are
+ * checked for mutations; reads of env files are denied wherever they resolve.
+ */
+export function sensitiveTargetDenial(
+  workspace: StudioWorkspace,
+  toolNameRaw: string,
+  argsRaw: unknown,
+): SensitiveTargetDenial | undefined {
+  const toolName = toolNameRaw.toLowerCase()
+  const args = asRecord(argsRaw)
+  if (args === undefined) return undefined
+  if (toolName === 'read') {
+    const pathRaw = nonEmptyString(args.file_path) ?? nonEmptyString(args.path)
+    if (pathRaw === undefined) return undefined
+    const absolute = resolve(workspace.root, pathRaw)
+    if (basename(absolute).startsWith('.env')) {
+      return { code: 'STUDIO_SECRET_FILE', reason: secretPathReason(pathRaw, 'read') }
+    }
+    return undefined
+  }
+  if (!(FILE_MUTATION_TOOLS as readonly string[]).includes(toolName)) return undefined
+  for (const raw of intendedMutationPaths({ name: toolName, arguments: args })) {
+    const absolute = resolve(workspace.root, raw)
+    const relative = relativeToWorkspace(workspace, absolute)
+    if (relative === undefined || relative.length === 0) continue
+    const name = basename(relative).toLowerCase()
+    if (name.startsWith('.env')) return { code: 'STUDIO_SECRET_FILE', reason: secretPathReason(relative, 'modify') }
+    if (name.endsWith('.uasset') || name.endsWith('.umap')) {
+      return {
+        code: 'STUDIO_BINARY_ASSET',
+        reason: `DSH Game Studio safety guard: refusing to modify binary Unreal asset \`${relative}\` with text file tools. Edit it in the Unreal editor or regenerate it through the engine pipeline.`,
+      }
+    }
+  }
+  return undefined
 }

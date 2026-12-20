@@ -40,7 +40,8 @@ rules belong in `AGENTS.md` or `.dsh/docs/studio-rules.md`.
 
 1. Copy the parts you want into your DSH user-level instructions, or into `AGENTS.local.md` if you
    keep a local notes file.
-2. Add `AGENTS.local.md` and `.dsh/agent-memory/` to `.gitignore`. The studio's
-   `gitignore.template` already ignores them.
+2. Add `AGENTS.local.md` and `.dsh/agent-memory/` to `.gitignore`. The root
+   `.gitignore` written by the initializer already ignores them when the project
+   had no ignore file.
 3. Verify the shared project rules still live in `AGENTS.md` or `.dsh/docs/studio-rules.md`, not
    only in your local file.

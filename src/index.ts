@@ -8,7 +8,7 @@
 
 import type { HostContext } from './dsh.js'
 import { registerStudioHooks, type HooksHost } from './hooks/index.js'
-import { packageRootFrom, skillsDirFrom, STUDIO_ID } from './paths.js'
+import { packageRootFrom, packageVersionFrom, skillsDirFrom, STUDIO_ID } from './paths.js'
 import { createStudioSkillProvider } from './skills/provider.js'
 
 /** Plugin row id and Cordis plugin name. */
@@ -27,9 +27,14 @@ export function apply(ctx: HostContext): void {
     ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
   }))
 
+  const version = packageVersionFrom(packageRoot) ?? '0.0.0'
   const installHooks = (): (() => void) => registerStudioHooks(
     ctx as unknown as HooksHost,
-    ctx.logger === undefined ? {} : { logger: ctx.logger },
+    {
+      ...(ctx.logger === undefined ? {} : { logger: ctx.logger }),
+      updatesCheck: true,
+      currentVersion: version,
+    },
   )
   if (typeof ctx.effect === 'function') {
     ctx.effect(installHooks)

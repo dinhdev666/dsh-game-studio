@@ -62,9 +62,21 @@ prints the game code root or reports why it is unresolved; `rigor` prints the cu
 - Studio guardrails are native TypeScript checks provided by the DSH runtime. They replace the
   upstream Bash hooks; exact behavior is documented in the project README. Upstream hook pages in
   `.dsh/docs/hooks-reference*` are historical reference only.
-- No upstream-runtime subagent types, no per-agent model pinning, no upstream permission modes and no upstream
-  session-start/stop hooks. Do not follow instructions that assume them.
-- The upstream `studio-tests/` QA harness is not bundled. `/skill-test` and `/skill-improve` are
-  adapted to work without it and say so when a spec or rubric is unavailable.
-- Reference docs under `docs/engine-reference/` are created by `/setup-engine` in the game project;
-  they are not part of this runtime pack.
+- Active native checks include the read guard; commit JSON validation and commit warnings; write,
+  registry, asset and skill-change advisories; protected-branch and release reminders; unsafe
+  shell and secret-path denials; root turn-end checkpoint archiving; compaction markers; and
+  bounded git/config/checkpoint/gap orientation in workspace context. Advisories are appended to
+  the model-visible result after a successful call; blocking checks run before dispatch.
+- No upstream-runtime subagent types, per-agent model pinning, permission modes, Windows toast
+  notifications or statusline JSON protocol. DSH owns notifications and status display. Do not
+  follow instructions that assume removed upstream mechanisms.
+- The adapted QA harness is bundled at `.dsh/qa/`: catalog, rubric, 124 specs and templates.
+  `/skill-test` and `/skill-improve` use its native Node CLI through
+  `node .dsh/scripts/game-studio.mjs qa ...`. Static and audit checks are deterministic; spec and
+  category review are semantic reads of written instructions, not runtime proof. History is saved
+  only under `.dsh/qa-state/` after approval and survives `init --refresh`. The packaged QA
+  catalog, rubric and specs carry their upstream MIT attribution in `.dsh/qa/ATTRIBUTION.md`.
+- Initialization installs baseline engine references under `docs/engine-reference/` plus the
+  architecture/TR registries and workflow guides under `docs/`, and directory guidance under
+  `design/AGENTS.md` and `src/AGENTS.md`. Existing project files are never overwritten.
+  `/setup-engine` verifies or refreshes the chosen engine's references in place.

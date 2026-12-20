@@ -1,12 +1,12 @@
 # Hook: pre-commit-code-quality
 
-> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths below show the upstream layout with its runtime prefix normalized to `.dsh/` so they cannot be mistaken for live hook instructions.
+> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths, sample code and runtime names below are retained verbatim from upstream (for example `.claude/`, `Claude Code`, `Agent` and `yaml-helper.sh`) so the historical design stays accurate. They are not live DSH instructions.
 
 ## Trigger
 
 Runs before any commit that modifies files under the code root — `src/`
 (Godot, Web), `Assets/` (Unity) or `Source/` (Unreal); see
-`.dsh/docs/code-root-resolution.md`.
+`.claude/docs/code-root-resolution.md`.
 
 ## Purpose
 
@@ -23,7 +23,7 @@ values that should be data-driven.
 
 # The code root depends on the engine; resolve it the way the shipped commit
 # check does. An unresolved root is reported, never guessed as src/.
-. "$(git rev-parse --show-toplevel)/.dsh/scripts/game-studio.mjs"
+. "$(git rev-parse --show-toplevel)/.claude/hooks/yaml-helper.sh"
 _CR=$(resolve_code_root)
 CODE_ROOT=$(printf '%s' "$_CR" | cut -f1)
 if [ -z "$CODE_ROOT" ]; then

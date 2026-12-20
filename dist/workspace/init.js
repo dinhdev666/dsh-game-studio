@@ -37,6 +37,25 @@ function packageVersion(packageRoot) {
     const version = packageVersionFrom(packageRoot);
     return version !== undefined && version.length > 0 ? version : '0.0.0';
 }
+/**
+ * Map a packaged studio file to its workspace destination.
+ *
+ * Runtime files stay under .dsh/. Project-facing guides and registries are
+ * installed at the project root from studio/scaffold/, and the root git
+ * templates become .gitignore/.gitattributes. Those project files are always
+ * installed non-destructively, including during --refresh.
+ */
+function workspaceDestination(rel) {
+    if (rel === 'project.yaml')
+        return undefined;
+    if (rel === 'gitignore.template')
+        return '.gitignore';
+    if (rel === 'gitattributes.template')
+        return '.gitattributes';
+    if (rel.startsWith('scaffold/'))
+        return rel.slice('scaffold/'.length);
+    return `.dsh/${rel}`;
+}
 /** Read the initialized-workspace marker, if it is valid. */
 export function readStudioMarker(target) {
     try {
@@ -99,9 +118,13 @@ export function initializeWorkspace(options) {
             // Executable bits are best-effort on filesystems that do not expose them.
         }
     };
-    const studioFiles = walk(studioDir).filter((rel) => rel !== 'project.yaml');
+    const studioFiles = walk(studioDir);
     for (const rel of studioFiles) {
-        copyOne(join(studioDir, rel), join(dshDir, rel), `.dsh/${rel}`, refresh);
+        const destination = workspaceDestination(rel);
+        if (destination === undefined)
+            continue;
+        const overwrite = destination.startsWith('.dsh/') && refresh;
+        copyOne(join(studioDir, rel), join(target, destination), destination, overwrite);
     }
     const runtimeFiles = walk(distDir).filter((rel) => rel.endsWith('.js'));
     for (const rel of runtimeFiles) {

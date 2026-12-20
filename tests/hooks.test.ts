@@ -519,23 +519,37 @@ describe('shell and git safety guard', () => {
   for (const command of [
     'git push origin main',
     'git push origin master',
-    'git push --force origin feature',
-    'git push --force origin main:feature',
     'git push origin feature:main',
-    'git push origin +feature/main',
-    'git push --force-with-lease origin feature',
-    'git push --force origin $BRANCH',
     'echo "git push --force origin main"',
     'bash -c "$DEPLOY_COMMAND"',
     'git commit -m "mention git push --force origin main"',
   ]) {
-    it(`allows non-force or non-protected push: ${command}`, async () => {
+    it(`allows non-force push or mentioned text: ${command}`, async () => {
       const root = project({ gitBranch: 'main' })
       const fake = fakeHost()
       registerStudioHooks(fake.host)
       const { decision, nextCalls } = await runPre(fake, call(fakeAgent(root), 'bash', { command, description: 'push' }))
       assert.deepEqual(decision, { kind: 'allow' })
       assert.equal(nextCalls, 1)
+    })
+  }
+
+  for (const command of [
+    'git push --force origin feature',
+    'git push --force origin main:feature',
+    'git push origin +feature/main',
+    'git push --force-with-lease origin feature',
+    'git push --force origin $BRANCH',
+  ]) {
+    it(`denies any other force push: ${command}`, async () => {
+      const root = project({ gitBranch: 'main' })
+      const fake = fakeHost()
+      registerStudioHooks(fake.host)
+      const { decision, nextCalls } = await runPre(fake, call(fakeAgent(root), 'bash', { command, description: 'force push' }))
+      assert.equal(nextCalls, 0)
+      assert.equal(decision.kind, 'deny')
+      if (decision.kind !== 'deny') return
+      assert.equal(decision.info?.code, 'STUDIO_GIT_FORCE_PUSH')
     })
   }
 
@@ -552,9 +566,9 @@ describe('shell and git safety guard', () => {
     assert.equal(head.decision.kind, 'deny')
 
     for (const command of ['git push --force', 'git push -f origin', 'git push --force origin HEAD']) {
-      const allowed = await runPre(fake, call(fakeAgent(featureRoot), 'bash', { command, description: 'force feature' }))
-      assert.deepEqual(allowed.decision, { kind: 'allow' })
-      assert.equal(allowed.nextCalls, 1)
+      const denied = await runPre(fake, call(fakeAgent(featureRoot), 'bash', { command, description: 'force feature' }))
+      assert.equal(denied.decision.kind, 'deny')
+      assert.equal(denied.nextCalls, 0)
     }
   })
 
@@ -639,12 +653,14 @@ describe('shell and git safety guard', () => {
       'Write-Output "git push --force origin main"',
       'git commit -m "normal"',
       "git commit -m '--no-verify'",
-      'git push --force origin feature',
-      'git push --force origin $branch',
       'git push origin main',
     ]) {
       const outcome = await runPre(fake, call(agent, 'pwsh', { command, description: 'run' }))
       assert.deepEqual(outcome.decision, { kind: 'allow' }, command)
+    }
+    for (const command of ['git push --force origin feature', 'git push --force origin $branch']) {
+      const outcome = await runPre(fake, call(agent, 'pwsh', { command, description: 'run' }))
+      assert.equal(outcome.decision.kind, 'deny', command)
     }
   })
 
@@ -704,7 +720,7 @@ describe('shell and git safety guard', () => {
     const root = project({ gitBranch: 'main' })
     assert.equal(findGitSafetyViolation('git commit --no-verify', 'bash', { workspaceRoot: root })?.kind, 'commit-no-verify')
     assert.equal(findGitSafetyViolation('git push -f origin main', 'bash', { workspaceRoot: root })?.kind, 'force-push-protected')
-    assert.equal(findGitSafetyViolation('git push -f origin feature', 'bash', { workspaceRoot: root }), undefined)
+    assert.equal(findGitSafetyViolation('git push -f origin feature', 'bash', { workspaceRoot: root })?.kind, 'force-push')
     assert.equal(findGitSafetyViolation('echo git push -f origin main', 'bash', { workspaceRoot: root }), undefined)
   })
 })
@@ -792,7 +808,11 @@ describe('generated runtime file guard', () => {
 describe('studio context, lifecycle audit, and teardown', () => {
   it('lists every implemented hook and event in the capability manifest', () => {
     const ids = STUDIO_HOOK_CAPABILITIES.map(capability => capability.id)
-    assert.deepEqual(ids, ['rule-advisories', 'git-safety', 'generated-runtime-guard', 'studio-context', 'agent-audit-log'])
+    assert.deepEqual(ids, [
+      'rule-advisories', 'read-guard', 'git-safety', 'sensitive-path-guard', 'generated-runtime-guard',
+      'commit-validation', 'write-guard', 'registry-guard', 'asset-validation', 'skill-change-advisories',
+      'shell-advisories', 'studio-context', 'agent-audit-log', 'session-checkpoint-archive',
+    ])
     assert.ok(STUDIO_HOOK_CAPABILITIES.every(capability => capability.scope === 'initialized-project'))
     const events = new Set<string>(STUDIO_HOOK_CAPABILITIES.flatMap(capability => [...capability.events]))
     for (const event of ['tools/post-execute', 'tools/pre-execute', 'systemPrompt.context', 'agent/created', 'agent/disposed']) {
@@ -811,7 +831,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
     const fake = fakeHost({ withSystemPrompt: true, contextOrder: 100, workingDirectoryGet: session => cwdBySession.get((session as { id?: string }).id ?? '') })
     const dispose = registerStudioHooks(fake.host)
     assert.equal(fake.prompts.length, 1)
-    assert.equal(fake.registrations.filter(item => item.active).length, 4)
+    assert.equal(fake.registrations.filter(item => item.active).length, 5)
     const contribution = fake.prompts[0]!
     assert.equal(contribution.name, 'game-studio-workspace')
     assert.equal(contribution.order, 101)
@@ -843,7 +863,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
       const dispose = registerStudioHooks(bare.host)
       dispose()
     })
-    assert.equal(bare.registrations.length, 4)
+    assert.equal(bare.registrations.length, 5)
     assert.equal(bare.registrations.every(item => !item.active), true)
 
     // The host has no global service; the agent scope owns the working directory.
@@ -915,6 +935,16 @@ describe('studio context, lifecycle audit, and teardown', () => {
       generatedFileGuard: false,
       studioContext: false,
       agentAuditLog: false,
+      readGuard: false,
+      writeGuard: false,
+      registryGuard: false,
+      assetValidation: false,
+      skillChangeAdvisories: false,
+      shellAdvisories: false,
+      commitValidation: false,
+      sensitivePaths: false,
+      orientation: false,
+      sessionStop: false,
     })
     assert.equal(fake.registrations.length, 0)
     assert.equal(fake.prompts.length, 0)
@@ -924,7 +954,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
     const enabled = fakeHost({ withSystemPrompt: true, contextOrder: 200 })
     const stop = registerStudioHooks(enabled.host)
     assert.equal(enabled.prompts[0]?.order, 201)
-    assert.equal(enabled.registrations.length, 4)
+    assert.equal(enabled.registrations.length, 5)
     assert.equal(enabled.registrations.every(item => item.active), true)
     stop()
     assert.equal(enabled.registrations.every(item => !item.active), true)
@@ -935,7 +965,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
     // Re-registering does not reuse disposed state or leak registrations.
     const second = fakeHost({ withSystemPrompt: true })
     const stopSecond = registerStudioHooks(second.host)
-    assert.equal(second.registrations.filter(item => item.active).length, 4)
+    assert.equal(second.registrations.filter(item => item.active).length, 5)
     stopSecond()
     assert.equal(second.registrations.every(item => !item.active), true)
   })
@@ -951,7 +981,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
     let dispose: (() => void) | undefined
     assert.doesNotThrow(() => { dispose = registerStudioHooks(host) })
     assert.equal(typeof dispose, 'function')
-    assert.equal(warnings.filter(message => message.includes('could not register')).length, 4)
+    assert.equal(warnings.filter(message => message.includes('could not register')).length, 5)
     assert.doesNotThrow(() => dispose?.())
   })
 

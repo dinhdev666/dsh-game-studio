@@ -21,6 +21,7 @@ import {
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sha256, toPosix, walkFiles } from './lib/fs-tree.js'
+import { buildQaAssets } from './qa-port.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -45,6 +46,10 @@ const EXPECTED = {
   docs: 134,
   engines: 28,
   genres: 74,
+  projectDocs: 60,
+  scaffoldFiles: 66,
+  qaAssets: 130,
+  qaSpecs: 124,
 } as const
 
 interface OutFile {
@@ -265,7 +270,16 @@ function addUpstreamOnlyBanner(text: string, titlePattern: RegExp, banner: strin
   return text.replace(titlePattern, (match) => `${match}\n\n${banner}`)
 }
 
-const UPSTREAM_ONLY_BANNER = '> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths below show the upstream layout with its runtime prefix normalized to `.dsh/` so they cannot be mistaken for live hook instructions.'
+const UPSTREAM_ONLY_BANNER = '> **Upstream reference only.** This page describes internals of the upstream runtime for historical context. DSH Game Studio does not run these shell hooks or load these settings files; it uses native TypeScript studio guardrails. See [DSH differences](dsh-differences.md) and the project README for what is active here. Paths, sample code and runtime names below are retained verbatim from upstream (for example `.claude/`, `Claude Code`, `Agent` and `yaml-helper.sh`) so the historical design stays accurate. They are not live DSH instructions.'
+
+function isHistoricalHookDoc(rel: string): boolean {
+  return rel.startsWith('docs/hooks-reference/')
+}
+
+/** Keep upstream hook documentation historical and verbatim: only add the warning banner. */
+function historicalHookDoc(raw: string): string {
+  return addUpstreamOnlyBanner(normalizeText(raw), /^# .+$/mu, UPSTREAM_ONLY_BANNER)
+}
 
 function rewriteProvenance(text: string): string {
   let out = replaceLiteral(text, 'Claude Code Game Studios', 'DSH Game Studio')
@@ -438,6 +452,7 @@ function ruleFrontmatter(raw: string): string {
 function rewritePlainText(raw: string, rel: string): string {
   let text = normalizeText(raw)
   if (rel === 'scripts/references-save.sh') return authoredReferencesSave()
+  if (rel === 'scripts/set-stage.sh') text = rewriteSetStage(text)
   if (rel === 'scripts/config-set.sh' || rel === 'scripts/write-guard.sh') text = embedYamlHelperConstants(text, rel)
 
   text = rewriteProvenance(text)
@@ -456,12 +471,47 @@ function rewritePlainText(raw: string, rel: string): string {
     text = text.replace(/if \[ -n "\$\{CLAUDE_PROJECT_DIR:-\}" \] && \[ -f "\$CLAUDE_PROJECT_DIR\/project\.yaml" \]; then\n  ROOT="\$CLAUDE_PROJECT_DIR"\nfi\n/u, '')
     text = text.replace(/if \[ -n "\$\{DSH_PROJECT_DIR:-\}" \] && \[ -f "\$DSH_PROJECT_DIR\/project\.yaml" \]; then\n  ROOT="\$DSH_PROJECT_DIR"\nfi\n/u, '')
   }
-  if (rel === '.gitignore') text = text.replace(/# Worktrees from the prototyper, isolated subagents and `claude --worktree`\.\n# Each is a separate checkout; staging everything would add it as an embedded\n# repository\.\n\.dsh\/worktrees\//u, '# Worktrees from the prototyper and isolated subagents.\n# Each is a separate checkout; staging everything would add it as an embedded\n# repository.\n.dsh/worktrees/')
+  if (rel === '.gitignore') {
+    // DSH has no project-local settings.local.json and no Claude Code worktree
+    // protocol. Do not seed ignores for files this runtime never creates.
+    text = text.replace(/^\.dsh\/settings\.local\.json\n/mu, '')
+    text = text.replace(/# Worktrees from the prototyper[^\n]*\n(?:#[^\n]*\n)*\.dsh\/worktrees\/\n\n?/u, '')
+    // Keep the tracked session-state placeholder while ignoring live checkpoints.
+    text = text.replace(/^production\/session-state\/\n/mu, 'production/session-state/*\n!production/session-state/.gitkeep\n')
+  }
+  if (rel === '.gitattributes') {
+    // DSH ships no shell hooks and does not read upstream's .worktreeinclude.
+    text = text.replace(/^# \.dsh\/hooks\/\*\.sh hooks and \.dsh\/scripts\/\*\.sh\.$/mu, '# .dsh/scripts/*.sh helpers.')
+    text = text.replace(/# \.worktreeinclude is a pattern list DSH reads[\s\S]*?^\.worktreeinclude text eol=lf\n\n/mu, '')
+  }
   if (rel === 'scripts/one-shot-grow.sh') text = rewriteOneShotGrow(text)
   if (rel === 'scripts/compat-inventory.sh') {
     text = text.replace(/^#!\/usr\/bin\/env bash\n/u, '#!/usr/bin/env bash\n# Compatibility inventory retained to help maintain the adapted catalog.\n# It scans for constructs specific to the upstream runtime; it is not a DSH runtime requirement.\n')
   }
   return text
+}
+
+/**
+ * The upstream helper reads its version from hooks/update-check.sh. DSH does
+ * not ship hooks, so embed the pinned upstream release version directly.
+ */
+function rewriteSetStage(text: string): string {
+  const startMarker = '  # The framework version these scripts ship with; update-check.sh holds the'
+  const endMarker = '  Y_NEW=$(mktemp "./.ccgs-stage-XXXXXX"'
+  const start = text.indexOf(startMarker)
+  const end = text.indexOf(endMarker, start)
+  if (start < 0 || end < 0) throw new Error('set-stage.sh: upstream version block not found')
+  let out = text.slice(0, start) + [
+    '  # The framework version is embedded when the studio catalog is generated.',
+    '  # DSH has no upstream hook dependency for this version.',
+    `  VERSION="${UPSTREAM_LOCK.version}"`,
+    '',
+  ].join('\n') + text.slice(end)
+  out = out.replace('or find project-state.sh or the framework version;', 'or find project-state.sh;')
+  if (out.includes('../hooks/update-check.sh') || !out.includes(`VERSION="${UPSTREAM_LOCK.version}"`)) {
+    throw new Error('set-stage.sh: could not replace the upstream update-check dependency')
+  }
+  return out
 }
 
 function embedYamlHelperConstants(text: string, rel: string): string {
@@ -639,6 +689,12 @@ runtime guarantee.
   or activate those scripts. Native TypeScript studio guardrails replace them and are active in
   initialized workspaces. Their exact behavior, events and limits are documented in the project
   README.
+- The native equivalents cover the read guard; commit validation; protected-branch and release
+  advisories; write, registry, asset and skill-change advisories; destructive-shell and secret-path
+  protection; git activity, compaction and checkpoint archiving; and bounded session orientation.
+  Windows-only toast notifications and the upstream statusline JSON protocol are not reproduced:
+  DSH owns notifications and status display. Tool advisories are appended to the model-visible
+  result after a successful call because DSH's pre-execute allow decision cannot carry a warning.
 - The runtime pack calls these protections **studio guardrails**. It does not promise that a
   particular upstream hook name, event, JSON schema or exit code exists in DSH. The upstream hook
   documents are retained as historical reference with a banner saying so.
@@ -670,7 +726,8 @@ runtime guarantee.
   overrides and the legacy text mirrors where upstream documented them.
 - Skills resolve settings with the Node CLI, not by sourcing a shell library:
   §node .dsh/scripts/game-studio.mjs config resolve --keys a,b§. Related subcommands are
-  §config get <path>§, §config resolve-code-root§ and §rigor§; see the project README for the
+  §config get <path>§, §config resolve-code-root§, §config resolve-test-root§,
+  §config rigor§ and §rigor§; see the project README for the
   complete command contract.
 - §/project-settings§ uses the CLI for reads and the copied §.dsh/scripts/config-set.sh§ for
   validated writes. §log_decision§ and §is_always_ask_category§ are conventions described in
@@ -698,6 +755,10 @@ runtime guarantee.
 - Upstream-only internals are retained as reference only where useful, each marked by a banner
   under its title pointing to this page. The active runtime contract is this page,
   §dsh-runtime.md§, §config-resolution.md§ and the project README.
+- The upstream QA harness is adapted into §.dsh/qa/§ (catalog, rubric, 124 behavioral specs and
+  templates). §/skill-test§ and §/skill-improve§ drive it through the native
+  §node .dsh/scripts/game-studio.mjs qa ...§ CLI. Static and audit modes are deterministic;
+  spec and category modes are structured semantic reviews of written instructions, not execution.
 `)
 
 const DSH_RUNTIME = mdDoc(`
@@ -765,12 +826,24 @@ prints the game code root or reports why it is unresolved; §rigor§ prints the 
 - Studio guardrails are native TypeScript checks provided by the DSH runtime. They replace the
   upstream Bash hooks; exact behavior is documented in the project README. Upstream hook pages in
   §.dsh/docs/hooks-reference*§ are historical reference only.
-- No upstream-runtime subagent types, no per-agent model pinning, no upstream permission modes and no upstream
-  session-start/stop hooks. Do not follow instructions that assume them.
-- The upstream §studio-tests/§ QA harness is not bundled. §/skill-test§ and §/skill-improve§ are
-  adapted to work without it and say so when a spec or rubric is unavailable.
-- Reference docs under §docs/engine-reference/§ are created by §/setup-engine§ in the game project;
-  they are not part of this runtime pack.
+- Active native checks include the read guard; commit JSON validation and commit warnings; write,
+  registry, asset and skill-change advisories; protected-branch and release reminders; unsafe
+  shell and secret-path denials; root turn-end checkpoint archiving; compaction markers; and
+  bounded git/config/checkpoint/gap orientation in workspace context. Advisories are appended to
+  the model-visible result after a successful call; blocking checks run before dispatch.
+- No upstream-runtime subagent types, per-agent model pinning, permission modes, Windows toast
+  notifications or statusline JSON protocol. DSH owns notifications and status display. Do not
+  follow instructions that assume removed upstream mechanisms.
+- The adapted QA harness is bundled at §.dsh/qa/§: catalog, rubric, 124 specs and templates.
+  §/skill-test§ and §/skill-improve§ use its native Node CLI through
+  §node .dsh/scripts/game-studio.mjs qa ...§. Static and audit checks are deterministic; spec and
+  category review are semantic reads of written instructions, not runtime proof. History is saved
+  only under §.dsh/qa-state/§ after approval and survives §init --refresh§. The packaged QA
+  catalog, rubric and specs carry their upstream MIT attribution in §.dsh/qa/ATTRIBUTION.md§.
+- Initialization installs baseline engine references under §docs/engine-reference/§ plus the
+  architecture/TR registries and workflow guides under §docs/§, and directory guidance under
+  §design/AGENTS.md§ and §src/AGENTS.md§. Existing project files are never overwritten.
+  §/setup-engine§ verifies or refreshes the chosen engine's references in place.
 `)
 
 const LOCAL_INSTRUCTIONS_TEMPLATE = mdDoc(`
@@ -816,8 +889,9 @@ rules belong in §AGENTS.md§ or §.dsh/docs/studio-rules.md§.
 
 1. Copy the parts you want into your DSH user-level instructions, or into §AGENTS.local.md§ if you
    keep a local notes file.
-2. Add §AGENTS.local.md§ and §.dsh/agent-memory/§ to §.gitignore§. The studio's
-   §gitignore.template§ already ignores them.
+2. Add §AGENTS.local.md§ and §.dsh/agent-memory/§ to §.gitignore§. The root
+   §.gitignore§ written by the initializer already ignores them when the project
+   had no ignore file.
 3. Verify the shared project rules still live in §AGENTS.md§ or §.dsh/docs/studio-rules.md§, not
    only in your local file.
 `)
@@ -923,21 +997,53 @@ active in initialized workspaces. They are not shell scripts and are not configu
 §settings.json§ file in this pack. The runtime pack's §.dsh/scripts/§ directory contains deterministic file helpers that a
 skill invokes explicitly; none of them is an event hook.
 
-This page deliberately describes capabilities generically; the project README is the authority
-for exact behavior and limits:
+The active native guardrails are listed below; the project README is the authority for their
+exact events, matching rules and limits:
 
-- file and path checks before a write or commit;
-- configuration and schema observations;
-- session-state and checkpoint reminders;
-- asset and registry observations where the project enables them.
+- **Path-rule advisories** — after a successful §write§, §edit§, §apply_patch§ or mutating
+  §str_replace_editor§ call, matching §.dsh/rules/*.md§ text is appended to the model-visible
+  tool result;
+- **Read guard** — refuses an unbounded §read§ of a document over §features.read_guard_kb§
+  (default 40 KB) under §design/§, §docs/architecture/§ or §production/session-state/§ and returns
+  its heading index; ranged reads pass;
+- **Shell and path safety** — refuses §git commit --no-verify§ / §-n§, force pushes, destructive
+  §git reset --hard§ / forced §git clean§, recursive forced deletion, §sudo§, world-writable
+  §chmod 777§, secret §.env*§ access and text edits of §.uasset§/§.umap§ files;
+- **Generated-runtime protection** — refuses file-tool mutation of §.dsh/runtime/**§,
+  §.dsh/scripts/game-studio.mjs§ and §.dsh/game-studio.json§;
+- **Commit validation** — blocks commits with invalid staged data JSON; appends design-section,
+  hardcoded-value, TODO-owner and unresolved-code-root warnings after commit commands;
+- **Write guard** — warns about protected overwrites, invalid or locked config values, prototype
+  boundaries and headers, active localization freezes and subagent write exceptions;
+- **Registry guard** — warns when entity or TR-ID registry entries are removed, renumbered out of
+  existence, given unsupported statuses, or laid out unreadably;
+- **Asset validation** — reports invalid data JSON and Godot asset naming warnings after writes;
+- **Skill-change advisories** — reminds the model to run §/skill-test static <name>§ after edits;
+- **Shell advisories** — reminds about pushes to §main§, §master§ or §release/*§ and about tag,
+  merge, release and deployment actions;
+- **Workspace context** — adds the short initialized-workspace guide plus bounded orientation:
+  git branch and recent commits, resolved review mode, config notes, stage disagreement, active
+  sprint and milestone, engine-reference checks, gap observations, session checkpoint preview
+  and an optional cached plugin update notice;
+- **Lifecycle audit** — best-effort agent start/dispose records in
+  §production/session-logs/agent-audit.log§;
+- **Session checkpoint archive** — logs compaction markers and archives changed checkpoint and
+  git activity at root-agent turn end without deleting §active.md§. §features.session_state: off§
+  disables this pipeline.
 
-The README is the authority for which guardrails fire, on which events, and what they report.
+DSH pre-execute allows or refuses; it cannot carry a warning with an allow decision. Advisory
+checks therefore run after the mutation or command and append their findings to the
+model-visible result. They never roll back or claim the action was blocked. The upstream
+Windows-only toast notification and statusline JSON protocol have no native counterpart: DSH
+owns notifications and its status display.
 
 ## Upstream hooks and what they did
 
-The upstream pack shipped sixteen Bash scripts under its hooks folder plus a §statusline.sh§.
-They covered commit and push validation, write and read checks, asset validation, agent audit
-logging, session start/stop and context-compaction bookkeeping. The upstream pages under
+The upstream pack shipped eighteen Bash scripts under its hooks folder plus a §statusline.sh§:
+fifteen wired event hooks, two sourced helpers (§yaml-helper.sh§ and §update-check.sh§) and one
+unwired diagnostic (§log-instructions.sh§). They covered commit and push validation, write and
+read checks, asset validation, agent audit logging, session start/stop and context-compaction
+bookkeeping. The upstream pages under
 §hooks-reference/§ retain their detailed descriptions as historical reference, each with this
 banner.
 
@@ -952,19 +1058,21 @@ Two upstream design lessons are preserved in the generated skills and rules:
 
 | Upstream mechanism | DSH Game Studio |
 |---|---|
-| Upstream §settings.json§ hook wiring | Native TypeScript studio guardrails; see README |
-| Bash §validate-*§ hooks | Guardrail equivalents where implemented; otherwise the rule and skill checks remain in prose |
-| Bash §session-start.sh§ / §session-stop.sh§ | Session checkpoint guidance in §context-management.md§; guardrail behavior is runtime-owned |
+| Upstream §settings.json§ hook wiring | Native TypeScript studio guardrails listed above; see README |
+| Bash §validate-*§ hooks | Native read, commit, write, registry, asset and advisory equivalents listed above. Advisories run after dispatch; commit JSON validation blocks before dispatch |
+| Bash §session-start.sh§ / §session-stop.sh§ / §pre-compact.sh§ | Bounded orientation in workspace context, compaction marker on §source: compact§, and root turn-end checkpoint/git archive gated by §features.session_state§ |
 | Upstream Bash config helper | §node .dsh/scripts/game-studio.mjs config resolve --keys ...§ |
 | §statusline.sh§ | No studio statusline is shipped; use the DSH client's own status display |
-| Upstream agent-memory hook enforcement | Path-scoped rule §.dsh/rules/agent-memory.md§ plus studio guardrails |
+| Upstream §update-check.sh§ | Optional native cached notice for DSH Game Studio releases; disabled by §updates.check: false§ or §CI§; never blocks on the network |
+| Upstream §notify.sh§ | Not reproduced: DSH owns notifications and exposes no matching toast hook |
+| Upstream agent-memory hook enforcement | Path-scoped rule §.dsh/rules/agent-memory.md§ and the subagent write advisory |
 
 ## Historical detail
 
 The upstream event schemas and sample scripts are kept under §hooks-reference/§ for readers who
-need to understand the original design. They are not installation instructions. Code samples
-there use the upstream layout with the runtime prefix normalized to §.dsh/§; the active DSH pack
-does not ship §.dsh/hooks/§.
+need to understand the original design. They are not installation instructions. Their prose,
+paths and sample code retain upstream names and the upstream §.claude/§ layout verbatim; the
+active DSH pack neither ships §.dsh/hooks/§ nor defines the upstream shell functions.
 `)
 
 const CONFIG_RESOLUTION = mdDoc(`
@@ -987,8 +1095,10 @@ The command:
 - accepts a comma-separated §--keys§ list and may be called again for other keys;
 - resolves the same precedence chain the upstream helper documented.
 
-Related commands: §config get <path>§ prints one resolved value; §config resolve-code-root§ prints
-the engine code root or a reason it is unresolved; §rigor§ prints the rigor level. See the project
+Related commands: §config get <path>§ prints one resolved value; §config resolve-code-root§ and
+§config resolve-test-root§ print the resolved engine roots or the validation reason; §rigor§
+prints the rigor level. Derived §--keys§ labels include §gate_level§, §engine_values§,
+§specialists§, §review_gate§, §perf_budgets§, §input_methods§ and §engine_row§. See the project
 README for the complete CLI contract.
 
 ## Skills run it themselves
@@ -1039,7 +1149,7 @@ degradations:
 
 | Condition | Behavior |
 |---|---|
-| §project.yaml§ absent | local and defaults; a note says the file is absent |
+| §project.yaml§ absent | defaults; local overrides are ignored and a note says the base file is absent |
 | Empty or truncated file | defaults; a note distinguishes empty from absent |
 | Malformed YAML | unreadable keys resolve empty and fall through |
 | Invalid enum value | chain continues; the rejected value is named in §notes:§ |
@@ -1281,8 +1391,12 @@ named on the CLI's §notes:§ line. Move such a key to §project.yaml§ or delet
 
 ## Ignored files
 
-The studio's §gitignore.template§ ignores §project.local.yaml§, §.dsh/agent-memory/§,
-§production/session-state/§ and §production/session-logs/§. Keep personal state out of commits.
+The initializer's §.gitignore§ template ignores §project.local.yaml§, §.dsh/agent-memory/§,
+§production/session-state/§ and §production/session-logs/§. When initialization creates the
+project's §.gitignore§, those entries are already present. Keep personal state out of commits.
+
+DSH does not implement upstream's §.worktreeinclude§ worktree-copy protocol, so this pack omits
+that file instead of shipping an inert template. Configure worktree behavior in your DSH client.
 `)
 
 const RULES_REFERENCE = mdDoc(`
@@ -1556,154 +1670,247 @@ Examples:
 const SKILL_TEST_SKILL = mdDoc(`
 ---
 name: skill-test
-description: "Review a studio skill for structural quality and DSH fit. Use when asked to lint, audit or evaluate a skill file. Spec and rubric fixtures from upstream are not bundled."
+description: "Review a studio skill or role card for DSH fit and behavioral coverage. Runs deterministic static and audit checks, and evaluates the bundled spec and category rubric. Use when asked to lint, audit or evaluate a skill."
 user-invocable: true
 ---
 
 # Skill Test
 
-Reviews skills under §.dsh/skills/<name>/SKILL.md§ and role cards under §.dsh/agents/<name>.md§ as
-text. It does not run a skill and does not prove runtime behavior. Arguments are the text supplied
-with the command.
+Tests the skills and role cards of DSH Game Studio. The packaged harness lives at §.dsh/qa/§;
+history lives at §.dsh/qa-state/§. Arguments are the text supplied with the command.
 
-> **Upstream test harness not bundled.** Upstream v1.3.0 included a §studio-tests/§ catalog, test
-> specs and quality rubrics used by spec/category/audit modes. The DSH runtime pack does not ship
-> that harness. This skill therefore performs a structural and DSH-fit review only; it does not
-> claim spec coverage, category scores or last-tested dates.
+| Mode | Command | Signal |
+|---|---|---|
+| §static§ | §/skill-test static [name\|all]§ | Deterministic Node checks — seven for a skill; observations only for a role card |
+| §spec§ | §/skill-test spec <name>§ | Model reads the skill or role card against its bundled behavioral spec |
+| §category§ | §/skill-test category <name\|all>§ | Model reads the skill or role card against its category rubric |
+| §audit§ | §/skill-test audit§ (also the no-argument default) | Deterministic coverage, spec presence and saved history |
 
-## Phase 1: Parse arguments
+Every mode reads text. None executes the skill under review, so a pass never proves runtime behavior.
+The harness is a native Node CLI: do not use Bash, Python or awk helper scripts for QA.
 
-- §static [skill-name]§ or §static all§: review the named skill, or all skills under §.dsh/skills/§.
-- §static agent [name]§: review one role card under §.dsh/agents/§.
-- §spec ...§, §category ...§, §audit§: say in one line that the upstream spec/rubric/catalog
-  harness is not bundled, then offer §static§ as the available check.
-- No argument or an unrecognized argument: show this usage and stop.
+## Phase 1: Parse arguments and scope
 
-Resolve a name to §.dsh/skills/<name>/SKILL.md§ or §.dsh/agents/<name>.md§. If neither exists,
-report that it is neither a skill nor a role card and stop.
+Use §node .dsh/scripts/game-studio.mjs qa ...§ for every mode. Scope defaults to §workspace§ in an
+initialized project (§.dsh/skills§, §.dsh/agents§, §.dsh/qa§, history in §.dsh/qa-state§) and to the
+read-only packaged §studio/§ tree before initialization. If the user supplies §--scope workspace§ or
+§--scope package§, pass it through unchanged. Always state the scope printed by the CLI.
+
+- §static [name]§ / §static all§ / §static agent [name]§ → Phase 2.
+- §spec <name>§ → Phase 3.
+- §category <name|all>§ → Phase 4.
+- §audit§ or no argument → Phase 5.
+- Anything else → print the usage table and stop.
+
+Never infer a clean result from a missing asset, an unreadable file or a failed CLI call.
 
 ## Phase 2: Static review
 
-Read the skill's §SKILL.md§ and every auxiliary file in its folder. For a role card read its file.
+Run:
 
-### Skill checks
-
-Report each as PASS, WARN, FAIL or NOT ASSESSED with the reason.
-
-1. **Frontmatter.** §name§ and §description§ are present; §name§ matches the folder; optional fields
-   are limited to §whenToUse§, §user-invocable§, §disable-model-invocation§ and §metadata§. An
-   upstream-only key such as §argument-hint§, §allowed-tools§ or §model§ is a FAIL.
-2. **Structure.** At least two phase or step headings, or a clear sequential workflow.
-3. **Outcome.** The skill states its verdict, report shape or output clearly, or says it produces an
-   artifact rather than a judgement.
-4. **Ask before writing.** If the skill writes or edits project files, it asks the user first or
-   names the collaboration-protocol exception it relies on.
-5. **Handoff.** The skill ends with a next step, a follow-up, or an explicit stop.
-6. **Runtime fit.** No pre-executed §!\`...\`§ lines remain: commands are fenced and introduced as
-   instructions to run. No legacy argument placeholder, subagent-type selector, upstream runtime
-   path or shell config-helper name remains. Tool names are DSH names; §ask_user_question§ is not
-   promised inside subagents.
-7. **Auxiliary files.** References named by the skill exist and use the same runtime rewrites.
-
-### Role-card checks
-
-1. §name§ and §description§ frontmatter only; no upstream tool, model or turn grants.
-2. The card states a clear role, responsibilities and boundaries.
-3. Delegation, if any, uses role cards and §subagent§, not upstream subagent types.
-4. Any question the card needs is returned to the caller because §ask_user_question§ is unavailable
-   inside a subagent.
-5. No stale runtime paths or tool names.
-
-## Phase 3: Report
-
-§§§text
-=== Skill Static Review: /[name] ===
-Frontmatter: PASS | WARN | FAIL | NOT ASSESSED
-Structure: ...
-Outcome: ...
-Write approval: ...
-Handoff: ...
-Runtime fit: ...
-Auxiliary files: ...
-Verdict: COMPLIANT | WARNINGS | NON-COMPLIANT | NOT ASSESSED
+§§§sh
+node .dsh/scripts/game-studio.mjs qa static <name|all|agent name> --json
 §§§
 
-Use §NOT ASSESSED§ when a file could not be read or a check could not be applied; never count it as
-a pass. At least one FAIL gives §NON-COMPLIANT§; warnings only give §WARNINGS§; all pass gives
-§COMPLIANT§. List each finding with its file and line where possible.
+The CLI checks DSH frontmatter, phase structure, outcome vocabulary, ask-before-write language,
+handoff, runtime fit and auxiliary files. It never writes. Report its checks verbatim with their
+status and detail. Skill results are §COMPLIANT§, §WARNINGS§, §NON-COMPLIANT§ or §NOT ASSESSED§;
+role-card checks are observations with no verdict. An unreadable or unknown target is §NOT ASSESSED§
+and stays in the denominator. If §static all§ reports failures, recommend addressing
+§NON-COMPLIANT§ skills first.
 
-## Phase 4: Limits and next step
+## Phase 3: Spec review
 
-Say that this review reads text and cannot prove behavior. To test behavior, run the skill on a
-real request in a throwaway project and compare the result. For an improvement loop, use
-§/skill-improve [name]§.
+Run §qa context <name> --mode spec --json§ (or omit §--json§ for a readable bundle). It resolves the
+catalog entry and returns the target files, adapted spec, project guidance and allowed verdicts.
+For a skill, read §SKILL.md§ and every §references/§ file as one skill. For a role card, read it as a
+prompt for §subagent§ / §subagent_fork§ / workflow §agent()§: DSH cards have only §name§ and
+§description§, carry no model or tool grants, and cannot call §ask_user_question§ inside a subagent.
+Where a case says an agent asks the user, it returns the question to its caller. Project guidance is
+§AGENTS.md§ when present; DSH does not expand imports, so shared rules come from
+§.dsh/docs/studio-rules.md§.
+
+Evaluate every static assertion, every case assertion, and every protocol item independently:
+
+- §PASS§ — the written instructions clearly satisfy it.
+- §PARTIAL§ — they address it ambiguously or incompletely.
+- §FAIL§ — given the fixture, the instructions would not satisfy it.
+- §NOT ASSESSED§ — it cannot be evaluated: undefined fixture state, runtime-only behavior, or a
+  missing referenced file. A silent skill is §FAIL§ or §PARTIAL§, not §NOT ASSESSED§.
+
+A case with no assertion list uses each expected-behavior bullet as an assertion. For a role card,
+a gate-ID case also reads the named gate's instructions under §.dsh/docs/director-gates/§. A redirect
+or escalation case passes when shared coordination rules cover it and the role card names the owner;
+cite both. Use the spec's own Protocol Compliance list, adding the four approval/handoff floor checks
+only when it omits them. Case verdict is the worst assertion result; Overall Verdict is the worst
+across static assertions, cases and protocol, ordered **FAIL > PARTIAL > NOT ASSESSED > PASS**.
+
+Report:
+
+§§§text
+=== Skill Spec Review: /[name] ===
+Scope: [scope]
+Spec: [resolved spec path]
+
+Static Assertions:
+  [PASS|PARTIAL|FAIL|NOT ASSESSED] [text]
+    Reason: [required for every non-PASS result]
+
+Case 1: [title]
+  Assertions:
+    [result] [text]
+      Reason: [required for every non-PASS result]
+  Case Verdict: [worst result]
+
+Protocol Compliance:
+  [result] [text]
+
+Overall Verdict: [worst result]
+§§§
+
+For a role card use §=== Role Card Spec Review: [name] ===§. After presenting the report, ask:
+"May I save this report and record the result in §.dsh/qa-state§?" If yes, write the report to
+§.dsh/qa-state/results/skill-test-spec-<name>-<date>.md§ with the file tool, then run:
+
+§§§sh
+node .dsh/scripts/game-studio.mjs qa record spec <name> --verdict <PASS|PARTIAL|FAIL|NOT ASSESSED> --report .dsh/qa-state/results/skill-test-spec-<name>-<date>.md
+§§§
+
+If the user declines, write nothing. Never record §PASS§ in place of §NOT ASSESSED§.
+
+## Phase 4: Category review
+
+For one entry run §qa context <name> --mode category --json§ and evaluate every metric in the
+returned rubric section. For §all§, run §qa audit --json§ to obtain the catalogued set and evaluate
+each skill and role card separately; list uncatalogued live skills and role cards as §NOT ASSESSED§
+by name rather than silently dropping them. §ux-review§ uses the §review§ metrics even though its
+catalog category is §authoring§; the CLI resolves this automatically.
+
+Each metric is §PASS§, §FAIL§, §WARN§ or §NOT ASSESSED§. Quote the gap for every non-PASS. A missing
+rubric section is §NOT ASSESSED§; never borrow another category's metrics. Category verdict order:
+**FAIL > WARNINGS > NOT ASSESSED > PASS**. Report each metric, its status, a §Gap:§ line when
+needed, the overall §Verdict:§ and a concrete §Fix:§ for FAIL or WARNINGS. For a role card, judge the
+card as a prompt and apply DSH rules: no model tiers or tool grants exist to score.
+
+After presenting one entry's report, ask: "May I record this category result in §.dsh/qa-state§?"
+Only on yes run §node .dsh/scripts/game-studio.mjs qa record category <name> --verdict <PASS|WARNINGS|FAIL|NOT ASSESSED>§.
+For §all§, ask once and list every entry that would be recorded.
+
+## Phase 5: Audit
+
+Run §node .dsh/scripts/game-studio.mjs qa audit§ (add §--json§ when you need machine-readable
+rows). Present the skill and role-card coverage tables, saved dates/results, and the change notes
+for aliases, uncatalogued entries, missing targets and missing specs. The three intentional aliases
+§changelog§, §help§ and §settings§ are exempt. The live tree, not the catalog, is the covered set.
+Audit writes nothing and issues no verdict. If history cannot be read it reports no saved records;
+say that history was unavailable rather than treating the entries as freshly passed.
+
+## Phase 6: Limits and next step
+
+Always state that spec and category results are judgements about written instructions, not runtime
+proof. To test behavior, run the skill on a real request in a throwaway project and compare the
+result. After static review recommend §/skill-test spec <name>§ or §/skill-test category <name>§;
+after audit start with critical/high priority gaps; for an improvement loop use
+§/skill-improve [name]§. Use §qa validate§ when the packaged harness itself needs an integrity check.
 `)
 
 const SKILL_IMPROVE_SKILL = mdDoc(`
 ---
 name: skill-improve
-description: "Improve a studio skill through a review-fix-recheck loop. Uses the bundled static review because upstream spec fixtures are not shipped."
+description: "Improve a studio skill through a static and category review-fix-recheck loop. Uses the bundled native DSH QA harness and keeps or restores changes from measured results."
 user-invocable: true
 ---
 
 # Skill Improve
 
-Runs a review → fix → recheck → keep or revert loop on one skill under §.dsh/skills/§. Arguments
-are the text supplied with the command.
-
-> **Upstream harness not bundled.** The upstream §studio-tests/§ specs and category rubrics are not
-> part of the DSH runtime pack. This skill uses the static checks in §/skill-test§ as its signal.
-> A better static review means a clearer, DSH-compatible skill file, not proof that it behaves
-> better at runtime.
+Runs a review → fix → recheck → keep or revert loop on one skill under §.dsh/skills/§. Arguments are
+the text supplied with the command. The packaged QA catalog, rubric and specs are available; a
+better written score is evidence of clearer coverage, never proof of better runtime behavior.
 
 Run §node .dsh/scripts/game-studio.mjs config resolve --keys automation§ first and follow
-§.dsh/docs/automation-modes.md§ for approval and logging.
+§.dsh/docs/automation-modes.md§ for approval and logging. Work in workspace scope: only the
+initialized §.dsh/skills§ copy is editable. Never modify the installed package.
 
 ## Phase 1: Parse and locate
 
 Read the skill name from the supplied text. If missing, print §Usage: /skill-improve [skill-name]§
 and stop. Verify §.dsh/skills/<name>/SKILL.md§ exists; otherwise say "Skill '<name>' not found."
+Role cards are not skills: if the name is only a role card, report that and stop.
 
 ## Phase 2: Baseline
 
-Run the static review from §/skill-test static <name>§ (read its instructions or invoke it through
-the skill tool). Record the number of FAIL, WARN and NOT ASSESSED rows and which checks produced
-them. If the file cannot be read, stop: a missing baseline is not zero failures.
+Run §node .dsh/scripts/game-studio.mjs qa static <name> --json§. From the report count checks with
+§FAIL§ and §WARN§ statuses, and checks that are §NOT ASSESSED§. Display:
 
-If there are no FAIL or WARN rows, report "This skill already passes the static review. No
-improvements needed." unless the user explicitly asked for a review-only pass.
+§§§text
+Static baseline: [N] failures, [M] warnings, [K] not assessed
+Failing: [check labels and concise gaps]
+§§§
+
+If the static verdict is §NOT ASSESSED§, stop and report its reason: a missing baseline is not zero
+failures.
+
+Then obtain the category context with §node .dsh/scripts/game-studio.mjs qa context <name> --mode category --json§.
+If the skill is not catalogued or has no category, display
+"Category: not yet assigned — skipping category checks." and set the category baseline to skipped.
+Otherwise evaluate every metric in that rubric section with the §/skill-test category§ rules, count
+§FAIL§ and §WARN§ metrics, and display the category name and counts. An unassessable rubric section
+is §NOT ASSESSED§ with its reason and is not a zero.
+
+If static and category are both 0 FAILs and 0 WARNs, and neither is §NOT ASSESSED§, stop:
+"This skill already passes all static and category checks. No improvements needed."
 
 ## Phase 3: Diagnose
 
-Read §.dsh/skills/<name>/SKILL.md§ and every file under the skill's §references/§ folder. For each
-FAIL or WARN, name the exact file and gap. Show the diagnosis before proposing changes.
+Read the full skill — §.dsh/skills/<name>/SKILL.md§ and every file under its §references/§ folder.
+Name the exact file and gap for each failing or warning static check and category metric. Show the
+combined diagnosis before proposing any change. Do not guess at a metric; cite the matching rubric
+criterion.
 
 ## Phase 4: Propose and approve
 
-Write a targeted fix for each finding. Show before/after excerpts and name every file changed. Ask:
-"May I write this improved version to §.dsh/skills/<name>/SKILL.md§?" If the user says no, stop.
-Only change what the findings require; preserve the skill's meaning and runtime rewrites.
+Write a targeted fix for each failure and warning. Show before/after excerpts and name every file
+changed. Only change what the findings require; preserve passing sections and DSH runtime rewrites.
+In a split skill, put a phase fix in the reference file that holds the phase. Ask:
+
+"May I write this improved version to §.dsh/skills/<name>/SKILL.md§?"
+
+Name each other file the fix changes in the same question. If the user says no, stop without edits.
 
 ## Phase 5: Write and recheck
 
-Keep the previous content of every changed file in the conversation. Write the approved changes,
-then run §/skill-test static <name>§ again and record the new counts from that run. Show:
+Before editing, record the exact prior content of every file the fix will change in the conversation
+so Phase 6 can restore it. Write only the approved changes. Then:
+
+1. Re-run §qa static <name> --json§ and read the new counts from that output.
+2. If a category was assigned, obtain §qa context <name> --mode category --json§ again and re-evaluate
+   every metric from the changed text. Never count an intended fix; measure it.
+
+Display the comparison:
 
 §§§text
-Static review: before [N] failures, [M] warnings, [K] not assessed → after [N'] failures, [M'] warnings, [K'] not assessed
+Static:   before [F] failures, [W] warnings, [K] not assessed → after [F'] failures, [W'] warnings, [K'] not assessed
+Category: before [F] failures, [W] warnings → after [F'] failures, [W'] warnings ([category] rubric)
+Combined: [before] → [after] ([improved | no change | worse])
 §§§
+
+The combined count is static FAILs + static WARNs + category FAILs + category WARNs; omit category
+from the sum when it was not assigned. §NOT ASSESSED§ is reported separately and is never an
+improvement.
 
 ## Phase 6: Verdict and restore
 
-- If the static review improved and no new runtime-fit failure appeared, report "Review improved.
-  Changes kept." Summarize what changed.
-- Otherwise report "Static review did not improve." Show what changed and ask: "May I restore
-  §.dsh/skills/<name>/SKILL.md§ (and the listed reference files) to their previous content?" If
-  yes, write back the content recorded in Phase 5. Never use §git checkout§: it would discard edits
-  made before this run that were not committed.
+- If the combined count is lower than baseline and no new §NOT ASSESSED§ or runtime-fit failure
+  appeared, report "Score improved. Changes kept." and summarize what each dimension gained.
+- Otherwise report "Combined score did not improve." or, for a regression, say so plainly. Show what
+  changed and why it may not have helped. Ask: "May I restore §.dsh/skills/<name>/SKILL.md§ (and the
+  listed reference files) to the content they had before this run?" Name every file Phase 5 wrote.
+  Only on yes, write back the exact content recorded in Phase 5. If the user says no, leave the
+  files as edited. Never run §git checkout§: it discards edits that predate this run.
 
-Finish by naming the next step: run the skill on a real request to check behavior, or use
-§/skill-test static <name>§ for a fresh report.
+Finish by naming the next step: run the changed skill on a real request in a throwaway project to
+check behavior, run §/skill-test spec <name>§ for assertion coverage, or run §/skill-improve [next-name]§
+on another skill. §/skill-test audit§ shows overall coverage and history.
 `)
 
 const AGENTS_README = mdDoc(`
@@ -1848,6 +2055,9 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   'skills/project-stage-detect/SKILL.md': [
     ["Run it exactly as written — from the project root, relative path, no\narguments, no `cd`, no `2>&1`. This skill's permission grant matches that form;\nany other asks the user to approve it.", 'Run it from the project root, relative path, no arguments, no `cd`, no `2>&1`.\nDSH does not pre-approve it for the skill; if the client asks for approval, let\nthe user decide.'],
   ],
+  'skills/next-step/SKILL.md': [
+    ["Run it exactly as written, here and below: from the project root, with the\nrelative path — no absolute path, no `cd`, no `2>&1`. This skill's permission\ngrant matches that form; any other asks the user to approve it.", 'Run it from the project root, with the relative path — no absolute path, no\n`cd`, no `2>&1`. DSH does not pre-approve commands for a skill; if the client\nasks for approval, let the user decide.'],
+  ],
   'skills/gate-check/references/4-assessment.md': [
     ["`technical-director` and `producer` are Opus-tier, and `art-director` runs on\nthe session's model, so the panel is sized to the project rather than fixed at four.", "`technical-director` and `producer` are high-capability roles, and `art-director`\nruns on whatever model the session or caller uses, so the panel is sized to the project rather than fixed at four."],
   ],
@@ -1959,10 +2169,96 @@ environment, not the game.
 
 `)
 
-const EFFECTS_BANNER = '> **Adapted config reference.** This page is the upstream project.yaml schema, rewritten for DSH. The Node CLI resolves values; native TypeScript studio guardrails replace upstream Bash hooks. Sections that describe upstream hooks, statusline, session-stop bookkeeping, update checks or model pins are historical design notes: treat a claimed hook or pin as active only when the project README confirms it. The runtime contract is [DSH differences](dsh-differences.md), [config resolution](config-resolution.md) and the README.'
+// Project-facing documentation shipped to <project>/docs/ on initialization.
+// These blocks replace upstream setup and hook instructions that would be false
+// in DSH while leaving the game-development guidance intact.
+const PROJECT_WORKFLOW_INTRO = mdDoc(`
+> **How to go from zero to a shipped game using the studio workflows.**
+>
+> This guide walks you through every phase of game development with DSH Game
+> Studio's 49 role cards, 78 skills and native studio guardrails. It assumes DSH
+> Game Studio is installed and the project has been initialized, and that you
+> work from the project root.
+>
+> The pipeline has 7 phases. At \`rigor: standard\` and \`full\`, each phase has
+> a formal gate (\`/gate-check\`) that must pass before you advance. At
+> \`rigor: minimal\` -- the default -- nothing requires a gate; see
+> [The Default Path](#the-default-path-rigor-minimal). The authoritative
+> phase sequence is defined in \`.dsh/docs/workflow-catalog.yaml\` and read
+> by \`/next-step\`.
+`)
+
+const PROJECT_WORKFLOW_NEEDS = mdDoc(`
+### What You Need
+
+Before you start, make sure you have:
+
+- **DeepSeek Harness** with DSH Game Studio installed
+- **Node.js 22 or newer** for the bundled runtime, CLI and configuration resolver
+- **Git** for version control
+- **bash** and standard Unix tools for the POSIX shell helpers; on Windows use Git Bash or WSL for those helpers
+
+DSH does not need upstream-runtime hooks, \`jq\` or Python for configuration: the Node CLI
+resolves settings and the native TypeScript guardrails replace the upstream hooks.
+`)
+
+const PROJECT_WORKFLOW_OPEN = mdDoc(`
+### Step 1: Open the Initialized Project
+
+Open the game project folder in DSH. Initialization already copied the studio runtime under
+\`.dsh/\` and the project-facing guides into \`docs/\` and \`design/\`. Existing project files were
+left untouched. Run the helper commands below from the project root.
+
+`)
+
+const PROJECT_WORKFLOW_VERIFY = mdDoc(`
+### Step 3: Verify the Workspace
+
+Check that \`.dsh/game-studio.json\` exists at the project root. The native studio guardrails act
+only in workspaces with that marker: matching path-scoped rules are attached after file edits,
+generated runtime files are protected, unsafe shell and path actions are refused, and oversized
+whole-file design reads are redirected to their headings. Session orientation appears in
+workspace context. Root turn end archives changed session state. After compaction, read
+\`production/session-state/active.md\` yourself.
+
+`)
+
+const PROJECT_WORKFLOW_GUARDRAILS = mdDoc(`
+### Native Studio Guardrails (Safety Net)
+
+DSH Game Studio replaces the upstream shell hooks with native TypeScript guardrails. They are
+active only in initialized workspaces:
+
+| Guardrail | When it acts | What it does |
+|---|---|---|
+| Path-rule advisories | After a successful file edit | Appends matching \`.dsh/rules/*.md\` guidance to the tool result |
+| Read guard | Before an unbounded \`read\` | Refuses whole-file reads over \`features.read_guard_kb\` under design/architecture/session-state folders and lists headings |
+| Shell and path safety | Before a shell or file call | Refuses commit bypass, force pushes, destructive git cleanup, recursive forced deletion, sudo, chmod 777, secret \`.env*\` access and binary Unreal asset edits |
+| Generated-runtime protection | Before a file mutation | Refuses edits to generated \`.dsh/runtime/**\`, \`.dsh/scripts/game-studio.mjs\` and \`.dsh/game-studio.json\` |
+| Commit validation | Before and after a commit command | Blocks invalid staged data JSON; appends workflow-tier design, hardcoded-value, TODO-owner and unresolved-root warnings |
+| Write, registry and asset advisories | After a successful mutation | Reports protected overwrites, invalid or locked config, prototype boundaries, active string freezes, subagent write exceptions, removed or invalidly-statused registry entries, invalid data JSON, Godot asset naming, and skill-test reminders |
+| Shell advisories | After a shell call | Reminds about protected-branch pushes and tag, merge, release or deployment actions |
+| Workspace context | When context is assembled | Adds workspace guidance plus git, config, stage, sprint, gap, checkpoint and optional plugin-update orientation |
+| Lifecycle and checkpoint logs | Agent lifecycle or root turn end | Appends agent audit records, compaction markers, and changed checkpoint/git summaries to local session logs |
+
+DSH pre-execute decisions block or allow; they cannot attach a warning to an allow. Warn-only
+checks therefore append findings to the model-visible result after the action. Windows toast
+notifications, the upstream statusline protocol and agent-transcript artifact inspection are
+not reproduced because DSH exposes no matching native surface; DSH owns status and notifications.
+See \`.dsh/docs/hooks-reference.md\` for the mapping and \`.dsh/docs/dsh-differences.md\` for all
+runtime differences.
+`)
+
+const EFFECTS_BANNER = '> **Adapted config reference.** This page is the upstream project.yaml schema, rewritten for DSH. The Node CLI resolves values; native TypeScript studio guardrails replace upstream Bash hooks. Sections describing model pins, upstream permission grants or the upstream statusline are historical design notes: treat a claimed pin or permission as active only when the project README confirms it. The runtime contract is [DSH differences](dsh-differences.md), [config resolution](config-resolution.md) and the README.'
 
 function postRewrite(text: string, rel: string): string {
   let out = text
+  if (rel.startsWith('docs/director-gates/')) {
+    // Active gate definitions describe task complexity, not a vendor model pin.
+    out = out.replace(/\bModel tier: Opus\b/gu, 'Capability tier: strongest available')
+    out = out.replace(/\bModel tier: Sonnet\b/gu, 'Capability tier: balanced general')
+    out = out.replace(/Model tier: session \(inherit\)/gu, 'Capability tier: session model')
+  }
   const rules = POST_REWRITES[rel]
   if (rules !== undefined) {
     for (const [from, to] of rules) {
@@ -1983,29 +2279,70 @@ function postRewrite(text: string, rel: string): string {
     out = out.replace(/## features\.session_state\n[\s\S]*?(?=\n---\n\n## )/u, mdDoc(`
 ## features.session_state
 
-**Controls:** upstream session-tracking hooks. DSH Game Studio does not ship those
-Bash hooks; session checkpoint guidance lives in §context-management.md§ and any
-active guardrail behavior is documented in the project README.
+**Controls:** native session checkpoint bookkeeping. At root-agent turn end, a changed
+§production/session-state/active.md§ and recent git activity are archived to
+§production/session-logs/session-log.md§ by content hash; §active.md§ is never deleted.
+A session created from compaction appends a marker to §compaction-log.txt§.
 **Values:** §off§ | §on§
-**Default:** §on§ in the upstream design.
+**Default:** §on§.
 **Set by:** §/project-settings§
-**Read by:** the CLI may report the stored value; no generated skill branches on it.
-The upstream hook behavior (session-start preview, compaction log, session archive,
-subagent audit log, statusline) is historical reference only.
+**Read by:** the native §session-checkpoint-archive§ guardrail and the orientation
+checkpoint preview in §studio-context§. Turning it off also hides the checkpoint preview;
+git/config/stage/gap orientation remains available.
+`).trimEnd() + '\n')
+    out = out.replace(/## features\.read_guard\n[\s\S]*?(?=\n---\n\n## )/u, mdDoc(`
+## features.read_guard
+
+**Controls:** whether a whole-file §read§ of a large design document is refused.
+**Values:** §on§ | §off§; §true§ and §false§ also work.
+**Default:** §on§.
+**Set by:** §/project-settings§
+**Read by:** the native §read-guard§ guardrail on §tools/pre-execute§.
+
+> **Priority chain:** §features.read_guard§ in §project.local.yaml§ →
+> §project.yaml§ → default **§on§**.
+
+A §read§ with neither §offset§ nor §limit§ of a regular file under §design/§,
+§docs/architecture/§ or §production/session-state/§ that is strictly over the byte threshold
+is refused before dispatch. The refusal lists up to 40 headings with line numbers, skipping
+fenced code blocks, so the next call can read one section. A ranged read always passes;
+images, PDFs and notebooks are never checked. The Node configuration CLI also exposes this
+preference, and the standalone §.dsh/scripts/read-guard.sh§ helper remains available for
+explicit shell checks.
+`).trimEnd() + '\n')
+    out = out.replace(/## features\.read_guard_kb\n[\s\S]*?(?=\n---\n\n## )/u, mdDoc(`
+## features.read_guard_kb
+
+**Controls:** the size over which §features.read_guard§ refuses a whole-file read.
+**Values:** a positive whole number of KB (1 KB = 1,024 bytes).
+**Default:** §40§ (40 KiB).
+**Set by:** §/project-settings§
+**Read by:** the native §read-guard§ guardrail and the Node configuration resolver. The first
+of §project.local.yaml§ and §project.yaml§ that sets the key decides it; a non-positive or
+non-integer value falls back to 40 KB.
+
+By file size, not lines: token cost follows bytes. 40 KiB sits above every shipped template.
 `).trimEnd() + '\n')
     out = out.replace(/## updates\.check\n[\s\S]*?(?=\n---\n\n## )/u, mdDoc(`
 ## updates.check
 
-**Controls:** upstream release-notification preference. DSH Game Studio does not
-run an automatic GitHub release check from its skills or role cards; this pack
-ships no background updater. Consult the project README for how the plugin is
-updated in your DSH installation.
+**Controls:** whether workspace context shows a one-line notice when a newer
+DSH Game Studio release is available. The native guardrail reads a per-user cache
+(§~/.cache/dsh-game-studio/latest-release.json§, or §$XDG_CACHE_HOME§ when set) and
+refreshes it at most once a day from §dinhdev666/dsh-game-studio§ GitHub releases.
+The refresh is non-blocking and never fails a session. It is disabled when §CI§ is set.
 **Values:** §true§ | §false§
-**Default:** §true§ in the upstream design.
+**Default:** §true§.
 **Set by:** §/project-settings§
-**Read by:** the CLI may report the stored value; no generated skill or role card
-performs a network update check.
+**Read by:** the production plugin's §studio-context§ orientation. The notice names the
+cached version and the releases page; turning it off only hides this plugin's notice.
 `).trimEnd() + '\n')
+    out = replaceLiteral(out, '**Read by:** `resolve_code_root` in `game-studio.mjs` (so `validate-commit.sh`,\n`detect-gaps.sh`, `session-start.sh`, `statusline.sh`) and `project-state.sh` (so\n`code-markers.sh` and the skills that read its `code_root` row)', '**Read by:** the Node CLI (`config resolve-code-root`, `config resolve-test-root`, `config resolve --keys engine_row`) and native guardrails (`commit-validation`, `write-guard`, `studio-context`). The copied `.dsh/scripts/project-state.sh` still reads the same value for explicit skill checks.')
+    out = replaceLiteral(out, '`validate-push.sh` was once named as a reader and never was.', 'The native shell-advisories guardrail does not read `commands.*`; it only reminds about push and release actions.')
+    out = replaceLiteral(out, '| **validate-push.sh** | Does **not** read `commands.*`. It warns on pushes to protected branches (`main`/`master`/`release/*`) and runs no build or smoke command — the block path in it is commented out, so it never fails a push. |', '| **shell-advisories** | Does **not** read `commands.*`. It appends reminders for pushes to `main`/`master`/`release/*` and for tag, merge, release and deployment actions; it never blocks or runs a build or smoke command. |')
+    out = out.replace(/`validate-commit\.sh`/gu, 'the native commit-validation guardrail')
+    out = out.replace(/`validate-assets\.sh`/gu, 'the native asset-validation guardrail')
+    out = out.replace(/`validate-read\.sh`/gu, 'the native read-guard guardrail')
     out = out.replace(/\bOpus-tier\b/gu, 'high-capability tier')
     out = out.replace(/Directors are high-capability tier/g, 'Directors are high-capability roles')
     out = out.replace(/When skills or hooks read either file:/g, 'When skills or studio guardrails read either file:')
@@ -2021,6 +2358,51 @@ performs a network update check.
     out = out.replace('This documents the JSON payloads each DSH hook receives on stdin for every\nevent type, and how a hook\'s output reaches the user and DSH.', 'This documents the JSON payloads each upstream hook received on stdin for every\nevent type, and how a hook\'s output reached the user and the model.')
   }
   return out
+}
+
+function replaceRequired(text: string, pattern: RegExp | string, replacement: string, label: string): string {
+  const out = typeof pattern === 'string' ? replaceLiteral(text, pattern, replacement) : text.replace(pattern, replacement)
+  if (out === text) throw new Error(`port-upstream: project-doc rewrite did not match: ${label}`)
+  return out
+}
+
+/** Adapt the upstream public docs copied to <project>/docs/ and directory guidance. */
+function rewriteProjectDoc(raw: string, rel: string): string {
+  let text = normalizeText(raw)
+  // DSH is a harness, not a model: keep the training-cutoff warning honest.
+  text = replaceLiteral(text, "Claude's training data", "the model's training data")
+  text = replaceLiteral(text, 'Claude’s training data', 'the model’s training data')
+  text = rewriteMarkdown(text, { kind: 'doc', relPath: `project-docs/${rel}` })
+
+  if (rel === 'docs/WORKFLOW-GUIDE.md') {
+    text = replaceRequired(text, /> \*\*How to go from zero to a shipped game using the Agent Architecture\.\*\*[\s\S]*?> by `\/next-step`\./u, `${PROJECT_WORKFLOW_INTRO.trimEnd()}`, 'workflow intro')
+    text = replaceRequired(text, /### What You Need\n[\s\S]*?(?=### Step 1: Clone and Open)/u, `${PROJECT_WORKFLOW_NEEDS}\n`, 'workflow requirements')
+    text = replaceRequired(text, /### Step 1: Clone and Open\n[\s\S]*?(?=### Step 2: Run \/start)/u, `${PROJECT_WORKFLOW_OPEN}`, 'workflow open step')
+    text = replaceRequired(text, /### Step 3: Verify Hooks Are Working\n[\s\S]*?(?=### Step 4: Ask for Help Anytime)/u, `${PROJECT_WORKFLOW_VERIFY}`, 'workflow verify step')
+    text = replaceRequired(text, /### Automated Hooks \(Safety Net\)\n[\s\S]*?(?=### Context Resilience)/u, `${PROJECT_WORKFLOW_GUARDRAILS}\n`, 'workflow guardrails section')
+    text = replaceRequired(text, /\*\*Automatic recovery:\*\* The `session-start\.sh` hook detects and previews\n`active\.md` automatically, and runs again after every compaction, so the\ncheckpoint comes back when the conversation is summarised\./u, '**Recovery after compaction:** DSH workspace context detects `production/session-state/active.md` and previews a bounded CHECKPOINT block, with a branch-mismatch warning when it can determine the branch. Read the full file first after compaction, a crash or a new session; the preview is capped and is not a substitute for the complete checkpoint.', 'workflow automatic recovery')
+    text = replaceRequired(text, 'The `validate-push` hook will warn you when pushing to `main` or a `release/*` branch.\nThis is intentional -- release pushes should be deliberate:', 'The native git safety guardrail refuses force pushes to `main` or `master`; it does not block an ordinary release push. Keep release pushes deliberate:', 'workflow release push warning')
+    text = replaceRequired(text, /Your checkpoint in `active\.md` survives it, and `session-start\.sh` shows it\n   again afterwards\. Do not wait until you are at the\n   limit\./u, 'Your checkpoint in `active.md` survives it; read it again afterwards. Do not wait until you are at the limit.', 'workflow compaction tip')
+  }
+
+  if (rel === 'docs/migration-guide-v1.1.md') {
+    text = replaceRequired(text, '[UPGRADING.md](../UPGRADING.md) — that file', 'the upstream `UPGRADING.md` — that file', 'migration upgrading link')
+    text = replaceRequired(text, "every skill and hook falls back to the legacy files for any key\n`project.yaml` doesn't have, so the two can coexist indefinitely.", 'the configuration resolver reads the supported legacy mirrors when `project.yaml` is silent, so the two can coexist indefinitely.', 'migration legacy fallback')
+    text = replaceRequired(text, '[Configuration section of the README](../README.md#configuration)', '[configuration resolution guide](../.dsh/docs/config-resolution.md)', 'migration configuration link')
+  }
+
+  if (rel === 'design/AGENTS.md') {
+    text = replaceRequired(text, 'and\n> `.dsh/hooks/validate-commit.sh`.', 'and\n> the native studio guardrails.', 'design guidance hook reference')
+  }
+
+  return text
+}
+
+/** Adapt project-facing YAML registries and comments without changing their schema. */
+function rewriteProjectYaml(raw: string, rel: string): string {
+  let text = rewritePlainText(raw, rel)
+  text = text.replace(/\bGrep pattern\b/gu, 'grep pattern').replace(/\busing Grep\b/gu, 'using grep')
+  return text
 }
 
 // ---------------------------------------------------------------------------
@@ -2155,6 +2537,11 @@ function portDocs(): void {
     const authored = AUTHORED_DOCS[targetRel]
     if (authored !== undefined) {
       output = authored
+    } else if (isHistoricalHookDoc(sourceRel)) {
+      // Keep upstream runtime names, paths and shell samples intact. Only the
+      // historical-context banner is added; generic DSH rewrites would turn
+      // Claude Code versions and yaml-helper.sh into false DSH instructions.
+      output = historicalHookDoc(raw)
     } else if (file.endsWith('.md')) {
       output = rewriteMarkdown(raw, { kind: 'doc', relPath: sourceRel })
       output = postRewrite(output, sourceRel)
@@ -2213,6 +2600,55 @@ function portRootTemplates(): void {
   emit('gitignore.template', gitignore, { source: '.gitignore', kind: 'template', origin: 'upstream' })
   const gitattributes = rewritePlainText(readFileSync(join(UPSTREAM_ROOT, '.gitattributes'), 'utf8'), '.gitattributes')
   emit('gitattributes.template', gitattributes, { source: '.gitattributes', kind: 'template', origin: 'upstream' })
+}
+
+/**
+ * Package the upstream project-facing guides and registries for initialization
+ * into <project>/docs/, <project>/design/ and <project>/src/. They live under
+ * studio/scaffold/ so init can install them outside the managed .dsh/ tree.
+ *
+ * Upstream's .worktreeinclude is intentionally omitted: DSH has no
+ * .worktreeinclude protocol, so shipping it would be inert and misleading.
+ */
+function portProjectScaffold(): void {
+  const docsRoot = join(UPSTREAM_ROOT, 'docs')
+  const docFiles = walkFiles(docsRoot).sort()
+  if (docFiles.length !== EXPECTED.projectDocs) {
+    throw new Error(`port-upstream: expected ${EXPECTED.projectDocs} upstream project docs, found ${docFiles.length}`)
+  }
+  for (const file of docFiles) {
+    const sourceRel = `docs/${file}`
+    const raw = readFileSync(join(UPSTREAM_ROOT, sourceRel), 'utf8')
+    const target = file === 'CLAUDE.md' ? 'AGENTS.md' : file
+    const output = file.endsWith('.md')
+      ? rewriteProjectDoc(raw, file === 'CLAUDE.md' ? 'docs/AGENTS.md' : `docs/${file}`)
+      : rewriteProjectYaml(raw, sourceRel)
+    emit(`scaffold/docs/${target}`, normalizeText(output), { source: sourceRel, kind: 'project-doc', origin: 'adapted' })
+  }
+
+  const guidance: readonly (readonly [string, string, string])[] = [
+    ['design/CLAUDE.md', 'scaffold/design/AGENTS.md', 'design/AGENTS.md'],
+    ['src/CLAUDE.md', 'scaffold/src/AGENTS.md', 'src/AGENTS.md'],
+  ]
+  for (const [sourceRel, targetRel, rel] of guidance) {
+    const raw = readFileSync(join(UPSTREAM_ROOT, sourceRel), 'utf8')
+    emit(targetRel, normalizeText(rewriteProjectDoc(raw, rel)), { source: sourceRel, kind: 'project-guidance', origin: 'adapted' })
+  }
+
+  const entitiesSource = 'design/registry/entities.yaml'
+  const entities = rewriteProjectYaml(readFileSync(join(UPSTREAM_ROOT, entitiesSource), 'utf8'), entitiesSource)
+  emit('scaffold/design/registry/entities.yaml', normalizeText(entities), { source: entitiesSource, kind: 'project-scaffold', origin: 'adapted' })
+
+  for (const placeholder of ['production/.gdignore', 'production/session-state/.gitkeep', 'src/.gitkeep']) {
+    const raw = readFileSync(join(UPSTREAM_ROOT, placeholder), 'utf8')
+    const output = placeholder.endsWith('.gitkeep') ? '' : normalizeText(raw)
+    emit(`scaffold/${placeholder}`, output, { source: placeholder, kind: 'project-scaffold', origin: 'upstream' })
+  }
+
+  const scaffoldCount = [...outputs.values()].filter((file) => file.path.startsWith('scaffold/')).length
+  if (scaffoldCount !== EXPECTED.scaffoldFiles) {
+    throw new Error(`port-upstream: expected ${EXPECTED.scaffoldFiles} scaffold files, found ${scaffoldCount}`)
+  }
 }
 
 function generatedStudioRules(): string {
@@ -2352,6 +2788,10 @@ function writeManifest() {
     scripts: countKind((f) => f.path.startsWith('scripts/')),
     engines: countKind((f) => f.path.startsWith('engines/')),
     genres: countKind((f) => f.path.startsWith('genres/')),
+    projectDocs: countKind((f) => f.path.startsWith('scaffold/docs/')),
+    scaffoldFiles: countKind((f) => f.path.startsWith('scaffold/')),
+    qaAssets: countKind((f) => f.path.startsWith('qa/')),
+    qaSpecs: countKind((f) => f.kind === 'qa-spec'),
     templates: countKind((f) => f.kind === 'template'),
     listedFiles: entries.length,
     totalFiles: entries.length + 1,
@@ -2402,9 +2842,15 @@ function main(): void {
   portTree('engines', EXPECTED.engines, 'engine')
   portTree('genres', EXPECTED.genres, 'genre')
   portRootTemplates()
+  portProjectScaffold()
+  for (const asset of buildQaAssets(UPSTREAM_ROOT)) {
+    emit(asset.path, asset.content, { source: asset.source, kind: asset.kind, origin: asset.origin, mode: asset.mode })
+  }
+  const qaCount = [...outputs.values()].filter((file) => file.path.startsWith('qa/')).length
+  if (qaCount !== EXPECTED.qaAssets) throw new Error(`port-upstream: expected ${EXPECTED.qaAssets} QA assets, found ${qaCount}`)
   const counts = writeManifest()
   writeOutputs()
-  process.stdout.write(`DSH Game Studio catalog generated: ${counts.totalFiles} files in studio/ (${counts.skills} skills, ${counts.agentCards} agent cards, ${counts.rules} rules, ${counts.docs} docs, ${counts.scripts} scripts, ${counts.engines} engine files, ${counts.genres} genre files).\n`)
+  process.stdout.write(`DSH Game Studio catalog generated: ${counts.totalFiles} files in studio/ (${counts.skills} skills, ${counts.agentCards} agent cards, ${counts.rules} rules, ${counts.docs} docs, ${counts.scripts} scripts, ${counts.engines} engine files, ${counts.genres} genre files, ${counts.projectDocs} project docs, ${counts.scaffoldFiles} scaffold files, ${counts.qaAssets} QA assets).\n`)
 }
 
 main()

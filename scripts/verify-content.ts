@@ -32,6 +32,8 @@ const EXPECTED = {
   docs: 134,
   engines: 28,
   genres: 74,
+  projectDocs: 60,
+  scaffoldFiles: 66,
 } as const
 
 const issues: string[] = []
@@ -76,6 +78,10 @@ function walk(root: string): string[] {
 
 function stripFenced(text: string): string {
   return text.replace(/```[\s\S]*?```/gu, '')
+}
+
+function isHistoricalHookDoc(rel: string): boolean {
+  return rel.startsWith('docs/hooks-reference/')
 }
 
 function frontmatter(text: string, label: string): { raw: string; keys: string[]; fields: Map<string, string> } {
@@ -213,6 +219,128 @@ function checkDocs(): void {
       if (!differences.includes(requiredText)) fail(`studio/docs/dsh-differences.md: missing required difference: ${requiredText}`)
     }
   }
+
+  // Upstream hook reference pages are historical evidence, not adapted DSH
+  // instructions. Keep their original names and shell samples intact.
+  const hookRoot = join(root, 'hooks-reference')
+  if (existsSync(hookRoot)) {
+    for (const file of walk(hookRoot)) {
+      if (!file.endsWith('.md')) continue
+      const rel = `studio/docs/hooks-reference/${file}`
+      const text = readText(join(hookRoot, file), rel)
+      if (text === undefined) continue
+      if (!text.includes('retained verbatim from upstream')) fail(`${rel}: missing historical-context banner`)
+      if (text.includes('DSH 2.1.')) fail(`${rel}: historical document claims a DSH version that does not exist`)
+      if (text.includes('.dsh/scripts/game-studio.mjs')) fail(`${rel}: historical sample was rewritten to an invalid game-studio.mjs dependency`)
+    }
+  } else {
+    fail('studio/docs/hooks-reference: historical reference directory is missing')
+  }
+  const checkHistorical = (rel: string, required: readonly string[], forbidden: readonly string[]): void => {
+    const text = readText(join(root, rel), `studio/docs/${rel}`)
+    if (text === undefined) return
+    for (const phrase of required) if (!text.includes(phrase)) fail(`studio/docs/${rel}: historical upstream phrase was lost: ${phrase}`)
+    for (const phrase of forbidden) if (text.includes(phrase)) fail(`studio/docs/${rel}: historical page contains a false DSH rewrite: ${phrase}`)
+  }
+  checkHistorical(
+    'hooks-reference/hook-input-schemas.md',
+    ['Claude Code 2.1.63', 'via the `Agent` tool', '.claude/hooks/yaml-helper.sh', 'hook_warn'],
+    ['DSH 2.1.63', 'via the `subagent` tool (named `Task`', '.dsh/scripts/game-studio.mjs', 'Given to DSH next to the tool result'],
+  )
+  checkHistorical(
+    'hooks-reference/pre-commit-code-quality.md',
+    ['.claude/hooks/yaml-helper.sh', 'resolve_code_root', 'code_root_filter'],
+    ['.dsh/scripts/game-studio.mjs', '.dsh/hooks/'],
+  )
+
+  // Active guardrail documentation must not promise checks the runtime does not ship.
+  const hooksReference = readText(join(root, 'hooks-reference.md'), 'studio/docs/hooks-reference.md')
+  if (hooksReference !== undefined) {
+    for (const stale of [
+      'file and path checks before a write or commit;',
+      'configuration and schema observations;',
+      'session-state and checkpoint reminders;',
+      'asset and registry observations where the project enables them.',
+      'the runtime prefix normalized to',
+      'The active native guardrails are deliberately narrow',
+      'Upstream\'s read guard, write checks, registry checks, asset validation and session-start/stop',
+      'Five native TypeScript studio guardrails listed above',
+    ]) {
+      if (hooksReference.includes(stale)) fail(`studio/docs/hooks-reference.md: promises an unimplemented broad guardrail: ${stale}`)
+    }
+    for (const guardrail of ['Path-rule advisories', 'Read guard', 'Shell and path safety', 'Generated-runtime protection', 'Commit validation', 'Write guard', 'Registry guard', 'Asset validation', 'Skill-change advisories', 'Shell advisories', 'Workspace context', 'Lifecycle audit', 'Session checkpoint archive']) {
+      if (!hooksReference.includes(guardrail)) fail(`studio/docs/hooks-reference.md: missing active guardrail description: ${guardrail}`)
+    }
+  }
+}
+
+function checkProjectScaffold(): void {
+  const root = join(STUDIO, 'scaffold')
+  if (!existsSync(root)) {
+    fail('studio/scaffold: project-facing scaffold is missing')
+    return
+  }
+  const files = walk(root)
+  if (files.length !== EXPECTED.scaffoldFiles) fail(`studio/scaffold: expected ${EXPECTED.scaffoldFiles} files, found ${files.length}`)
+  const projectDocs = files.filter((file) => file.startsWith('docs/'))
+  if (projectDocs.length !== EXPECTED.projectDocs) fail(`studio/scaffold/docs: expected ${EXPECTED.projectDocs} upstream project docs, found ${projectDocs.length}`)
+  const required = [
+    'docs/AGENTS.md',
+    'docs/WORKFLOW-GUIDE.md',
+    'docs/COLLABORATIVE-DESIGN-PRINCIPLE.md',
+    'docs/WORKFLOW-GUIDE.md',
+    'docs/migration-guide-v1.1.md',
+    'docs/skill-flow-diagrams.md',
+    'docs/engine-reference/README.md',
+    'docs/registry/architecture.yaml',
+    'docs/architecture/tr-registry.yaml',
+    'design/AGENTS.md',
+    'design/registry/entities.yaml',
+    'src/AGENTS.md',
+  ]
+  for (const file of required) if (!existsSync(join(root, file))) fail(`studio/scaffold/${file}: missing project-facing scaffold file`)
+  if (existsSync(join(STUDIO, '.worktreeinclude')) || files.includes('.worktreeinclude')) fail('studio: .worktreeinclude must not be shipped; DSH does not read it')
+
+  for (const file of files) {
+    if (!file.endsWith('.md') && !file.endsWith('.yaml')) continue
+    const rel = `studio/scaffold/${file}`
+    const text = readText(join(root, file), rel)
+    if (text === undefined) continue
+    if (text.includes('.claude/') || text.includes('CLAUDE.md') || text.includes('.claude')) fail(`${rel}: unresolved Claude path in project-facing scaffold`)
+    if (/\]\(\.\.\/(?:README|UPGRADING|CHANGELOG)\.md/u.test(text)) fail(`${rel}: relative link points outside the initialized project`)
+    if (/^@docs\//mu.test(text)) fail(`${rel}: uses an @ import, which DSH does not expand`)
+  }
+
+  const workflow = readText(join(root, 'docs', 'WORKFLOW-GUIDE.md'), 'studio/scaffold/docs/WORKFLOW-GUIDE.md')
+  if (workflow !== undefined) {
+    for (const stale of ['75 slash commands', '15 automated hooks', 'Verify Hooks Are Working', 'hooks are working', '.dsh/settings.json', 'Python 3** (required', 'jq** (optional']) {
+      if (workflow.includes(stale)) fail(`studio/scaffold/docs/WORKFLOW-GUIDE.md: still describes the upstream runtime: ${stale}`)
+    }
+    for (const requiredText of ['Native Studio Guardrails', 'Path-rule advisories', 'Read guard', 'Shell and path safety', 'Generated-runtime protection', 'Commit validation', 'Write, registry and asset advisories', 'Shell advisories', 'Workspace context', 'Lifecycle and checkpoint logs', 'Open the Initialized Project']) {
+      if (!workflow.includes(requiredText)) fail(`studio/scaffold/docs/WORKFLOW-GUIDE.md: missing adapted guidance: ${requiredText}`)
+    }
+  }
+  const migration = readText(join(root, 'docs', 'migration-guide-v1.1.md'), 'studio/scaffold/docs/migration-guide-v1.1.md')
+  if (migration !== undefined && !migration.includes('../.dsh/docs/config-resolution.md')) fail('studio/scaffold/docs/migration-guide-v1.1.md: missing working configuration guide link')
+
+  const gitignore = readText(join(STUDIO, 'gitignore.template'), 'studio/gitignore.template')
+  if (gitignore !== undefined) {
+    for (const stale of ['.dsh/settings.local.json', '.dsh/worktrees/', 'claude --worktree']) {
+      if (gitignore.includes(stale)) fail(`studio/gitignore.template: still ignores or references a nonexistent DSH file: ${stale}`)
+    }
+    for (const real of ['project.local.yaml', '.dsh/agent-memory/', 'production/session-state/', 'production/session-logs/', 'AGENTS.local.md']) {
+      if (!gitignore.includes(real)) fail(`studio/gitignore.template: missing real project-local path: ${real}`)
+    }
+  }
+  const gitattributes = readText(join(STUDIO, 'gitattributes.template'), 'studio/gitattributes.template')
+  if (gitattributes !== undefined) {
+    for (const stale of ['.dsh/hooks/', '.worktreeinclude', 'DSH reads']) {
+      if (gitattributes.includes(stale)) fail(`studio/gitattributes.template: contains false DSH worktree or hook claim: ${stale}`)
+    }
+    for (const real of ['*.sh text eol=lf', '*.awk text eol=lf', '.dsh/**/*.md text eol=lf']) {
+      if (!gitattributes.includes(real)) fail(`studio/gitattributes.template: missing useful line-ending rule: ${real}`)
+    }
+  }
 }
 
 function checkInventoryCounts(): void {
@@ -223,6 +351,8 @@ function checkInventoryCounts(): void {
     ['scripts', walk(join(STUDIO, 'scripts')).length],
     ['engines', walk(join(STUDIO, 'engines')).length],
     ['genres', walk(join(STUDIO, 'genres')).length],
+    ['projectDocs', existsSync(join(STUDIO, 'scaffold', 'docs')) ? walk(join(STUDIO, 'scaffold', 'docs')).length : 0],
+    ['scaffoldFiles', existsSync(join(STUDIO, 'scaffold')) ? walk(join(STUDIO, 'scaffold')).length : 0],
   ]
   for (const [label, actual] of counts) {
     const expected = EXPECTED[label as keyof typeof EXPECTED]
@@ -248,19 +378,24 @@ function checkRuntimeInstructions(): void {
     if (/bash\s+["']?\.dsh\/scripts\/game-studio\.mjs/u.test(text)) fail(`${rel}: invokes the Node CLI through bash`)
     if (/CLAUDE_|AskUserQuestion|TodoWrite|WebSearch|WebFetch|TaskCreate|TaskGet|TaskUpdate|TaskList/u.test(text)) fail(`${rel}: contains an upstream Claude-only token`)
     if (/(?:^|\n)\s*(?:allowed-tools|argument-hint|model):/u.test(text)) fail(`${rel}: contains an upstream frontmatter key in the body`)
+    if (/\b(?:this|the) skill['’]s permission grant\b|\bpermission grant matches\b/iu.test(text)) fail(`${rel}: claims a Claude permission grant that DSH does not provide`)
+    if (file === 'skills/next-step/SKILL.md' && !text.includes('DSH does not pre-approve commands for a skill')) fail(`${rel}: missing DSH approval guidance for artifact-check`)
   }
 
   const docFiles = walk(join(STUDIO, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)
   for (const file of docFiles) {
+    const historical = isHistoricalHookDoc(file)
     if (file === 'docs/dsh-differences.md') continue // documented historical comparison
     const rel = `studio/${file}`
     const text = readText(join(STUDIO, file), rel)
     if (text === undefined) continue
-    if (text.includes('.claude/')) fail(`${rel}: contains a .claude/ path (allowed only in docs/dsh-differences.md)`)
+    if (!historical && file !== 'docs/hooks-reference.md' && text.includes('.claude/')) fail(`${rel}: contains a .claude/ path (allowed only in provenance or historical hook reference)`)
     if (text.includes('${CLAUDE_SKILL_DIR}')) fail(`${rel}: contains unresolved ${'${CLAUDE_SKILL_DIR}'}`)
     if (/\$ARGUMENTS/u.test(text)) fail(`${rel}: contains unresolved $ARGUMENTS`)
     if (/bash\s+["']?\.dsh\/scripts\/game-studio\.mjs/u.test(text)) fail(`${rel}: invokes the Node CLI through bash`)
     if (text.includes('.dsh/hooks/yaml-helper.sh')) fail(`${rel}: calls the removed yaml-helper hook`)
+    if (!historical && /\bModel tier:\s*(?:Opus|Sonnet|Haiku|session)\b/iu.test(text)) fail(`${rel}: active document still presents an upstream model tier as configuration`)
+    if (file.startsWith('docs/director-gates/') && /\b(?:Opus|Sonnet|Haiku)\b/u.test(text)) fail(`${rel}: active gate definition names a vendor model tier`)
   }
 
   const ruleFiles = walk(join(STUDIO, 'rules')).filter((f) => f.endsWith('.md')).map((f) => `rules/${f}`)
@@ -358,6 +493,8 @@ function checkManifest(): void {
     if (c.skills !== EXPECTED.skills) fail(`studio/runtime-manifest.json: skills count ${String(c.skills)} != ${EXPECTED.skills}`)
     if (c.agentCards !== EXPECTED.agents) fail(`studio/runtime-manifest.json: agentCards count ${String(c.agentCards)} != ${EXPECTED.agents}`)
     if (c.rules !== EXPECTED.rules) fail(`studio/runtime-manifest.json: rules count ${String(c.rules)} != ${EXPECTED.rules}`)
+    if (c.projectDocs !== EXPECTED.projectDocs) fail(`studio/runtime-manifest.json: projectDocs count ${String(c.projectDocs)} != ${EXPECTED.projectDocs}`)
+    if (c.scaffoldFiles !== EXPECTED.scaffoldFiles) fail(`studio/runtime-manifest.json: scaffoldFiles count ${String(c.scaffoldFiles)} != ${EXPECTED.scaffoldFiles}`)
     if (c.totalFiles !== actual.length + 1) fail(`studio/runtime-manifest.json: totalFiles ${String(c.totalFiles)} != ${actual.length + 1}`)
   }
   if (text.includes('/Users/') || text.includes('/home/') || /20\d\d-\d\d-\d\dT/u.test(text)) fail('studio/runtime-manifest.json: contains a local absolute path or timestamp')
@@ -396,12 +533,13 @@ function main(): void {
   checkAgents()
   checkRules()
   checkDocs()
+  checkProjectScaffold()
   checkInventoryCounts()
   checkRuntimeInstructions()
   checkManifest()
   checkPlainContent()
 
-  note('Allowed exceptions: historical .claude/ and subagent_type mentions in docs/dsh-differences.md; Claude Code Game Studios provenance lines; compat-inventory.sh detection tokens (a maintenance scanner, not runtime instructions); .claude/ source paths in runtime-manifest.json.')
+  note('Allowed exceptions: historical .claude/ and subagent_type mentions in docs/dsh-differences.md, docs/hooks-reference.md and the verbatim upstream pages under docs/hooks-reference/; Claude Code Game Studios provenance lines; compat-inventory.sh detection tokens (a maintenance scanner, not runtime instructions); .claude/ source paths in runtime-manifest.json.')
   if (issues.length > 0) {
     process.stderr.write(`verify-content: ${issues.length} defect(s)\n`)
     for (const issue of issues) process.stderr.write(`- ${issue}\n`)

@@ -30,5 +30,9 @@ named on the CLI's `notes:` line. Move such a key to `project.yaml` or delete it
 
 ## Ignored files
 
-The studio's `gitignore.template` ignores `project.local.yaml`, `.dsh/agent-memory/`,
-`production/session-state/` and `production/session-logs/`. Keep personal state out of commits.
+The initializer's `.gitignore` template ignores `project.local.yaml`, `.dsh/agent-memory/`,
+`production/session-state/` and `production/session-logs/`. When initialization creates the
+project's `.gitignore`, those entries are already present. Keep personal state out of commits.
+
+DSH does not implement upstream's `.worktreeinclude` worktree-copy protocol, so this pack omits
+that file instead of shipping an inert template. Configure worktree behavior in your DSH client.

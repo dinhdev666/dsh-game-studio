@@ -1,0 +1,728 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "name": "Claude Code Game Studios",
+    "repository": "https://github.com/Donchitos/Claude-Code-Game-Studios",
+    "version": "1.3.0",
+    "commit": "abc0de79d6ceb0b5d7aa693945849b3937afbe6a",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 Donchitos"
+  },
+  "skills": [
+    {
+      "name": "gate-check",
+      "spec": "specs/skills/gate/gate-check.md",
+      "category": "gate",
+      "priority": "critical"
+    },
+    {
+      "name": "design-review",
+      "spec": "specs/skills/review/design-review.md",
+      "category": "review",
+      "priority": "critical"
+    },
+    {
+      "name": "story-readiness",
+      "spec": "specs/skills/readiness/story-readiness.md",
+      "category": "readiness",
+      "priority": "critical"
+    },
+    {
+      "name": "story-done",
+      "spec": "specs/skills/readiness/story-done.md",
+      "category": "readiness",
+      "priority": "critical"
+    },
+    {
+      "name": "review-all-gdds",
+      "spec": "specs/skills/review/review-all-gdds.md",
+      "category": "review",
+      "priority": "critical"
+    },
+    {
+      "name": "architecture-review",
+      "spec": "specs/skills/review/architecture-review.md",
+      "category": "review",
+      "priority": "critical"
+    },
+    {
+      "name": "create-epics",
+      "spec": "specs/skills/pipeline/create-epics.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "create-stories",
+      "spec": "specs/skills/pipeline/create-stories.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "dev-story",
+      "spec": "specs/skills/pipeline/dev-story.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "create-control-manifest",
+      "spec": "specs/skills/pipeline/create-control-manifest.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "propagate-design-change",
+      "spec": "specs/skills/pipeline/propagate-design-change.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "architecture-decision",
+      "spec": "specs/skills/authoring/architecture-decision.md",
+      "category": "authoring",
+      "priority": "high"
+    },
+    {
+      "name": "map-systems",
+      "spec": "specs/skills/pipeline/map-systems.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "vertical-slice",
+      "spec": "specs/skills/pipeline/vertical-slice.md",
+      "category": "pipeline",
+      "priority": "high"
+    },
+    {
+      "name": "design-system",
+      "spec": "specs/skills/authoring/design-system.md",
+      "category": "authoring",
+      "priority": "high"
+    },
+    {
+      "name": "consistency-check",
+      "spec": "specs/skills/analysis/consistency-check.md",
+      "category": "analysis",
+      "priority": "high"
+    },
+    {
+      "name": "sprint-plan",
+      "spec": "specs/skills/sprint/sprint-plan.md",
+      "category": "sprint",
+      "priority": "medium"
+    },
+    {
+      "name": "sprint-status",
+      "spec": "specs/skills/sprint/sprint-status.md",
+      "category": "sprint",
+      "priority": "medium"
+    },
+    {
+      "name": "team-ui",
+      "spec": "specs/skills/team/team-ui.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-combat",
+      "spec": "specs/skills/team/team-combat.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-narrative",
+      "spec": "specs/skills/team/team-narrative.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-audio",
+      "spec": "specs/skills/team/team-audio.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-level",
+      "spec": "specs/skills/team/team-level.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-polish",
+      "spec": "specs/skills/team/team-polish.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-release",
+      "spec": "specs/skills/team/team-release.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-live-ops",
+      "spec": "specs/skills/team/team-live-ops.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "team-qa",
+      "spec": "specs/skills/team/team-qa.md",
+      "category": "team",
+      "priority": "medium"
+    },
+    {
+      "name": "skill-test",
+      "spec": "specs/skills/utility/skill-test.md",
+      "category": "utility",
+      "priority": "medium"
+    },
+    {
+      "name": "skill-improve",
+      "spec": "specs/skills/utility/skill-improve.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "start",
+      "spec": "specs/skills/utility/start.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "next-step",
+      "spec": "specs/skills/utility/next-step.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "brainstorm",
+      "spec": "specs/skills/utility/brainstorm.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "project-stage-detect",
+      "spec": "specs/skills/utility/project-stage-detect.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "setup-engine",
+      "spec": "specs/skills/utility/setup-engine.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "quick-design",
+      "spec": "specs/skills/authoring/quick-design.md",
+      "category": "authoring",
+      "priority": "low"
+    },
+    {
+      "name": "ux-design",
+      "spec": "specs/skills/authoring/ux-design.md",
+      "category": "authoring",
+      "priority": "low"
+    },
+    {
+      "name": "ux-review",
+      "spec": "specs/skills/authoring/ux-review.md",
+      "category": "authoring",
+      "priority": "low"
+    },
+    {
+      "name": "art-bible",
+      "spec": "specs/skills/authoring/art-bible.md",
+      "category": "authoring",
+      "priority": "low"
+    },
+    {
+      "name": "create-architecture",
+      "spec": "specs/skills/authoring/create-architecture.md",
+      "category": "authoring",
+      "priority": "low"
+    },
+    {
+      "name": "code-review",
+      "spec": "specs/skills/analysis/code-review.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "balance-check",
+      "spec": "specs/skills/analysis/balance-check.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "asset-audit",
+      "spec": "specs/skills/analysis/asset-audit.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "content-audit",
+      "spec": "specs/skills/analysis/content-audit.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "tech-debt",
+      "spec": "specs/skills/analysis/tech-debt.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "scope-check",
+      "spec": "specs/skills/analysis/scope-check.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "estimate",
+      "spec": "specs/skills/analysis/estimate.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "perf-profile",
+      "spec": "specs/skills/analysis/perf-profile.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "security-audit",
+      "spec": "specs/skills/analysis/security-audit.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "test-evidence-review",
+      "spec": "specs/skills/analysis/test-evidence-review.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "test-flakiness",
+      "spec": "specs/skills/analysis/test-flakiness.md",
+      "category": "analysis",
+      "priority": "low"
+    },
+    {
+      "name": "reverse-document",
+      "spec": "specs/skills/utility/reverse-document.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "bug-report",
+      "spec": "specs/skills/utility/bug-report.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "hotfix",
+      "spec": "specs/skills/utility/hotfix.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "prototype",
+      "spec": "specs/skills/utility/prototype.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "cut",
+      "spec": "specs/skills/utility/cut.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "playtest-report",
+      "spec": "specs/skills/utility/playtest-report.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "milestone-review",
+      "spec": "specs/skills/sprint/milestone-review.md",
+      "category": "sprint",
+      "priority": "low"
+    },
+    {
+      "name": "retrospective",
+      "spec": "specs/skills/sprint/retrospective.md",
+      "category": "sprint",
+      "priority": "low"
+    },
+    {
+      "name": "write-changelog",
+      "spec": "specs/skills/sprint/write-changelog.md",
+      "category": "sprint",
+      "priority": "low"
+    },
+    {
+      "name": "patch-notes",
+      "spec": "specs/skills/sprint/patch-notes.md",
+      "category": "sprint",
+      "priority": "low"
+    },
+    {
+      "name": "onboard",
+      "spec": "specs/skills/utility/onboard.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "localize",
+      "spec": "specs/skills/utility/localize.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "launch-checklist",
+      "spec": "specs/skills/utility/launch-checklist.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "release-checklist",
+      "spec": "specs/skills/utility/release-checklist.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "adopt",
+      "spec": "specs/skills/utility/adopt.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "smoke-check",
+      "spec": "specs/skills/utility/smoke-check.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "soak-test",
+      "spec": "specs/skills/utility/soak-test.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "test-setup",
+      "spec": "specs/skills/utility/test-setup.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "test-helpers",
+      "spec": "specs/skills/utility/test-helpers.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "regression-suite",
+      "spec": "specs/skills/utility/regression-suite.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "qa-plan",
+      "spec": "specs/skills/utility/qa-plan.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "bug-triage",
+      "spec": "specs/skills/utility/bug-triage.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "asset-spec",
+      "spec": "specs/skills/utility/asset-spec.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "day-one-patch",
+      "spec": "specs/skills/utility/day-one-patch.md",
+      "category": "utility",
+      "priority": "low"
+    },
+    {
+      "name": "project-settings",
+      "spec": "specs/skills/utility/project-settings.md",
+      "category": "utility",
+      "priority": "low"
+    }
+  ],
+  "agents": [
+    {
+      "name": "creative-director",
+      "spec": "specs/agents/directors/creative-director.md",
+      "category": "director"
+    },
+    {
+      "name": "technical-director",
+      "spec": "specs/agents/directors/technical-director.md",
+      "category": "director"
+    },
+    {
+      "name": "producer",
+      "spec": "specs/agents/directors/producer.md",
+      "category": "director"
+    },
+    {
+      "name": "art-director",
+      "spec": "specs/agents/directors/art-director.md",
+      "category": "director"
+    },
+    {
+      "name": "lead-programmer",
+      "spec": "specs/agents/leads/lead-programmer.md",
+      "category": "lead"
+    },
+    {
+      "name": "qa-lead",
+      "spec": "specs/agents/leads/qa-lead.md",
+      "category": "lead"
+    },
+    {
+      "name": "narrative-director",
+      "spec": "specs/agents/leads/narrative-director.md",
+      "category": "lead"
+    },
+    {
+      "name": "audio-director",
+      "spec": "specs/agents/leads/audio-director.md",
+      "category": "lead"
+    },
+    {
+      "name": "game-designer",
+      "spec": "specs/agents/leads/game-designer.md",
+      "category": "lead"
+    },
+    {
+      "name": "systems-designer",
+      "spec": "specs/agents/leads/systems-designer.md",
+      "category": "lead"
+    },
+    {
+      "name": "level-designer",
+      "spec": "specs/agents/leads/level-designer.md",
+      "category": "lead"
+    },
+    {
+      "name": "gameplay-programmer",
+      "spec": "specs/agents/specialists/gameplay-programmer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "ai-programmer",
+      "spec": "specs/agents/specialists/ai-programmer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "technical-artist",
+      "spec": "specs/agents/specialists/technical-artist.md",
+      "category": "specialist"
+    },
+    {
+      "name": "sound-designer",
+      "spec": "specs/agents/specialists/sound-designer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "engine-programmer",
+      "spec": "specs/agents/specialists/engine-programmer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "tools-programmer",
+      "spec": "specs/agents/specialists/tools-programmer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "network-programmer",
+      "spec": "specs/agents/specialists/network-programmer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "security-engineer",
+      "spec": "specs/agents/qa/security-engineer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "accessibility-specialist",
+      "spec": "specs/agents/qa/accessibility-specialist.md",
+      "category": "specialist"
+    },
+    {
+      "name": "ux-designer",
+      "spec": "specs/agents/specialists/ux-designer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "ui-programmer",
+      "spec": "specs/agents/specialists/ui-programmer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "performance-analyst",
+      "spec": "specs/agents/specialists/performance-analyst.md",
+      "category": "specialist"
+    },
+    {
+      "name": "godot-specialist",
+      "spec": "specs/agents/engine/godot/godot-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "godot-gdscript-specialist",
+      "spec": "specs/agents/engine/godot/godot-gdscript-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "godot-csharp-specialist",
+      "spec": "specs/agents/engine/godot/godot-csharp-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "godot-shader-specialist",
+      "spec": "specs/agents/engine/godot/godot-shader-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "godot-gdextension-specialist",
+      "spec": "specs/agents/engine/godot/godot-gdextension-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "unity-specialist",
+      "spec": "specs/agents/engine/unity/unity-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "unity-ui-specialist",
+      "spec": "specs/agents/engine/unity/unity-ui-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "unity-shader-specialist",
+      "spec": "specs/agents/engine/unity/unity-shader-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "unity-dots-specialist",
+      "spec": "specs/agents/engine/unity/unity-dots-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "unity-addressables-specialist",
+      "spec": "specs/agents/engine/unity/unity-addressables-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "unreal-specialist",
+      "spec": "specs/agents/engine/unreal/unreal-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "ue-blueprint-specialist",
+      "spec": "specs/agents/engine/unreal/ue-blueprint-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "ue-gas-specialist",
+      "spec": "specs/agents/engine/unreal/ue-gas-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "ue-umg-specialist",
+      "spec": "specs/agents/engine/unreal/ue-umg-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "ue-replication-specialist",
+      "spec": "specs/agents/engine/unreal/ue-replication-specialist.md",
+      "category": "engine"
+    },
+    {
+      "name": "devops-engineer",
+      "spec": "specs/agents/operations/devops-engineer.md",
+      "category": "operations"
+    },
+    {
+      "name": "release-manager",
+      "spec": "specs/agents/operations/release-manager.md",
+      "category": "operations"
+    },
+    {
+      "name": "live-ops-designer",
+      "spec": "specs/agents/operations/live-ops-designer.md",
+      "category": "operations"
+    },
+    {
+      "name": "community-manager",
+      "spec": "specs/agents/operations/community-manager.md",
+      "category": "operations"
+    },
+    {
+      "name": "analytics-engineer",
+      "spec": "specs/agents/operations/analytics-engineer.md",
+      "category": "operations"
+    },
+    {
+      "name": "economy-designer",
+      "spec": "specs/agents/operations/economy-designer.md",
+      "category": "operations"
+    },
+    {
+      "name": "localization-lead",
+      "spec": "specs/agents/operations/localization-lead.md",
+      "category": "operations"
+    },
+    {
+      "name": "qa-tester",
+      "spec": "specs/agents/qa/qa-tester.md",
+      "category": "qa"
+    },
+    {
+      "name": "prototyper",
+      "spec": "specs/agents/specialists/prototyper.md",
+      "category": "specialist"
+    },
+    {
+      "name": "writer",
+      "spec": "specs/agents/specialists/writer.md",
+      "category": "specialist"
+    },
+    {
+      "name": "world-builder",
+      "spec": "specs/agents/specialists/world-builder.md",
+      "category": "specialist"
+    }
+  ],
+  "aliases": [
+    {
+      "name": "changelog",
+      "target": "write-changelog"
+    },
+    {
+      "name": "help",
+      "target": "next-step"
+    },
+    {
+      "name": "settings",
+      "target": "project-settings"
+    }
+  ],
+  "templates": {
+    "skill": "templates/skill-test-spec.md",
+    "agent": "templates/agent-test-spec.md"
+  }
+}
