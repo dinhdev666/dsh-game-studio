@@ -346,7 +346,7 @@ describe('session orientation and update notice', () => {
     const root = project()
     const cacheDir = temporary.temp('dsh-game-studio-update-cache-')
     const now = () => 1_800_000_000
-    const baseOptions = { currentVersion: '1.3.0', cacheDir, now, allowNetwork: false }
+    const baseOptions = { currentVersion: '1.3.0', cacheDir, now, allowNetwork: false, env: {} }
     assert.equal(updateNotice(root, baseOptions), '')
     const fetchImpl = (async () => new Response(JSON.stringify({ tag_name: 'v1.4.0' }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch
     const refreshed = await refreshUpdateCache({ ...baseOptions, fetchImpl })
@@ -355,12 +355,13 @@ describe('session orientation and update notice', () => {
     const notice = updateNotice(root, baseOptions)
     assert.match(notice, /DSH Game Studio 1\.4\.0 is out/u)
     assert.match(notice, /updates\.check=false/u)
+    assert.equal(updateNotice(root, { ...baseOptions, env: { CI: 'true' } }), '')
     put(root, 'project.yaml', 'updates:\n  check: false\n')
     assert.equal(updateNotice(root, baseOptions), '')
     const freshRoot = project()
     const refreshCache = temporary.temp('dsh-game-studio-update-refresh-')
     resetUpdateRefreshState()
-    const refreshOptions = { currentVersion: '1.3.0', cacheDir: refreshCache, now, fetchImpl, allowNetwork: true }
+    const refreshOptions = { currentVersion: '1.3.0', cacheDir: refreshCache, now, fetchImpl, allowNetwork: true, env: {} }
     assert.equal(updateNotice(freshRoot, refreshOptions), '')
     let refreshedNotice = readUpdateCache(refreshOptions)
     const deadline = Date.now() + 2000
