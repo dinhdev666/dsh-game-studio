@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, it } from 'node:test'
@@ -9,6 +9,7 @@ import {
 } from '../src/qa/index.js'
 
 const REPO = resolve(import.meta.dirname, '..')
+const UPSTREAM_TESTS = join(REPO, 'refers', 'Claude-Code-Game-Studios', 'studio-tests')
 const temps: string[] = []
 afterEach(() => { for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true }) })
 
@@ -19,7 +20,9 @@ function temp(prefix: string): string {
 }
 
 describe('native QA assets', () => {
-  it('adapts the complete upstream catalog into deterministic packaged assets', () => {
+  it('adapts the complete upstream catalog into deterministic packaged assets', {
+    skip: existsSync(UPSTREAM_TESTS) ? false : 'ignored upstream checkout is not present',
+  }, () => {
     const first = buildQaAssets()
     const second = buildQaAssets()
     assert.equal(first.length, 130)

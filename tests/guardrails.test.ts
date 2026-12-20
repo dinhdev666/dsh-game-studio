@@ -362,8 +362,13 @@ describe('session orientation and update notice', () => {
     resetUpdateRefreshState()
     const refreshOptions = { currentVersion: '1.3.0', cacheDir: refreshCache, now, fetchImpl, allowNetwork: true }
     assert.equal(updateNotice(freshRoot, refreshOptions), '')
-    await new Promise(resolve => setTimeout(resolve, 20))
-    assert.equal(readUpdateCache(refreshOptions).latest, '1.4.0')
+    let refreshedNotice = readUpdateCache(refreshOptions)
+    const deadline = Date.now() + 2000
+    while (refreshedNotice.latest !== '1.4.0' && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10))
+      refreshedNotice = readUpdateCache(refreshOptions)
+    }
+    assert.equal(refreshedNotice.latest, '1.4.0')
     assert.match(updateNotice(freshRoot, { ...refreshOptions, allowNetwork: false }), /DSH Game Studio 1\.4\.0 is out/u)
     resetUpdateRefreshState()
   })
