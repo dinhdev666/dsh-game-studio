@@ -23,7 +23,7 @@ is never overwritten: the user chooses update-in-place (its Stories table kept) 
 skip. In `full` review mode the
 PR-EPIC gate (producer) runs after all epics for the layer are defined and before
 any file is written; in `lean` and `solo` it is skipped with a note. Review mode
-comes from `resolve_config` (`review_mode`), overridable per run with `--review`.
+comes from `node .dsh/scripts/game-studio.mjs config resolve` (`review_mode`), overridable per run with `--review`.
 Verdicts: COMPLETE (N epics written) or BLOCKED (user declined all epics, stopped
 at the gate, or no eligible systems found).
 

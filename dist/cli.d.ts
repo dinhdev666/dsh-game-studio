@@ -5,11 +5,14 @@
  * Commands:
  *   init [--target DIR] [--dry-run] [--refresh] [--json]
  *   status [--target DIR] [--json]
- *   config resolve [--keys a,b] [--root DIR] [SYSTEM]
- *   config get PATH [--root DIR]
- *   config resolve-code-root [--root DIR]
- *   config resolve-test-root [--root DIR]
- *   config rigor [--root DIR]
+ *   doctor|verify [--target DIR] [--json]
+ *   config resolve [--keys a,b] [--root DIR] [--json] [SYSTEM]
+ *   config get PATH [--root DIR] [--json]
+ *   config validate [--root DIR] [--json]
+ *   config explain PATH [--root DIR] [--json]
+ *   config resolve-code-root [--root DIR] [--json]
+ *   config resolve-test-root [--root DIR] [--json]
+ *   config rigor [--root DIR] [--json]
  *   qa static|audit|context|record|validate ...
  */
 /** Execute the CLI and return its process exit code. */

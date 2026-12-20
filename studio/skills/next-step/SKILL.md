@@ -238,9 +238,8 @@ step is the first of these that applies:
      say what to add next, in your own words, and `/create-stories` adds it to
      the brief's Features (with your yes) and makes its stories. `/cut` goes
      under "Coming up after that"
-4. Stories exist → the list below was printed by `.dsh/scripts/story-status.sh`
-   before you read this skill: one line per unfinished story, **already in
-   the route's order** — `IN_REVIEW`, then `IN_PROGRESS`, then `TODO` (a
+4. Stories exist → run `.dsh/scripts/story-status.sh` with the `bash` tool before continuing. It
+   prints one line per unfinished story, **already in the route's order** — `IN_REVIEW`, then `IN_PROGRESS`, then `TODO` (a
    `Ready` or `Not Started` story) in build order — then `BLOCKED`, `OTHER`,
    `NO_STATUS` and the `COMPLETE` count:
 

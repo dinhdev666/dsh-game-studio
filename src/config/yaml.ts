@@ -103,6 +103,66 @@ function splitInline(text: string): string[] {
   return parts
 }
 
+function mappingColon(text: string): number {
+  let quote: '"' | "'" | undefined
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (quote === '"' && char === '\\') {
+      index += 1
+      continue
+    }
+    if (quote !== undefined) {
+      if (char === quote) {
+        if (quote === "'" && text[index + 1] === "'") index += 1
+        else quote = undefined
+      }
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      continue
+    }
+    if (char === ':') return index
+  }
+  return -1
+}
+
+function decodeKey(raw: string): string {
+  const trimmed = raw.trim()
+  if (trimmed.length >= 2 && ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'")))) {
+    const decoded = parseScalar(trimmed)
+    return typeof decoded === 'string' ? decoded : trimmed
+  }
+  return trimmed
+}
+
+function flowBalance(text: string): number {
+  let depth = 0
+  let quote: '"' | "'" | undefined
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (quote === '"' && char === '\\') {
+      index += 1
+      continue
+    }
+    if (quote !== undefined) {
+      if (char === quote) {
+        if (quote === "'" && text[index + 1] === "'") index += 1
+        else quote = undefined
+      }
+      continue
+    }
+    if (char === '"' || char === "'") {
+      quote = char
+      continue
+    }
+    if (char === '#' && (index === 0 || /\s/u.test(text[index - 1] ?? ''))) break
+    if (char === '[' || char === '{') depth += 1
+    else if (char === ']' || char === '}') depth -= 1
+  }
+  return depth
+}
+
 export function parseScalar(raw: string): YamlValue {
   const value = stripComment(raw).trim()
   if (value.length === 0) return ''
@@ -117,9 +177,9 @@ export function parseScalar(raw: string): YamlValue {
   if (value.startsWith('{') && value.endsWith('}')) {
     const result: YamlMap = {}
     for (const part of splitInline(value.slice(1, -1))) {
-      const colon = part.indexOf(':')
+      const colon = mappingColon(part)
       if (colon <= 0) continue
-      const key = part.slice(0, colon).trim()
+      const key = decodeKey(part.slice(0, colon))
       result[key] = parseScalar(part.slice(colon + 1).trim())
     }
     return result
@@ -144,16 +204,25 @@ function tokenize(text: string): { tokens: Token[]; notes: string[] } {
   const notes: string[] = []
   const lines = text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n').split('\n')
   for (let index = 0; index < lines.length; index += 1) {
-    const raw = lines[index] ?? ''
+    const startLine = index + 1
+    let raw = lines[index] ?? ''
     if (/^[ \t]*$/u.test(raw) || /^[ \t]*#/u.test(raw)) continue
     const leading = /^[ \t]*/u.exec(raw)?.[0] ?? ''
     if (leading.includes('\t')) {
-      notes.push(`tab indentation on line ${index + 1}`)
+      notes.push(`tab indentation on line ${startLine}`)
       continue
     }
-    const trimmed = stripComment(raw.slice(leading.length)).trimEnd()
+    let combined = stripComment(raw.slice(leading.length)).trimEnd()
+    let depth = flowBalance(combined)
+    while (depth > 0 && index + 1 < lines.length) {
+      index += 1
+      combined += ` ${stripComment((lines[index] ?? '').trim()).trimEnd()}`
+      depth = flowBalance(combined)
+    }
+    if (depth > 0) notes.push(`unterminated flow collection starting on line ${startLine}`)
+    const trimmed = combined.trim()
     if (trimmed.length === 0 || trimmed === '---' || trimmed === '...') continue
-    tokens.push({ indent: leading.length, text: trimmed.trimStart(), line: index + 1 })
+    tokens.push({ indent: leading.length, text: trimmed.trimStart(), line: startLine })
   }
   return { tokens, notes }
 }
@@ -187,12 +256,12 @@ class Parser {
         continue
       }
       if (token.text === '-' || token.text.startsWith('- ')) break
-      const colon = token.text.indexOf(':')
+      const colon = mappingColon(token.text)
       if (colon <= 0) {
         this.index += 1
         continue
       }
-      const key = token.text.slice(0, colon).trim().replace(/^["']|["']$/gu, '')
+      const key = decodeKey(token.text.slice(0, colon))
       const rest = token.text.slice(colon + 1).trim()
       this.index += 1
       let value: YamlValue
@@ -238,11 +307,44 @@ class Parser {
         const next = this.tokens[this.index]
         list.push(next !== undefined && next.indent > indent ? this.node(next.indent) : '')
       } else {
-        list.push(parseScalar(rest))
-        while (this.index < this.tokens.length) {
-          const child = this.tokens[this.index]
-          if (child === undefined || child.indent <= indent) break
-          this.index += 1
+        const colon = mappingColon(rest)
+        if (colon > 0) {
+          const map: YamlMap = {}
+          const afterDash = token.text.slice(1)
+          const dashPadding = afterDash.length - afterDash.trimStart().length
+          const mappingIndent = indent + 1 + dashPadding
+          const key = decodeKey(rest.slice(0, colon))
+          const firstRest = rest.slice(colon + 1).trim()
+          const next = this.tokens[this.index]
+          if (firstRest.length === 0) {
+            map[key] = next !== undefined && next.indent > mappingIndent ? this.node(next.indent) : ''
+          } else if (/^[|>][+-]?$/u.test(firstRest)) {
+            map[key] = ''
+            while (this.index < this.tokens.length) {
+              const child = this.tokens[this.index]
+              if (child === undefined || child.indent <= mappingIndent) break
+              this.index += 1
+            }
+          } else {
+            map[key] = parseScalar(firstRest)
+            const child = this.tokens[this.index]
+            if (child !== undefined && child.indent > mappingIndent) {
+              const siblings = this.mapping(child.indent)
+              mergeMaps(map, siblings)
+            }
+          }
+          const sibling = this.tokens[this.index]
+          if (sibling !== undefined && sibling.indent === mappingIndent) {
+            mergeMaps(map, this.mapping(mappingIndent))
+          }
+          list.push(map)
+        } else {
+          list.push(parseScalar(rest))
+          while (this.index < this.tokens.length) {
+            const child = this.tokens[this.index]
+            if (child === undefined || child.indent <= indent) break
+            this.index += 1
+          }
         }
       }
     }

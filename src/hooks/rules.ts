@@ -6,18 +6,22 @@
  * after an edit touches a matching project file.
  */
 
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { StudioWorkspace } from './workspace.js'
 import { STUDIO_RULES_RELATIVE } from './workspace.js'
 
 export const RULE_ADVISORY_TAG = 'game-studio-rule-advisory'
+export const RULE_BRACE_EXPANSION_LIMIT = 256
+const RULE_BRACE_MAX_DEPTH = 32
 
 export interface StudioRule {
   readonly name: string
   readonly relPath: string
   readonly patterns: readonly string[]
   readonly body: string
+  /** Diagnostics for patterns skipped because they were too complex to compile. */
+  readonly diagnostics?: readonly string[]
 }
 
 export interface RuleMatch {
@@ -192,8 +196,18 @@ export function parseRuleDocument(text: string): ParsedRule | undefined {
   return undefined
 }
 
-/** Expand simple and nested `{a,b}` alternatives. */
-export function expandBraces(pattern: string): string[] {
+class RuleBraceLimitError extends RangeError {}
+
+interface BraceBudget {
+  readonly limit: number
+  readonly depth: number
+  readonly original: string
+}
+
+function expandBracesInternal(pattern: string, budget: BraceBudget): string[] {
+  if (budget.depth > RULE_BRACE_MAX_DEPTH) {
+    throw new RuleBraceLimitError(`Rule glob brace nesting exceeds ${RULE_BRACE_MAX_DEPTH} levels; pattern skipped`)
+  }
   let open = -1
   let escaped = false
   for (let index = 0; index < pattern.length; index += 1) {
@@ -237,7 +251,11 @@ export function expandBraces(pattern: string): string[] {
   const suffix = pattern.slice(close + 1)
   if (commas.length === 0) {
     const inner = pattern.slice(open + 1, close)
-    return expandBraces(`${prefix}${inner}${suffix}`)
+    const expanded = expandBracesInternal(`${prefix}${inner}${suffix}`, { ...budget, depth: budget.depth + 1 })
+    if (expanded.length > budget.limit) {
+      throw new RuleBraceLimitError(`Rule glob brace expansion exceeds ${budget.limit} alternatives; pattern skipped: ${budget.original.slice(0, 120)}`)
+    }
+    return expanded
   }
   const alternatives: string[] = []
   let start = open + 1
@@ -247,11 +265,19 @@ export function expandBraces(pattern: string): string[] {
   }
   const expanded: string[] = []
   for (const alternative of alternatives) {
-    for (const tail of expandBraces(`${alternative}${suffix}`)) {
+    for (const tail of expandBracesInternal(`${alternative}${suffix}`, { ...budget, depth: budget.depth + 1 })) {
+      if (expanded.length >= budget.limit) {
+        throw new RuleBraceLimitError(`Rule glob brace expansion exceeds ${budget.limit} alternatives; pattern skipped: ${budget.original.slice(0, 120)}`)
+      }
       expanded.push(`${prefix}${tail}`)
     }
   }
   return expanded
+}
+
+/** Expand simple and nested `{a,b}` alternatives, rejecting oversized patterns. */
+export function expandBraces(pattern: string, limit = RULE_BRACE_EXPANSION_LIMIT): string[] {
+  return expandBracesInternal(pattern, { limit: Math.max(1, limit), depth: 0, original: pattern })
 }
 
 function escapeRegex(char: string): string {
@@ -303,11 +329,27 @@ function globBodyToRegex(pattern: string): string {
   return result
 }
 
+export interface CompiledRuleGlob {
+  readonly matcher: RegExp
+  readonly diagnostic?: string
+}
+
+/** Compile one glob, reporting oversized brace patterns instead of stalling. */
+export function compileRuleGlobDetailed(glob: string): CompiledRuleGlob {
+  const normalized = glob.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '')
+  let alternatives: string[]
+  try {
+    alternatives = expandBraces(normalized)
+  } catch (error) {
+    if (error instanceof RuleBraceLimitError) return { matcher: /(?!)/u, diagnostic: error.message }
+    throw error
+  }
+  return { matcher: new RegExp(`^(?:${alternatives.map(pattern => globBodyToRegex(pattern)).join('|')})$`, 'u') }
+}
+
 /** Compile one path glob into an anchored, case-sensitive regular expression. */
 export function compileRuleGlob(glob: string): RegExp {
-  const normalized = glob.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '')
-  const alternatives = expandBraces(normalized).map(pattern => globBodyToRegex(pattern))
-  return new RegExp(`^(?:${alternatives.join('|')})$`, 'u')
+  return compileRuleGlobDetailed(glob).matcher
 }
 
 /** Test a project-relative POSIX path against one `paths:` glob. */
@@ -316,8 +358,40 @@ export function matchesRuleGlob(pattern: string, relativePath: string): boolean 
   return compileRuleGlob(pattern).test(normalized)
 }
 
-function loadCompiledRules(workspace: StudioWorkspace): CompiledRule[] {
-  const directory = join(workspace.root, STUDIO_RULES_RELATIVE)
+interface RuleCacheEntry {
+  readonly key: string
+  readonly compiled: readonly CompiledRule[]
+}
+
+const RULE_CACHE_LIMIT = 16
+const ruleCache = new Map<string, RuleCacheEntry>()
+
+function ruleDirectorySignature(directory: string): string {
+  let entries
+  try {
+    entries = readdirSync(directory, { withFileTypes: true })
+  } catch {
+    return 'missing'
+  }
+  const parts: string[] = []
+  for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+    if (!entry.isFile() || !entry.name.endsWith('.md')) continue
+    try {
+      const stats = statSync(join(directory, entry.name), { bigint: true })
+      parts.push(`${entry.name}:${stats.size}:${stats.mtimeNs}:${stats.ctimeNs}`)
+    } catch {
+      parts.push(`${entry.name}:unreadable`)
+    }
+  }
+  return parts.join('|')
+}
+
+/** Drop cached compiled rules; intended for tests and diagnostics. */
+export function clearHookRuleCache(): void {
+  ruleCache.clear()
+}
+
+function compileRules(directory: string): CompiledRule[] {
   let entries
   try {
     entries = readdirSync(directory, { withFileTypes: true })
@@ -332,14 +406,42 @@ function loadCompiledRules(workspace: StudioWorkspace): CompiledRule[] {
       const parsed = parseRuleDocument(text)
       if (parsed === undefined || parsed.patterns.length === 0) continue
       const relPath = `${STUDIO_RULES_RELATIVE}/${entry.name}`
+      const matchers: RegExp[] = []
+      const diagnostics: string[] = []
+      for (const pattern of parsed.patterns) {
+        const compiledGlob = compileRuleGlobDetailed(pattern)
+        if (compiledGlob.diagnostic !== undefined) diagnostics.push(compiledGlob.diagnostic)
+        else matchers.push(compiledGlob.matcher)
+      }
+      if (matchers.length === 0 && diagnostics.length === 0) continue
       compiled.push({
-        rule: { name: entry.name, relPath, patterns: parsed.patterns, body: parsed.body },
-        matchers: parsed.patterns.map(compileRuleGlob),
+        rule: {
+          name: entry.name,
+          relPath,
+          patterns: parsed.patterns,
+          body: parsed.body,
+          ...(diagnostics.length === 0 ? {} : { diagnostics }),
+        },
+        matchers,
       })
     } catch {
       // An unreadable rule must not break the edit that triggered the check.
     }
   }
+  return compiled
+}
+
+function loadCompiledRules(workspace: StudioWorkspace): readonly CompiledRule[] {
+  const directory = join(workspace.root, STUDIO_RULES_RELATIVE)
+  const key = ruleDirectorySignature(directory)
+  const cached = ruleCache.get(directory)
+  if (cached !== undefined && cached.key === key) return cached.compiled
+  const compiled = compileRules(directory)
+  if (ruleCache.size >= RULE_CACHE_LIMIT) {
+    const oldest = ruleCache.keys().next().value
+    if (oldest !== undefined) ruleCache.delete(oldest)
+  }
+  ruleCache.set(directory, { key, compiled })
   return compiled
 }
 
@@ -351,7 +453,9 @@ export function matchStudioRules(workspace: StudioWorkspace, changedRelativePath
   const matches: RuleMatch[] = []
   for (const compiled of loadCompiledRules(workspace)) {
     const files = changed.filter(path => compiled.matchers.some(matcher => matcher.test(path)))
-    if (files.length > 0) matches.push({ rule: compiled.rule, files: [...new Set(files)] })
+    if (files.length > 0 || (compiled.rule.diagnostics?.length ?? 0) > 0) {
+      matches.push({ rule: compiled.rule, files: [...new Set(files)] })
+    }
   }
   return matches
 }
@@ -364,7 +468,9 @@ export function formatRuleAdvisory(matches: readonly RuleMatch[]): string {
     'DSH Game Studio path-scoped rules matched files changed by this call. Apply them as you continue.',
   ]
   for (const match of matches) {
-    lines.push('', `Rule: ${match.rule.relPath}`, `Changed files: ${match.files.join(', ')}`)
+    lines.push('', `Rule: ${match.rule.relPath}`)
+    if (match.files.length > 0) lines.push(`Changed files: ${match.files.join(', ')}`)
+    for (const diagnostic of match.rule.diagnostics ?? []) lines.push(`[!] ${diagnostic}`)
     if (match.rule.body.length > 0) lines.push(match.rule.body)
   }
   lines.push(`</${RULE_ADVISORY_TAG}>`)

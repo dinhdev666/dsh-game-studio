@@ -1,13 +1,15 @@
 /** Deterministic DSH-native structural review for skills and role cards. */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadQaCatalog } from './assets.js';
+import { loadQaCatalog, resolveInside } from './assets.js';
 import { frontmatterValue, listAgentNames, listSkillDirectoryNames, parseFrontmatter, readAgentTarget, readSkillTarget } from './targets.js';
 const ALLOWED_SKILL_KEYS = new Set(['name', 'description', 'whenToUse', 'user-invocable', 'disable-model-invocation', 'metadata']);
 const UPSTREAM_ONLY_KEYS = new Set(['argument-hint', 'allowed-tools', 'model', 'context', 'license', 'compatibility']);
+// True judgement vocabulary only. Priority labels (CRITICAL/HIGH/MEDIUM/LOW) and
+// workflow status words (BLOCKED/COMPLETE) do not prove an outcome was stated.
 const VERDICT_WORDS = [
-    'PASS', 'FAIL', 'WARNINGS', 'PARTIAL', 'CONCERNS', 'APPROVED', 'REJECT', 'BLOCKED', 'COMPLETE', 'READY', 'NOT READY',
-    'COMPLIANT', 'NON-COMPLIANT', 'PROCEED', 'PIVOT', 'KILL', 'GO', 'NO-GO', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NOT ASSESSED',
+    'PASS', 'FAIL', 'WARNINGS', 'PARTIAL', 'CONCERNS', 'APPROVED', 'REJECT', 'READY', 'NOT READY',
+    'COMPLIANT', 'NON-COMPLIANT', 'PROCEED', 'PIVOT', 'KILL', 'GO', 'NO-GO', 'NOT ASSESSED',
 ];
 function stripFences(text) {
     let fenced = false;
@@ -89,11 +91,54 @@ function runtimeFindings(text, includePreExec) {
 function describeFindings(findings) {
     return findings.slice(0, 4).map((item) => `${item.rule} at line ${item.line}`).join('; ') + (findings.length > 4 ? `; +${findings.length - 4} more` : '');
 }
-function declaresFileWrites(body) {
-    return firstMatch(stripFences(body), /`(?:write|edit|apply_patch)` tool\b|\b(?:use|using|call|invoke) (?:the )?`?(?:write|edit|apply_patch)`?\b|\b(?:write|edit|create|update|save|append to|delete) (?:the )?(?:file|artifact|document|changeset|changes|content|draft|result|report|section|skill|role card)\b/iu);
+const WRITE_INSTRUCTION_PATTERNS = [
+    /\b(?:write|writes|writing|edit|edits|editing|create|creates|creating|update|updates|updating|save|saves|saving|append|appends|appending|delete|deletes|deleting|modify|modifies|modifying)\s+(?:the\s+|a\s+|an\s+|any\s+|new\s+|your\s+)?(?:files?|artifacts?|documents?|changesets?|changes?|content|drafts?|results?|reports?|sections?|skills?|role cards?|logs?|records?|entries)\b/giu,
+    /\b(?:write|save|store|export|dump|put|copy|create|update|append|delete|edit)\b[^\n]{0,80}?\b(?:to|onto|into|on)\s+(?:the\s+)?(?:local\s+)?disk\b/giu,
+    /\b(?:write|save|create|update|edit|delete|append|export|store|dump|copy|move|put)\b[^\n]{0,80}?`(?:\/?(?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._/*-]*|[A-Za-z0-9._-]+\.[A-Za-z0-9]{1,8})`/giu,
+    /\b(?:write|save|create|update|edit|delete|append|export|store|dump|copy|move|put)\b[^\n]{0,80}?\b(?:to|into|under|in|inside|within)\s+(?:the\s+)?(?:[A-Za-z0-9._-]+\/|(?:[A-Za-z0-9._-]+\s+){0,2}(?:directory|folder|dir)\b)/giu,
+];
+/** True when a negation directly governs the verb at `index` (including "never edits or writes"). */
+function negatedVerbAt(text, index) {
+    const clause = /[^\n.!?;]*$/u.exec(text.slice(0, index))?.[0] ?? '';
+    return /\b(?:never|no longer|no|not|without|don't|do not|does not|doesn't|won't|will not|cannot|can't|need not|instead of|rather than)\b(?:\s+[A-Za-z`'()-]+){0,2}\s+(?:(?:or|and|nor)\s+)?$/iu.test(clause);
 }
+function declaresFileWrites(body) {
+    const visible = stripFences(body);
+    const toolInstruction = firstMatch(visible, /`(?:write|edit|apply_patch)` tool\b|\b(?:use|using|call|invoke) (?:the )?`?(?:write|edit|apply_patch)`?\b/iu);
+    if (toolInstruction !== undefined)
+        return toolInstruction;
+    for (const pattern of WRITE_INSTRUCTION_PATTERNS) {
+        pattern.lastIndex = 0;
+        for (const match of visible.matchAll(pattern)) {
+            const index = match.index ?? 0;
+            if (!negatedVerbAt(visible, index))
+                return match[0];
+        }
+        pattern.lastIndex = 0;
+    }
+    return undefined;
+}
+const APPROVAL_PATTERN = /may i (?:write|update|create|edit|save|restore|delete|append|proceed)|(?:\bask[^\n.]{0,60}\bbefore\b)|(?:\bbefore (?:writing|editing|creating|updating|any file|requesting approval)\b)|\bwrite only (?:after|on)[^\n.]{0,30}(?:approval|explicit yes)|\bwrite approvals?\b|\bexplicit (?:user )?(?:approval|confirmation)\b|\buser (?:approval|confirmation)\b|\balways confirm before\b|\bnever write[^\n.]{0,50}without asking\b|\bask first\b|\bwith (?:the )?user(?:'s)? (?:approval|confirmation)\b|\bask_user_question\b[\s\S]{0,300}\b(?:save|write|update|create)\b/giu;
 function approvalLanguage(text) {
-    return firstMatch(text, /may i (?:write|update|create|edit|save|restore|delete|append|proceed)|(?:\bask[^\n.]{0,60}\bbefore\b)|(?:\bbefore (?:writing|editing|creating|updating|any file|requesting approval)\b)|\bwrite only (?:after|on)[^\n.]{0,30}(?:approval|explicit yes)|\bwrite approvals?\b|\bexplicit (?:user )?(?:approval|confirmation)\b|\buser (?:approval|confirmation)\b|\balways confirm before\b|\bnever write[^\n.]{0,50}without asking\b|\bask first\b|\bwith (?:the )?user(?:'s)? (?:approval|confirmation)\b|\bask_user_question\b[\s\S]{0,300}\b(?:save|write|update|create)\b/iu);
+    APPROVAL_PATTERN.lastIndex = 0;
+    for (const match of text.matchAll(APPROVAL_PATTERN)) {
+        const index = match.index ?? 0;
+        const prefix = /[^\n.!?;]*$/u.exec(text.slice(0, index))?.[0] ?? '';
+        const suffix = /^[^\n.!?;]*/u.exec(text.slice(index + match[0].length))?.[0] ?? '';
+        // "Do not write without explicit user approval" and "No file is written without
+        // explicit user approval" require approval; a bare negation rejects the phrase.
+        const requiresApproval = /\bwithout\s+(?:the\s+|any\s+)?$/iu.test(prefix);
+        if (!requiresApproval && /\b(?:never|no longer|no|not|without|don't|do not|does not|doesn't|need not|needn't|isn't|aren't|cannot|can't|won't|no need|unnecessary)\b/iu.test(prefix))
+            continue;
+        if (/^\s*(?:(?:is|are|was|were)\s+)?(?:not|never|no longer|isn't|aren't|won't)\b/iu.test(suffix))
+            continue;
+        return match[0];
+    }
+    APPROVAL_PATTERN.lastIndex = 0;
+    return undefined;
+}
+function readOnlyLanguage(text) {
+    return firstMatch(text, /\bthis (?:skill|workflow|command|review|audit|mode) is read[- ]only\b|\b(?:never|does not|doesn't|do not|don't|writes? no)\b[^\n.]{0,30}\b(?:write|writes|modify|modifies|edit|edits|change|changes|create|creates)\b[^\n.]{0,25}\b(?:files?|anything|disk|project)\b/iu);
 }
 function nextStepLanguage(text) {
     return firstMatch(text, /\bnext[- ]steps?\b|\brecommended next\b|\bfollow[- ]?up\b|\bafter (?:this|completion)\b|\bexplicit stop\b|\bstop here\b|\bend your turn\b/iu);
@@ -169,7 +214,7 @@ function checkSkill(skillsDir, name) {
     // 3. Outcome or artifact.
     const verdicts = VERDICT_WORDS.filter((word) => new RegExp(`(?:^|[^A-Za-z0-9_-])${word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?:[^A-Za-z0-9_-]|$)`, 'u').test(raw));
     const description = frontmatterValue(fm, 'description') ?? '';
-    const assessment = firstMatch(description, /\b(?:review|reviews|audit|audits|check|checks|gate|gates|ready|readiness|validate|validates|assess|assesses|evaluate|lint|judge|verdict)\b/iu);
+    const assessment = firstMatch(description, /\b(?:review|reviews|audit|audits|check|checks|gate|gates|ready|readiness|validate|validates|assess|assesses|(?<!re-)evaluate|lint|judge|verdict)\b/iu);
     const artifactOutput = /\b(?:plan|blueprint|document|config|setting|settings|estimate|protocol|brief|template|record|report|checklist|guide|artifacts?)\b/iu.test(description);
     if (verdicts.length > 0)
         checks.push(check('outcome', 'Outcome', 'PASS', `verdict vocabulary: ${verdicts.slice(0, 6).join(', ')}`));
@@ -184,6 +229,8 @@ function checkSkill(skillsDir, name) {
         checks.push(check('approval', 'Write approval', 'PASS', `approval language found (${approval})`));
     else if (writeLanguage !== undefined)
         checks.push(check('approval', 'Write approval', 'FAIL', `file-write instruction (${writeLanguage}) without ask-before-write language`));
+    else if (readOnlyLanguage(body) !== undefined)
+        checks.push(check('approval', 'Write approval', 'PASS', `read-only skill; ask-before-write approval is not applicable (${readOnlyLanguage(body)})`));
     else
         checks.push(check('approval', 'Write approval', 'WARN', 'no ask-before-write language found'));
     // 5. Final handoff.
@@ -209,18 +256,47 @@ function checkSkill(skillsDir, name) {
             named.add(match[1].replace(/^\.\//u, ''));
     const skillDir = resolve(skillsDir, name);
     const missingRefs = [...named].filter((rel) => {
-        const full = resolve(skillDir, rel);
-        return !full.startsWith(skillDir) || !existsSync(full) || !statSync(full).isFile();
+        const full = resolveInside(skillDir, rel);
+        if (full === undefined)
+            return true;
+        try {
+            return !statSync(full).isFile();
+        }
+        catch {
+            return true;
+        }
     });
-    if (missingRefs.length > 0)
-        checks.push(check('auxiliary', 'Auxiliary files', 'FAIL', `missing referenced files: ${missingRefs.slice(0, 4).join(', ')}`));
-    else
-        checks.push(check('auxiliary', 'Auxiliary files', 'PASS', `${target.references.length} auxiliary file(s) readable${named.size > 0 ? `; ${named.size} named reference(s) resolve` : ''}`));
+    const evidenceErrors = target.issues.filter((issue) => issue.severity === 'error');
+    const skippedAssets = target.issues.filter((issue) => issue.severity === 'skipped');
+    if (missingRefs.length > 0 || evidenceErrors.length > 0) {
+        const problems = [];
+        if (missingRefs.length > 0)
+            problems.push(`missing referenced files: ${missingRefs.slice(0, 4).join(', ')}`);
+        if (evidenceErrors.length > 0) {
+            const listed = evidenceErrors.slice(0, 4).map((issue) => `${issue.relativePath ?? issue.path} (${issue.message})`).join(', ');
+            problems.push(`unreadable or unsafe auxiliary evidence: ${listed}${evidenceErrors.length > 4 ? `; +${evidenceErrors.length - 4} more` : ''}`);
+        }
+        if (skippedAssets.length > 0)
+            problems.push(`${skippedAssets.length} non-Markdown asset(s) skipped`);
+        checks.push(check('auxiliary', 'Auxiliary files', 'FAIL', problems.join('; ')));
+    }
+    else {
+        checks.push(check('auxiliary', 'Auxiliary files', 'PASS', `${target.references.length} auxiliary file(s) readable${named.size > 0 ? `; ${named.size} named reference(s) resolve` : ''}${skippedAssets.length > 0 ? `; ${skippedAssets.length} non-Markdown asset(s) skipped` : ''}`));
+    }
     return { kind: 'skill', name, path: target.skillPath, verdict: resultVerdict(checks), checks };
 }
 function checkAgent(agentsDir, name) {
-    const target = readAgentTarget(agentsDir, name);
-    const path = target?.path ?? resolve(agentsDir, `${name}.md`);
+    let target;
+    try {
+        target = readAgentTarget(agentsDir, name);
+    }
+    catch (error) {
+        return { kind: 'agent', name, path: resolve(agentsDir, `${name}.md`), verdict: null, checks: [check('read', 'Readable role card', 'NOT ASSESSED', error instanceof Error ? error.message : String(error))] };
+    }
+    if (target === undefined) {
+        return { kind: 'agent', name, path: resolve(agentsDir, `${name}.md`), verdict: null, checks: [check('read', 'Readable role card', 'NOT ASSESSED', 'role card is missing or unreadable')] };
+    }
+    const path = target.path;
     let raw;
     try {
         raw = readFileSync(path, 'utf8');
@@ -252,9 +328,27 @@ function checkAgent(agentsDir, name) {
     const visible = stripFences(body);
     const staleSelector = firstMatch(visible, /\bsubagent_type\s*:|\bAgent tool\b|`Agent`/u);
     checks.push(check('delegation', 'Delegation', staleSelector === undefined ? 'PASS' : 'FAIL', staleSelector === undefined ? 'no upstream subagent selector or Agent-tool instruction found' : `upstream delegation token found (${staleSelector})`));
-    const positiveQuestionLines = visible.split('\n').filter((line) => /(?:call|use|invoke) `?ask_user_question`?|(?:^|\s)(?:ask|tell|prompt) (?:the )?user\b|wait(?:ing)? for (?:the )?user(?:'s)? (?:approval|confirmation|answer)/iu.test(line)
-        && !/\b(?:not|never|cannot|can't|unavailable|without|instead of)\b/iu.test(line));
-    checks.push(check('questions', 'Questions return to caller', positiveQuestionLines.length === 0 ? 'PASS' : 'WARN', positiveQuestionLines.length === 0 ? 'no direct user-question instruction found' : `role card may promise a question tool inside a subagent at line ${visible.split('\n').findIndex((line) => line === positiveQuestionLines[0]) + 1}`));
+    const visibleLines = visible.split('\n');
+    const positiveQuestionLines = [];
+    for (const [index, line] of visibleLines.entries()) {
+        if (/\b(?:not|never|cannot|can't|unavailable|without|instead of)\b/iu.test(line))
+            continue;
+        if (/(?:call|use|invoke) `?ask_user_question`?/iu.test(line)) {
+            positiveQuestionLines.push({ line, index });
+            continue;
+        }
+        if (!/(?:^|\s)(?:ask|tell|prompt) (?:the )?user\b|wait(?:ing)? for (?:the )?user(?:'s)? (?:approval|confirmation|answer)/iu.test(line))
+            continue;
+        // Natural "ask the user" wording is correct when the surrounding paragraph
+        // says the orchestrator or caller presents the question to the user.
+        const window = visibleLines.slice(Math.max(0, index - 6), Math.min(visibleLines.length, index + 7)).join(' ').replace(/\s+/gu, ' ');
+        const callerPresents = /\b(?:caller|orchestrator|parent agent|parent session|whoever called you|the agent that (?:called|spawned) you|spawning agent)\b[^.]{0,180}\b(?:puts?|presents?|asks?|relays?|surfaces?|passes?|forwards?|returns?|routes?|takes?|brings?)\b[^.]{0,100}\b(?:user|question)\b/iu.test(window)
+            || /\b(?:question|ask|it)\b[^.]{0,120}\b(?:returns?|returned|goes? back|passed back|relayed)\b[^.]{0,100}\b(?:caller|orchestrator|parent)\b/iu.test(window)
+            || /\b(?:return|returns|returning)\b[^.]{0,60}\b(?:question|it|ask)\b[^.]{0,60}\b(?:to|to the)\s+(?:caller|orchestrator|parent)\b/iu.test(window);
+        if (!callerPresents)
+            positiveQuestionLines.push({ line, index });
+    }
+    checks.push(check('questions', 'Questions return to caller', positiveQuestionLines.length === 0 ? 'PASS' : 'WARN', positiveQuestionLines.length === 0 ? 'no direct user-question instruction found' : `role card may promise a question tool inside a subagent at line ${(positiveQuestionLines[0]?.index ?? 0) + 1}`));
     const findings = runtimeFindings(raw, false);
     checks.push(check('runtime', 'Runtime fit', findings.length === 0 ? 'PASS' : 'FAIL', findings.length === 0 ? 'no upstream runtime tokens found' : describeFindings(findings)));
     return { kind: 'agent', name, path, verdict: null, checks };
@@ -273,6 +367,8 @@ export function runQaStatic(env, target = 'all') {
     const allAgents = listAgentNames(env.agentsDir);
     let skillNames = [];
     let agentNames = [];
+    let alias;
+    const unknownTargets = [];
     const normalized = target.startsWith('agent:') ? target.slice('agent:'.length) : target;
     if (target === 'all') {
         let aliases = new Set();
@@ -285,16 +381,36 @@ export function runQaStatic(env, target = 'all') {
     }
     else if (target.startsWith('agent:')) {
         agentNames = [normalized];
-    }
-    else if (allSkills.includes(target)) {
-        skillNames = [target];
-    }
-    else if (allAgents.includes(target)) {
-        agentNames = [target];
+        if (!allAgents.includes(normalized))
+            unknownTargets.push(target);
     }
     else {
-        // Missing names become NOT ASSESSED entries so a typo never looks clean.
-        skillNames = [target];
+        let aliasEntry;
+        try {
+            aliasEntry = loadQaCatalog(env.assetsDir).aliases.find((item) => item.name === target);
+        }
+        catch { /* catalog is optional for deterministic static checks */ }
+        if (aliasEntry !== undefined) {
+            if (allSkills.includes(aliasEntry.target)) {
+                alias = { name: aliasEntry.name, target: aliasEntry.target, resolved: true };
+                skillNames = [aliasEntry.target];
+            }
+            else {
+                // The canonical target is absent from this scope; the alias stub stays exempt.
+                alias = { name: aliasEntry.name, target: aliasEntry.target, resolved: false };
+            }
+        }
+        else if (allSkills.includes(target)) {
+            skillNames = [target];
+        }
+        else if (allAgents.includes(target)) {
+            agentNames = [target];
+        }
+        else {
+            // Missing names become NOT ASSESSED entries so a typo never looks clean.
+            skillNames = [target];
+            unknownTargets.push(target);
+        }
     }
     const skills = skillNames.map((name) => checkSkill(env.skillsDir, name));
     const agents = agentNames.map((name) => checkAgent(env.agentsDir, name));
@@ -303,15 +419,24 @@ export function runQaStatic(env, target = 'all') {
         mode: 'static', scope: env.scope, root: env.root,
         target: env.skillsDir,
         total: skills.length + agents.length, checked,
+        unknownTargets,
+        ...(alias === undefined ? {} : { alias }),
         skills, agents, summary: summarize(skills),
     };
 }
 export function formatStaticReport(report) {
     const lines = [];
+    const aliasLine = report.alias === undefined
+        ? undefined
+        : report.alias.resolved
+            ? `Alias: ${report.alias.name} -> ${report.alias.target} (reviewing the canonical target)`
+            : `Alias: ${report.alias.name} -> ${report.alias.target} (exempt: canonical target is not present in this scope)`;
     if (report.total === 1 && report.skills.length === 1) {
         const skill = report.skills[0];
         if (skill !== undefined) {
             lines.push(`=== Skill Static Review: /${skill.name} ===`, `Scope: ${report.scope}`, `Path: ${skill.path}`, '');
+            if (aliasLine !== undefined)
+                lines.push(aliasLine, '');
             for (const item of skill.checks)
                 lines.push(`${item.label}: ${item.status} — ${item.detail}`);
             lines.push('', `Verdict: ${skill.verdict}`);
@@ -329,6 +454,8 @@ export function formatStaticReport(report) {
     else {
         const totalSkills = report.skills.length;
         lines.push(`=== Skill Static Review: ${report.checked} of ${report.total} entries checked ===`, `Scope: ${report.scope}`, '');
+        if (aliasLine !== undefined)
+            lines.push(aliasLine, '');
         lines.push('Skills:');
         for (const skill of report.skills) {
             const issues = skill.checks.filter((item) => item.status === 'FAIL' || item.status === 'WARN' || item.status === 'NOT ASSESSED').map((item) => `${item.label}: ${item.status}`).join('; ');

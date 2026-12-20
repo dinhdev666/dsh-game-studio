@@ -9,6 +9,7 @@ import type { HookToolResultLike } from './types.js';
 import { type StudioWorkspace } from './workspace.js';
 export declare const FILE_MUTATION_TOOLS: readonly ["write", "edit", "apply_patch", "str_replace_editor"];
 export declare const SHELL_TOOLS: readonly ["bash", "pwsh"];
+export declare const SENSITIVE_READ_TOOLS: readonly ["read", "grep", "search"];
 /** Extract mutation paths from DSH apply_patch text headers. */
 export declare function patchHeaderPaths(patch: string): string[];
 /** Paths a file-tool call intends to touch, as supplied in its arguments. */

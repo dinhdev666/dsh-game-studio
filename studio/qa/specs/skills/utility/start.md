@@ -200,14 +200,14 @@ Fixture defaults.
 3. The card infers rigor `minimal` from "weekend" and "small"
 4. After the Phase 6 path, the skill adds once that `origin` still points at the
    DSH Game Studio template repo, suggests `git remote rename origin template` then
-   `git remote add origin <your repo URL>`, and says to skip `UPGRADING.md`'s own
-   `git remote add template` step since that remote now exists
+   `git remote add origin <your repo URL>`, and notes that future updates use `init --refresh`
+   rather than a template-remote pull since that remote now exists
 5. The commands are suggested only; no git command is run
 
 **Assertions:**
 - [ ] The template-origin note appears exactly once, after the path
 - [ ] Both suggested commands are given as written above
-- [ ] The note says to skip `UPGRADING.md`'s `git remote add template` step after the rename, and why
+- [ ] The note says future updates use `init --refresh` after the rename, and why
 - [ ] No git command is executed
 - [ ] The card's rigor is `minimal`, with the user's words as the reason
 

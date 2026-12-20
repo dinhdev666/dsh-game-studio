@@ -1,5 +1,5 @@
 /** Target discovery and document parsing for skills and role cards. */
-import type { QaScope } from './types.js';
+import type { QaEvidenceIssue, QaScope } from './types.js';
 export interface TargetFile {
     readonly path: string;
     readonly relativePath: string;
@@ -9,6 +9,8 @@ export interface SkillTarget {
     readonly name: string;
     readonly skillPath: string;
     readonly references: readonly TargetFile[];
+    /** Unreadable, unsafe, oversized or intentionally skipped evidence under the skill. */
+    readonly issues: readonly QaEvidenceIssue[];
 }
 export interface AgentTarget {
     readonly name: string;
@@ -26,7 +28,7 @@ export interface Frontmatter {
 /** Parse top-level frontmatter fields; nested metadata is intentionally opaque. */
 export declare function parseFrontmatter(text: string): Frontmatter;
 export declare function frontmatterValue(frontmatter: Frontmatter, key: string): string | undefined;
-/** Resolve one skill, including every regular file under references/. */
+/** Resolve one skill, including every regular Markdown file under references/. */
 export declare function readSkillTarget(skillsDir: string, name: string): SkillTarget | undefined;
 export declare function readAgentTarget(agentsDir: string, name: string): AgentTarget | undefined;
 export declare function listSkillNames(skillsDir: string): string[];

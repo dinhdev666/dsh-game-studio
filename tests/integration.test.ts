@@ -4,7 +4,20 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
-import { apply, inject, name, STUDIO_HOOK_CAPABILITIES } from '../src/index.js'
+import {
+  apply,
+  CliUsageError,
+  doctorWorkspace,
+  explainSetting,
+  inject,
+  inspectStudioMarker,
+  name,
+  parseCliArguments,
+  resolveConfigJson,
+  STUDIO_HOOK_CAPABILITIES,
+  unknownConfigKeys,
+  validateStudioConfig,
+} from '../src/index.js'
 import type { HostContext, SkillProvider } from '../src/dsh.js'
 import { isReadonlyArray, useTemporaryDirectories } from './helpers.js'
 
@@ -17,6 +30,22 @@ describe('built plugin bundle', () => {
     assert.deepEqual(inject, ['skills'])
     assert.equal(typeof apply, 'function')
     assert.ok(STUDIO_HOOK_CAPABILITIES.some((capability) => capability.id === 'rule-advisories'))
+  })
+
+  it('exports the workspace doctor, config validation, and CLI argument APIs', () => {
+    assert.equal(typeof doctorWorkspace, 'function')
+    assert.equal(typeof inspectStudioMarker, 'function')
+    assert.equal(typeof validateStudioConfig, 'function')
+    assert.equal(typeof explainSetting, 'function')
+    assert.equal(typeof resolveConfigJson, 'function')
+    assert.equal(typeof unknownConfigKeys, 'function')
+    assert.equal(typeof parseCliArguments, 'function')
+    assert.equal(new CliUsageError('bad') instanceof Error, true)
+    assert.deepEqual(unknownConfigKeys(['rigor', 'reveiw_mode']), ['reveiw_mode'])
+    assert.throws(
+      () => parseCliArguments(['--target', '--json'], new Set(['target']), new Set(['json'])),
+      CliUsageError,
+    )
   })
 
   it('registers all 78 packaged skills and native guardrails through apply()', async () => {

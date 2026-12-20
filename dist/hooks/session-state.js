@@ -10,13 +10,13 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { loadStudioConfig } from '../config/studio-config.js';
 import { scalarAt } from '../config/yaml.js';
+import { cachedStudioConfig, preferenceSources } from './config-cache.js';
 import { formatAuditTimestamp } from './workspace.js';
 function enabled(workspace) {
     try {
-        const config = loadStudioConfig(workspace.root);
-        for (const source of [config.local, config.base]) {
+        const config = cachedStudioConfig(workspace.root);
+        for (const source of preferenceSources(config)) {
             if (source?.exists !== true)
                 continue;
             const value = scalarAt(source.data, 'features.session_state');

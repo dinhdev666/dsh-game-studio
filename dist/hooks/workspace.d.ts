@@ -19,6 +19,16 @@ export declare function nonEmptyString(value: unknown): string | undefined;
 /** Resolve a service directly, from an agent scope, or through Cordis `get`. */
 export declare function resolveService<T>(host: HooksHost, agent: HookAgentLike | undefined, name: string): T | undefined;
 export declare function canonicalPath(path: string): string;
+/**
+ * Resolve a target to its real path. Existing targets use `realpath`; missing
+ * final components are resolved through their nearest existing ancestor, and
+ * dangling symlinks follow their link text.
+ */
+export declare function canonicalTarget(path: string): string;
+/** Relative path inside root using segment boundaries, or undefined when outside. */
+export declare function relativeWithin(root: string, candidate: string): string | undefined;
+/** True when candidate is root itself or a descendant on a path-segment boundary. */
+export declare function isPathWithin(root: string, candidate: string): boolean;
 /** True only when the marker is a readable file with the studio identity. */
 export declare function isInitializedStudio(root: string): boolean;
 /** Build the workspace descriptor for an existing directory, or undefined when not initialized. */

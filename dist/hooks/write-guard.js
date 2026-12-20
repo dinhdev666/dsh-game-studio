@@ -8,7 +8,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { resolveCodeRoot } from '../config/engine.js';
-import { loadStudioConfig, LOCALLY_OVERRIDABLE, STUDIO_ENUMS } from '../config/studio-config.js';
+import { LOCALLY_OVERRIDABLE, STUDIO_ENUMS } from '../config/studio-config.js';
+import { cachedStudioConfig } from './config-cache.js';
 import { intendedMutationPaths } from './targets.js';
 import { asRecord, relativeToWorkspace } from './workspace.js';
 const COMMENTABLE_EXTENSIONS = new Set(['gd', 'py', 'cs', 'cpp', 'cc', 'cxx', 'h', 'hpp', 'js', 'mjs', 'ts', 'tsx', 'lua', 'html', 'htm', 'md', 'gdshader', 'shader', 'hlsl', 'glsl', 'sh']);
@@ -265,7 +266,7 @@ export function writeGuardAdvisories(workspace, exec, snapshots) {
         return [];
     let config;
     try {
-        config = loadStudioConfig(workspace.root);
+        config = cachedStudioConfig(workspace.root);
     }
     catch {
         return [];

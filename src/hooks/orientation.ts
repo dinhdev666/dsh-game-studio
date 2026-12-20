@@ -10,8 +10,9 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { readEngineTable, resolveCodeRoot } from '../config/engine.js'
-import { loadStudioConfig, resolveSetting, type StudioProjectConfig } from '../config/studio-config.js'
+import { resolveSetting, type StudioProjectConfig } from '../config/studio-config.js'
 import { scalarAt } from '../config/yaml.js'
+import { cachedStudioConfig, preferenceSources } from './config-cache.js'
 import type { StudioWorkspace } from './workspace.js'
 
 const SOURCE_EXTENSIONS = new Set(['.gd', '.cs', '.cpp', '.c', '.h', '.hpp', '.rs', '.py', '.js', '.ts', '.lua', '.java', '.kt'])
@@ -74,7 +75,7 @@ function isSourceFile(path: string): boolean {
 }
 
 function sessionStateEnabled(config: StudioProjectConfig): boolean {
-  for (const source of [config.local, config.base]) {
+  for (const source of preferenceSources(config)) {
     if (source?.exists !== true) continue
     const value = scalarAt(source.data, 'features.session_state')
     if (value === 'off' || value === 'false') return false
@@ -287,7 +288,7 @@ function gapObservations(workspace: StudioWorkspace, config: StudioProjectConfig
 export function buildOrientation(workspace: StudioWorkspace, options: { readonly git?: boolean } = {}): string[] {
   try {
     const root = workspace.root
-    const config = loadStudioConfig(root)
+    const config = cachedStudioConfig(root)
     const out: string[] = []
     let branch: string | undefined
     if (options.git !== false) {

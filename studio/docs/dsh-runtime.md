@@ -32,15 +32,19 @@ Run the CLI from the project root before acting on settings:
 node .dsh/scripts/game-studio.mjs config resolve --keys review_mode,automation,workflow
 ```
 
-It always exits 0 and prints one `key: value (source)` line per key, for example
-`review_mode: lean (rigor:standard)`. Use the printed value as-is. An inline `--review` flag on a
-skill overrides `review_mode` for that run. If the command fails or prints nothing for a key, use
-the defaults in `config-resolution.md` and say the settings could not be read. Skills never
-pre-execute commands: when a skill shows a command in a fenced block and says to run it first,
-run it with the shell tool before continuing.
+On success it exits 0 and prints one `key: value (source)` line per key, for example
+`review_mode: lean (rigor:standard)`. Usage errors such as an unknown requested key exit 2. Use
+the printed value as-is. An inline `--review` flag on a skill overrides `review_mode` for that
+run. If the command fails or prints nothing for a key, use the defaults in
+`config-resolution.md` and say the settings could not be read. Skills never pre-execute
+commands: when a skill shows a command in a fenced block and says to run it first, run it with
+the shell tool before continuing.
 
-Useful related commands: `config get <path>` prints the raw resolved value; `config resolve-code-root`
-prints the game code root or reports why it is unresolved; `rigor` prints the current rigor level.
+Useful related commands: `config get <path>` prints the raw resolved value; `config validate`
+reports unknown keys, wrong shapes, invalid enums and out-of-range values; `config explain <path>`
+shows each precedence candidate and the winner; `config resolve-code-root` prints the game code
+root or reports why it is unresolved; `config rigor` prints the current rigor level. Add `--json`
+to any of these commands for machine-readable output.
 
 ## Working in a session
 
@@ -67,6 +71,10 @@ prints the game code root or reports why it is unresolved; `rigor` prints the cu
   shell and secret-path denials; root turn-end checkpoint archiving; compaction markers; and
   bounded git/config/checkpoint/gap orientation in workspace context. Advisories are appended to
   the model-visible result after a successful call; blocking checks run before dispatch.
+- Guard decision auditing is opt-in: set `features.guard_audit` to `on`, `true`, `yes` or `1` in
+  `project.yaml` (or set `DSH_GAME_STUDIO_GUARD_AUDIT`) to append bounded JSON Lines records to
+  `production/session-logs/guard-audit.jsonl`. The default is off; the file rotates once at
+  256 KiB and logging failures never change a tool result. See `effects-map.md` for the key.
 - No upstream-runtime subagent types, per-agent model pinning, permission modes, Windows toast
   notifications or statusline JSON protocol. DSH owns notifications and status display. Do not
   follow instructions that assume removed upstream mechanisms.

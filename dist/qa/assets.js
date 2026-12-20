@@ -1,6 +1,9 @@
 /** Packaged QA asset loading and path resolution. */
-import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { QA_LIMITS } from './limits.js';
+import { resolveInside } from './paths.js';
+export { isInside, resolveInside } from './paths.js';
 export const QA_ASSET_DIR = 'qa';
 export const QA_HISTORY_DIR = '.dsh/qa-state';
 export const QA_HISTORY_FILE = 'records.json';
@@ -10,22 +13,13 @@ export const QA_CATEGORY_VERDICTS = ['PASS', 'WARNINGS', 'FAIL', 'NOT ASSESSED']
 export const QA_SKILL_CATEGORIES = ['gate', 'review', 'authoring', 'readiness', 'pipeline', 'analysis', 'team', 'sprint', 'utility'];
 export const QA_AGENT_CATEGORIES = ['director', 'lead', 'specialist', 'engine', 'qa', 'operations'];
 export const QA_PRIORITIES = ['critical', 'high', 'medium', 'low'];
+/** Safe target slug used for catalog names and report filenames. */
+export const QA_TARGET_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 export function toPosix(path) {
     return path.split(sep).join('/');
 }
-/** Resolve a catalog-relative path without allowing absolute or parent escapes. */
-export function resolveInside(root, relativePath) {
-    if (relativePath.length === 0 || isAbsolute(relativePath))
-        return undefined;
-    const candidate = resolve(root, relativePath);
-    const rel = relative(root, candidate);
-    if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))
-        return undefined;
-    return candidate;
-}
-export function isInside(root, candidate) {
-    const rel = relative(root, candidate);
-    return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+export function isValidQaTargetName(name) {
+    return QA_TARGET_SLUG.test(name);
 }
 /** Resolve the selected runtime scope. Workspace is preferred after initialization. */
 export function resolveQaEnvironment(options) {
@@ -75,7 +69,7 @@ function catalogSkills(value) {
         return undefined;
     const result = [];
     for (const item of value) {
-        if (!isRecord(item) || !nonEmpty(item.name) || !nonEmpty(item.spec) || !nonEmpty(item.category) || !nonEmpty(item.priority))
+        if (!isRecord(item) || typeof item.name !== 'string' || !nonEmpty(item.spec) || !nonEmpty(item.category) || !nonEmpty(item.priority))
             return undefined;
         if (!QA_PRIORITIES.includes(item.priority))
             return undefined;
@@ -88,7 +82,7 @@ function catalogAgents(value) {
         return undefined;
     const result = [];
     for (const item of value) {
-        if (!isRecord(item) || !nonEmpty(item.name) || !nonEmpty(item.spec) || !nonEmpty(item.category))
+        if (!isRecord(item) || typeof item.name !== 'string' || !nonEmpty(item.spec) || !nonEmpty(item.category))
             return undefined;
         result.push({ name: item.name, spec: item.spec, category: item.category });
     }
@@ -96,7 +90,9 @@ function catalogAgents(value) {
 }
 /** Read and structurally validate the packaged catalog. */
 export function loadQaCatalog(assetsDir) {
-    const path = resolve(assetsDir, 'catalog.json');
+    const path = resolveInside(assetsDir, 'catalog.json');
+    if (path === undefined)
+        throw new Error(`cannot read QA catalog under ${assetsDir}: path escapes QA assets`);
     let parsed;
     try {
         parsed = JSON.parse(readFileSync(path, 'utf8'));
@@ -121,6 +117,17 @@ export function loadQaCatalog(assetsDir) {
         if (!isRecord(alias) || !nonEmpty(alias.name) || !nonEmpty(alias.target))
             throw new Error(`QA catalog at ${path} has an invalid alias`);
         aliases.push({ name: alias.name, target: alias.target });
+    }
+    for (const entry of [...skills, ...agents]) {
+        if (!isValidQaTargetName(entry.name))
+            throw new Error(`QA catalog at ${path} has an invalid target name ${JSON.stringify(entry.name)}`);
+    }
+    for (const alias of aliases) {
+        if (!isValidQaTargetName(alias.name))
+            throw new Error(`QA catalog at ${path} has an invalid alias name ${JSON.stringify(alias.name)}`);
+        if (!isValidQaTargetName(alias.target) || !skills.some((entry) => entry.name === alias.target)) {
+            throw new Error(`QA catalog at ${path} has an invalid alias target ${JSON.stringify(alias.target)}`);
+        }
     }
     return {
         schemaVersion: 1,
@@ -152,7 +159,12 @@ function escapeRegExp(text) {
 }
 /** Extract one rubric section, preferring the agent-category area for agent metrics. */
 export function readRubricSection(assetsDir, category, kind) {
-    const path = resolve(assetsDir, 'quality-rubric.md');
+    const path = resolveInside(assetsDir, 'quality-rubric.md');
+    if (path === undefined)
+        throw new Error('rubric path escapes QA assets');
+    const size = statSync(path).size;
+    if (size > QA_LIMITS.rubricFileBytes)
+        throw new Error(`rubric is ${size} bytes, exceeding the ${QA_LIMITS.rubricFileBytes}-byte limit`);
     const text = readFileSync(path, 'utf8');
     const areaStart = kind === 'agent' ? text.indexOf('## Agent Categories') : 0;
     const areaEnd = kind === 'agent' ? text.length : (text.indexOf('## Agent Categories') >= 0 ? text.indexOf('## Agent Categories') : text.length);
@@ -171,37 +183,105 @@ export function defaultQaHistory() {
     return { schemaVersion: 1, entries: {} };
 }
 export function loadQaHistory(env) {
-    if (env.stateDir === undefined)
-        return defaultQaHistory();
-    const path = resolve(env.stateDir, QA_HISTORY_FILE);
-    if (!existsSync(path))
-        return defaultQaHistory();
-    let parsed;
-    try {
-        parsed = JSON.parse(readFileSync(path, 'utf8'));
+    return inspectQaHistory(env).history;
+}
+const HISTORY_DIMENSIONS = ['static', 'spec', 'category'];
+const HISTORY_ENTRY_KEY = /^(?:skill|agent):[a-z0-9][a-z0-9-]{0,63}$/u;
+const HISTORY_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+function invalidHistory(path, reason) {
+    return { status: 'invalid', path, history: defaultQaHistory(), reason };
+}
+/** Strictly parse history bytes. Any malformed field is rejected rather than dropped. */
+export function parseQaHistoryValue(parsed, path) {
+    if (!isRecord(parsed))
+        return invalidHistory(path, 'history is not a JSON object');
+    if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion !== 1) {
+        return { status: 'unsupported', path, history: defaultQaHistory(), reason: `unsupported schemaVersion ${parsed.schemaVersion}` };
     }
-    catch {
-        return defaultQaHistory();
+    if (parsed.schemaVersion !== 1)
+        return invalidHistory(path, 'schemaVersion must be 1');
+    for (const key of Object.keys(parsed)) {
+        if (key !== 'schemaVersion' && key !== 'entries')
+            return invalidHistory(path, `unknown top-level field ${JSON.stringify(key)}`);
     }
-    if (!isRecord(parsed) || parsed.schemaVersion !== 1 || !isRecord(parsed.entries))
-        return defaultQaHistory();
+    if (!isRecord(parsed.entries))
+        return invalidHistory(path, 'entries must be an object');
     const entries = {};
     for (const [name, value] of Object.entries(parsed.entries)) {
+        if (!HISTORY_ENTRY_KEY.test(name))
+            return invalidHistory(path, `invalid entry key ${JSON.stringify(name)}`);
         if (!isRecord(value))
-            continue;
+            return invalidHistory(path, `entry ${name} is not an object`);
+        for (const key of Object.keys(value)) {
+            if (!HISTORY_DIMENSIONS.includes(key))
+                return invalidHistory(path, `entry ${name} has unknown field ${JSON.stringify(key)}`);
+        }
         const entry = {};
-        for (const dimension of ['static', 'spec', 'category']) {
+        for (const dimension of HISTORY_DIMENSIONS) {
             const record = value[dimension];
-            if (isRecord(record) && nonEmpty(record.date) && nonEmpty(record.result)) {
-                entry[dimension] = {
-                    date: record.date,
-                    result: record.result,
-                    ...(nonEmpty(record.report) ? { report: record.report } : {}),
-                };
+            if (record === undefined)
+                continue;
+            if (!isRecord(record))
+                return invalidHistory(path, `entry ${name}.${dimension} is not an object`);
+            for (const key of Object.keys(record)) {
+                if (key !== 'date' && key !== 'result' && key !== 'report') {
+                    return invalidHistory(path, `entry ${name}.${dimension} has unknown field ${JSON.stringify(key)}`);
+                }
             }
+            if (typeof record.date !== 'string' || !HISTORY_DATE.test(record.date)) {
+                return invalidHistory(path, `entry ${name}.${dimension} has an invalid date`);
+            }
+            if (typeof record.result !== 'string' || record.result.trim().length === 0) {
+                return invalidHistory(path, `entry ${name}.${dimension} has an invalid result`);
+            }
+            if (record.report !== undefined && (typeof record.report !== 'string' || record.report.trim().length === 0)) {
+                return invalidHistory(path, `entry ${name}.${dimension} has an invalid report reference`);
+            }
+            entry[dimension] = {
+                date: record.date,
+                result: record.result,
+                ...(record.report === undefined ? {} : { report: record.report }),
+            };
         }
         entries[name] = entry;
     }
-    return { schemaVersion: 1, entries };
+    return { status: 'ok', path, history: { schemaVersion: 1, entries } };
+}
+function readHistoryFile(path) {
+    let text;
+    try {
+        text = readFileSync(path, 'utf8');
+    }
+    catch (error) {
+        const code = error?.code;
+        if (code === 'ENOENT' || code === 'ENOTDIR')
+            return { status: 'absent', path, history: defaultQaHistory() };
+        return { status: 'unreadable', path, history: defaultQaHistory(), reason: error instanceof Error ? error.message : String(error) };
+    }
+    let parsed;
+    try {
+        parsed = JSON.parse(text);
+    }
+    catch (error) {
+        return invalidHistory(path, `invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return parseQaHistoryValue(parsed, path);
+}
+/** Inspect workspace history, distinguishing absent from invalid, unsupported or unreadable files. */
+export function inspectQaHistory(env) {
+    if (env.stateDir === undefined)
+        return { status: 'absent', path: '', history: defaultQaHistory() };
+    const path = resolveInside(env.stateDir, QA_HISTORY_FILE);
+    if (path === undefined) {
+        return {
+            status: 'unreadable', path: resolve(env.stateDir, QA_HISTORY_FILE), history: defaultQaHistory(),
+            reason: 'history path escapes .dsh/qa-state',
+        };
+    }
+    return readHistoryFile(path);
+}
+/** Inspect an explicit history file, used for baselines and snapshots. */
+export function inspectQaHistoryFile(path) {
+    return readHistoryFile(path);
 }
 //# sourceMappingURL=assets.js.map

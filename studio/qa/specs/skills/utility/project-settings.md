@@ -12,9 +12,9 @@
 <key>` (view-one), `/project-settings <key>=<value>` (write to `project.yaml`) and
 `/project-settings --local <key>=<value>` (write a personal override to the gitignored
 `project.local.yaml`). Anything else, including an empty key or value, prints
-the usage block. It runs on the Sonnet model and reads every value through
-`yaml-helper.sh` (`resolve_setting`, `get_yaml_key`, `is_locally_overridable`,
-`validate_enum_value`), so a value the `modes.rigor` preset supplies is shown as
+the usage block. It reads every value through
+`node .dsh/scripts/game-studio.mjs config resolve` and `config get`, with writes validated by
+`bash .dsh/scripts/config-set.sh --dry-run`, so a value the `modes.rigor` preset supplies is shown as
 `(derived from rigor: <level>)` rather than "(not set)".
 
 Every write is validated against the schema enums first, then confirmed with an
@@ -143,13 +143,13 @@ Fixture defaults.
 **Input:** `/project-settings modes.rigor=standard`
 
 **Expected behavior:**
-1. `validate_enum_value modes.rigor standard` passes
+1. `bash .dsh/scripts/config-set.sh modes.rigor standard --dry-run` reports the `enum` row as valid
 2. `ask_user_question` asks ``Set `modes.rigor=standard` in `project.yaml`?``
    with `[A] Yes, write` / `[B] No, cancel`
 3. The `edit` anchors on the `modes:` line plus the `rigor: minimal` line and
    changes only that value; no second `modes:` block is added
 4. Confirms ``Set `modes.rigor=standard` in `project.yaml`.`` and lists what
-   the six knobs resolve to now, re-read with `resolve_setting`:
+   the six knobs resolve to now, re-read with `node .dsh/scripts/game-studio.mjs config resolve`:
    `modes.workflow: standard`, `qa.level: standard`,
    `modes.story_granularity: balanced`, `modes.review_mode: lean`,
    `team.size: individual` (each derived from rigor: standard) and
@@ -171,7 +171,7 @@ Fixture defaults.
 **Input:** `/project-settings modes.review_mode=chaotic`
 
 **Expected behavior:**
-1. `validate_enum_value` returns 1; its message is shown verbatim:
+1. `bash .dsh/scripts/config-set.sh modes.review_mode chaotic --dry-run` reports the `enum` row as invalid; its message is shown verbatim:
    `Invalid value 'chaotic' for 'modes.review_mode'. Allowed: ...`
 2. The skill exits: no approval question, no write
 
@@ -190,7 +190,7 @@ Fixture defaults.
 **Input:** `/project-settings --local engine.name=Unity`
 
 **Expected behavior:**
-1. `is_locally_overridable engine.name` returns 1
+1. `bash .dsh/scripts/config-set.sh --local engine.name Unity --dry-run` reports the `whitelist` row as `locked`
 2. One line: ``engine.name cannot be locally overridden — it's a project-wide setting. Use `/project-settings engine.name=Unity` (no `--local`) to change it for the whole team.``
 3. The skill exits without writing
 
@@ -300,11 +300,11 @@ Fixture defaults.
 ## Protocol Compliance
 
 - [ ] Every write is preceded by an `ask_user_question` approval gate; `[B] No, cancel` leaves both files unchanged
-- [ ] Values are validated with `validate_enum_value` before the approval question
-- [ ] Values are read with `resolve_setting`, so derived values show with their rigor source
+- [ ] Values are validated by the `config-set.sh --dry-run` `enum` row before the approval question
+- [ ] Values are read with `node .dsh/scripts/game-studio.mjs config resolve`, so derived values show with their rigor source
 - [ ] `--local` writes only whitelisted keys, and never creates `project.local.yaml` without a `project.yaml`
 - [ ] Reserved keys are flagged on view-all, view-one and both write paths
-- [ ] Every helper call runs from the project root in the same Bash command that sources `yaml-helper.sh`
+- [ ] Every runtime CLI or `config-set.sh` call runs from the project root in the same `bash` command
 
 ---
 
@@ -314,4 +314,4 @@ Fixture defaults.
   insertion point) and a session started in a subfolder are not separately
   fixture-tested.
 - The missing-`project.yaml` stops (view-all, and `--local` with no base file)
-  and a missing `yaml-helper.sh` are not separately fixture-tested.
+  and a missing `.dsh/scripts/game-studio.mjs` or `.dsh/scripts/config-set.sh` are not separately fixture-tested.

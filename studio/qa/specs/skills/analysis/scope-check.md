@@ -7,7 +7,7 @@
 
 ## Skill Summary
 
-`/scope-check` is a Haiku-tier read-only skill that compares a feature's,
+`/scope-check` is a read-only skill that compares a feature's,
 sprint's or milestone's original planned scope against what has actually been
 implemented. It takes the whole argument string — a feature name (which may be
 several words), a sprint number, or a milestone name — and locates the baseline

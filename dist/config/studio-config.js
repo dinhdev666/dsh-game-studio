@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { childKeysAt, readYaml, scalarAt, } from './yaml.js';
+import { childKeysAt, lookup, readYaml, scalarAt, } from './yaml.js';
 import { loadEngineRows, normalizedScalarAt, normalizeNull, readTechnicalPreferences, renderEngineRow, renderInputMethods, stringListAt, } from './engine.js';
 export const STUDIO_ENUMS = {
     'modes.review_mode': ['full', 'lean', 'solo'],
@@ -31,6 +31,8 @@ export const STUDIO_ENUMS = {
     'testing.strict.config': ['true', 'false'],
     'features.session_state': ['on', 'off'],
     'features.read_guard': ['on', 'off', 'true', 'false'],
+    // Keep aligned with the ON_VALUES/OFF_VALUES parser in src/hooks/guard-audit.ts.
+    'features.guard_audit': ['on', 'off', 'true', 'false', 'yes', 'no', '1', '0'],
     'platform.online': ['true', 'false'],
     'workflow_overrides.edge_cases': ['true', 'false'],
     'workflow_overrides.tuning_knobs': ['true', 'false'],
@@ -118,6 +120,37 @@ const CONFIG_LABELS = [
     ['team.size', 'team.size'],
     ['project.stage', 'project.stage'],
 ];
+const DERIVED_CONFIG_LABELS = [
+    'automation_always_ask',
+    'engine',
+    'testing.strict',
+    'performance.enforce',
+    'platform.cert_tier',
+    'cert_tier',
+    'system_overrides',
+    'gate_level',
+    'engine_values',
+    'specialists',
+    'engine_row',
+    'review_gate',
+    'input_methods',
+    'perf_budgets',
+];
+const ACCEPTED_CONFIG_KEYS = new Set([
+    ...CONFIG_LABELS.map(([, label]) => label),
+    ...Object.keys(KEY_ALIASES),
+    ...DERIVED_CONFIG_LABELS,
+]);
+/** Requested `--keys` labels that the resolved-config renderer does not know. */
+export function unknownConfigKeys(keys) {
+    const unknown = [];
+    for (const raw of keys) {
+        const key = raw.trim();
+        if (key.length > 0 && !ACCEPTED_CONFIG_KEYS.has(key))
+            unknown.push(key);
+    }
+    return unknown;
+}
 function enumValid(path, value) {
     const allowed = STUDIO_ENUMS[path];
     return allowed === undefined || allowed.includes(value);
@@ -278,6 +311,346 @@ function leafPaths(value, prefix = '') {
             paths.push(path);
     }
     return paths;
+}
+const KNOWN_SCALAR_PATHS = new Set([
+    ...Object.keys(STUDIO_ENUMS),
+    'schema_version',
+    'framework.version',
+    'framework.last_upgraded',
+    'project.name',
+    'project.version',
+    'project.genre',
+    'project.kind',
+    'testing.framework',
+    'testing.strict',
+    'strict_gate_checks',
+    'platform.multiplayer',
+    'platform.primary_input',
+    'platform.gamepad_support',
+    'platform.touch_support',
+    'engine.version',
+    'engine.language',
+    'engine.rendering',
+    'engine.physics',
+    'engine.code_root',
+    'engine.test_root',
+    'specialists.code',
+    'specialists.shader',
+    'specialists.ui',
+    'naming.classes',
+    'naming.variables',
+    'naming.constants',
+    'naming.signals',
+    'naming.files',
+    'naming.scenes',
+    'cadence.sprint_length',
+    'cadence.milestone_length',
+    'performance.target_framerate',
+    'performance.frame_budget_ms',
+    'performance.draw_call_limit',
+    'performance.memory_ceiling_mb',
+    'qa.coverage_minimum',
+    'features.token_budget_warn_at',
+    'features.read_guard_kb',
+    'specialists.additional',
+]);
+const KNOWN_LIST_PATHS = new Set([
+    'modes.automation_always_ask',
+    'platform.targets',
+    'specialists.additional',
+]);
+const KNOWN_CONTAINER_PATHS = new Set([
+    'schema_version',
+    'framework',
+    'project',
+    'modes',
+    'workflow_overrides',
+    'workflow_overrides.system_overrides',
+    'docs',
+    'testing',
+    'testing.strict',
+    'qa',
+    'team',
+    'platform',
+    'engine',
+    'specialists',
+    'naming',
+    'accessibility',
+    'cadence',
+    'performance',
+    'commands',
+    'features',
+    'updates',
+]);
+const NUMERIC_RULES = {
+    'features.token_budget_warn_at': { min: 0, max: 1 },
+    'features.read_guard_kb': { min: 1, integer: true },
+    'qa.coverage_minimum': { min: 0, max: 100, integer: true },
+    'performance.target_framerate': { min: 1 },
+    'performance.frame_budget_ms': { min: 0.001 },
+    'performance.draw_call_limit': { min: 1, integer: true },
+    'performance.memory_ceiling_mb': { min: 1, integer: true },
+};
+function knownConfigPath(path) {
+    return KNOWN_SCALAR_PATHS.has(path)
+        || KNOWN_LIST_PATHS.has(path)
+        || KNOWN_CONTAINER_PATHS.has(path)
+        || path.startsWith('commands.')
+        || path.startsWith('workflow_overrides.system_overrides.');
+}
+function mappingColon(text) {
+    let quote;
+    for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        if (quote === '"' && char === '\\') {
+            index += 1;
+            continue;
+        }
+        if (quote !== undefined) {
+            if (char === quote) {
+                if (quote === "'" && text[index + 1] === "'")
+                    index += 1;
+                else
+                    quote = undefined;
+            }
+            continue;
+        }
+        if (char === '"' || char === "'") {
+            quote = char;
+            continue;
+        }
+        if (char === ':')
+            return index;
+    }
+    return -1;
+}
+/** Map dotted YAML keys to their 1-based line for diagnostics. */
+function keyLineMap(text) {
+    const lines = text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n').split('\n');
+    const frames = [];
+    const locations = new Map();
+    let blockIndent;
+    for (let index = 0; index < lines.length; index += 1) {
+        const raw = lines[index] ?? '';
+        if (/^[ \t]*$/u.test(raw) || /^[ \t]*#/u.test(raw))
+            continue;
+        const leading = /^[ \t]*/u.exec(raw)?.[0] ?? '';
+        if (leading.includes('\t'))
+            continue;
+        const indent = leading.length;
+        if (blockIndent !== undefined) {
+            if (indent > blockIndent)
+                continue;
+            blockIndent = undefined;
+        }
+        const stripped = stripYamlComment(raw.slice(indent)).trim();
+        if (stripped.length === 0 || stripped === '---' || stripped === '...')
+            continue;
+        while (frames.length > 0 && (frames[frames.length - 1]?.indent ?? -1) >= indent)
+            frames.pop();
+        if (stripped === '-' || stripped.startsWith('- '))
+            continue;
+        const colon = mappingColon(stripped);
+        if (colon <= 0)
+            continue;
+        const key = stripped.slice(0, colon).trim().replace(/^["']|["']$/gu, '');
+        if (key.length === 0)
+            continue;
+        const parent = frames[frames.length - 1];
+        const path = parent === undefined || parent.path.length === 0 ? key : `${parent.path}.${key}`;
+        locations.set(path, index + 1);
+        const rest = stripped.slice(colon + 1).trim();
+        if (/^[|>][-+0-9]*$/u.test(rest)) {
+            blockIndent = indent;
+            continue;
+        }
+        if (rest.length === 0)
+            frames.push({ indent, path });
+    }
+    return locations;
+}
+function nullableNumeric(value) {
+    return value === '' || (typeof value === 'string' && ['~', 'null', 'Null', 'NULL'].includes(value));
+}
+function fileDiagnostics(data, file, raw) {
+    const locations = keyLineMap(raw);
+    const diagnostics = [];
+    const add = (code, path, message) => {
+        const line = locations.get(path);
+        diagnostics.push({
+            code,
+            severity: 'error',
+            path,
+            file,
+            ...(line === undefined ? {} : { line }),
+            message,
+        });
+    };
+    for (const path of leafPaths(data)) {
+        const value = lookup(data, path);
+        if (value === undefined)
+            continue;
+        if (!knownConfigPath(path)) {
+            add('unknown-key', path, `unknown key \`${path}\``);
+            continue;
+        }
+        if (KNOWN_LIST_PATHS.has(path)) {
+            if (nullableNumeric(value))
+                continue;
+            if (!Array.isArray(value)) {
+                add('wrong-shape', path, `\`${path}\` must be a YAML list`);
+            }
+            else if (value.some((entry) => typeof entry !== 'string')) {
+                add('wrong-shape', path, `\`${path}\` list entries must be strings`);
+            }
+            continue;
+        }
+        const numeric = NUMERIC_RULES[path];
+        if (numeric !== undefined) {
+            if (nullableNumeric(value))
+                continue;
+            if (typeof value !== 'string' || value.trim().length === 0 || !Number.isFinite(Number(value))) {
+                add('wrong-shape', path, `\`${path}\` must be a number`);
+                continue;
+            }
+            const parsed = Number(value);
+            const maximum = numeric.max === undefined ? '' : ` and at most ${numeric.max}`;
+            const integer = numeric.integer === true ? ' whole' : '';
+            if (parsed < numeric.min || (numeric.max !== undefined && parsed > numeric.max) || (numeric.integer === true && !Number.isInteger(parsed))) {
+                add('out-of-range', path, `\`${path}\` must be a${integer} number at least ${numeric.min}${maximum}, got ${value}`);
+            }
+            continue;
+        }
+        if (typeof value !== 'string') {
+            add('wrong-shape', path, `\`${path}\` must be a scalar value, not a list or mapping`);
+            continue;
+        }
+        const allowed = STUDIO_ENUMS[path];
+        if (allowed !== undefined && value.length > 0 && !allowed.includes(value)) {
+            add('invalid-enum', path, `\`${path}\` must be one of ${allowed.join('|')}, got '${value}'`);
+        }
+        else if (path === 'testing.strict' && value.length > 0 && value !== 'true' && value !== 'false') {
+            add('invalid-enum', path, `\`${path}\` must be true|false, got '${value}'`);
+        }
+    }
+    return diagnostics;
+}
+/** Validate project.yaml and project.local.yaml without changing resolution behavior. */
+export function validateStudioConfig(config) {
+    const diagnostics = [];
+    if (config.base.exists) {
+        let raw = '';
+        try {
+            raw = readFileSync(join(config.root, 'project.yaml'), 'utf8');
+        }
+        catch {
+            raw = '';
+        }
+        diagnostics.push(...fileDiagnostics(config.base.data, 'project.yaml', raw));
+    }
+    if (config.local?.exists === true) {
+        let raw = '';
+        try {
+            raw = readFileSync(join(config.root, 'project.local.yaml'), 'utf8');
+        }
+        catch {
+            raw = '';
+        }
+        diagnostics.push(...fileDiagnostics(config.local.data, 'project.local.yaml', raw));
+    }
+    diagnostics.sort((left, right) => {
+        if (left.file !== right.file)
+            return left.file.localeCompare(right.file);
+        const line = (left.line ?? 0) - (right.line ?? 0);
+        return line === 0 ? left.path.localeCompare(right.path) : line;
+    });
+    return {
+        root: config.root,
+        valid: !diagnostics.some((entry) => entry.severity === 'error'),
+        diagnostics,
+        notes: [...config.notes],
+    };
+}
+/** Explain the local -> base -> legacy -> rigor -> default chain for one path. */
+export function explainSetting(config, path) {
+    if (path.length === 0)
+        return { path, value: '', source: 'unset', candidates: [] };
+    const drafts = [];
+    const localRaw = config.local?.exists === true ? scalarAt(config.local.data, path) : undefined;
+    drafts.push({
+        source: 'project.local.yaml',
+        ...(localRaw === undefined ? {} : { raw: localRaw }),
+        applicable: LOCALLY_OVERRIDABLE.has(path) && config.local?.exists === true && config.base.exists,
+        detail: !LOCALLY_OVERRIDABLE.has(path)
+            ? 'not locally overridable'
+            : config.base.exists ? 'no local override' : 'project.yaml base absent',
+    });
+    const baseRaw = config.base.exists ? scalarAt(config.base.data, path) : undefined;
+    drafts.push({
+        source: 'project.yaml',
+        ...(baseRaw === undefined ? {} : { raw: baseRaw }),
+        applicable: config.base.exists,
+        detail: config.base.exists ? 'no value' : 'project.yaml absent',
+    });
+    const legacyRaw = readLegacy(config.root, path);
+    drafts.push({
+        source: LEGACY_FILES[path] ?? 'legacy',
+        ...(legacyRaw === undefined ? {} : { raw: legacyRaw }),
+        applicable: LEGACY_FILES[path] !== undefined,
+        detail: LEGACY_FILES[path] === undefined ? 'no legacy mirror' : 'no value',
+    });
+    const level = rigorLevel(config);
+    const rigor = rigorValue(path, level);
+    drafts.push({
+        source: `rigor:${level}`,
+        ...(rigor === undefined ? {} : { raw: rigor }),
+        applicable: rigor !== undefined,
+        detail: rigor === undefined ? 'rigor does not front this setting' : 'derived from rigor',
+    });
+    const fallback = DEFAULTS[path];
+    drafts.push({
+        source: 'default',
+        ...(fallback === undefined ? {} : { raw: fallback }),
+        applicable: fallback !== undefined,
+        detail: fallback === undefined ? 'no terminal default' : 'documented default',
+    });
+    const candidates = drafts.map((draft) => {
+        const valid = draft.applicable && draft.raw !== undefined && enumValid(path, draft.raw);
+        return {
+            source: draft.source,
+            ...(draft.raw === undefined ? {} : { value: draft.raw }),
+            present: draft.raw !== undefined,
+            valid,
+            winner: false,
+            ...(draft.detail === undefined ? {} : { detail: draft.detail }),
+        };
+    });
+    const winner = candidates.find((entry) => entry.valid);
+    if (winner !== undefined) {
+        const index = candidates.indexOf(winner);
+        const selected = candidates[index];
+        if (selected !== undefined)
+            candidates[index] = { ...selected, winner: true };
+    }
+    return {
+        path,
+        value: winner?.value ?? '',
+        source: winner?.source ?? 'unset',
+        candidates,
+    };
+}
+/** JSON envelope for `config resolve --json`. */
+export function resolveConfigJson(config, options = {}) {
+    const keys = options.keys === undefined || options.keys.length === 0 ? null : options.keys;
+    return {
+        root: config.root,
+        keys,
+        output: renderResolvedConfig(config, options),
+        notes: [
+            ...config.notes,
+            ...unknownConfigKeys(options.keys ?? []).map((key) => `unknown config key '${key}' — ignored`),
+        ],
+    };
 }
 function readLegacy(root, path) {
     const rel = LEGACY_FILES[path];
@@ -507,10 +880,11 @@ function effectiveTier(config, path) {
 }
 /** Render the resolved-config block requested by generated skills. */
 export function renderResolvedConfig(config, options = {}) {
-    const wanted = new Set((options.keys ?? [])
+    const requested = (options.keys ?? [])
         .map((key) => key.trim())
-        .filter((key) => key.length > 0)
-        .map((key) => KEY_ALIASES[key] ?? key));
+        .filter((key) => key.length > 0);
+    const wanted = new Set(requested.map((key) => KEY_ALIASES[key] ?? key));
+    const unknown = unknownConfigKeys(requested);
     const all = wanted.size === 0;
     const want = (label) => all || wanted.has(label);
     // Upstream emits derived lines only when they are named. The full block is
@@ -569,8 +943,12 @@ export function renderResolvedConfig(config, options = {}) {
             lines.push(`workflow[${options.system}]: ${workflow.value} (no override — project value)`);
         }
     }
-    if (!bare || config.notes.length > 0)
-        lines.push(`notes: ${config.notes.length > 0 ? config.notes.join('; ') : 'none'}`);
+    const notes = [
+        ...config.notes,
+        ...unknown.map((key) => `unknown config key '${key}' — ignored`),
+    ];
+    if (!bare || notes.length > 0)
+        lines.push(`notes: ${notes.length > 0 ? notes.join('; ') : 'none'}`);
     if (!bare) {
         if (all) {
             lines.push('Values above are fully resolved. Use them as-is.');

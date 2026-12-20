@@ -811,7 +811,7 @@ describe('studio context, lifecycle audit, and teardown', () => {
     assert.deepEqual(ids, [
       'rule-advisories', 'read-guard', 'git-safety', 'sensitive-path-guard', 'generated-runtime-guard',
       'commit-validation', 'write-guard', 'registry-guard', 'asset-validation', 'skill-change-advisories',
-      'shell-advisories', 'studio-context', 'agent-audit-log', 'session-checkpoint-archive',
+      'shell-advisories', 'studio-context', 'agent-audit-log', 'session-checkpoint-archive', 'guard-decision-audit',
     ])
     assert.ok(STUDIO_HOOK_CAPABILITIES.every(capability => capability.scope === 'initialized-project'))
     const events = new Set<string>(STUDIO_HOOK_CAPABILITIES.flatMap(capability => [...capability.events]))

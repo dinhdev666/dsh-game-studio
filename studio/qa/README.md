@@ -25,7 +25,8 @@ Run the installed CLI or the project-local launcher:
 node .dsh/scripts/game-studio.mjs qa static [name|all|agent <name>] [--scope workspace|package] [--json]
 node .dsh/scripts/game-studio.mjs qa audit [--scope workspace|package] [--json]
 node .dsh/scripts/game-studio.mjs qa context <name> --mode spec|category [--scope workspace|package] [--json]
-node .dsh/scripts/game-studio.mjs qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-]
+node .dsh/scripts/game-studio.mjs qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--allow-missing] [--json]
+node .dsh/scripts/game-studio.mjs qa compare --baseline FILE [--scope workspace|package] [--json]
 node .dsh/scripts/game-studio.mjs qa validate [--scope workspace|package] [--json]
 ```
 
@@ -49,7 +50,16 @@ The harness is pure Node/TypeScript: no shell, Python, awk or platform-specific 
 - **`audit`** is a read-only coverage report over live skills, role cards, catalog entries and saved
   history. Intentional aliases are exempt; custom uncatalogued skills are reported as gaps.
 - **`record`** validates the verdict, writes a report when supplied, and updates
-  `.dsh/qa-state/records.json`. It refuses package scope.
+  `.dsh/qa-state/records.json`. It refuses package scope, refuses to overwrite corrupt or
+  unsupported history, rejects backdated results for the same dimension, takes an exclusive
+  history lock so concurrent records are serialized, and commits report plus history together
+  or cleans up both. Dates default to the local calendar day. The target must exist in the
+  workspace unless `--allow-missing` is explicit. Report input is capped at 1 MiB.
+- **`compare`** is a read-only baseline check. It compares current workspace history with an
+  explicit history snapshot (`--baseline FILE`) and reports improved, unchanged, regressed, new
+  and missing entries. Exit code is 0 when nothing regressed, 1 when a verdict regressed or
+  baseline coverage is missing (or the baseline/current history is corrupt), and 2 for usage
+  errors. `--json` emits the same deterministic report for CI.
 - **`validate`** checks packaged asset integrity, counts, references, attribution and stale tokens.
 
 ## DSH evaluation rules
@@ -60,6 +70,16 @@ The harness is pure Node/TypeScript: no shell, Python, awk or platform-specific 
   workflow `agent()`. They have only `name` and `description`; the caller chooses model and tools.
 - `ask_user_question` is available in the main session, not inside subagents. A role card returns
   questions to its caller.
+- Static mode exits 1 for an explicit unknown target, redirects an explicit alias to its
+  canonical skill when present (or reports the alias exempt), and still exits 0 for `all` reports.
+  Static review works without a workspace catalog.
+- Reference files must be regular UTF-8 Markdown files: symlinks are not followed, binary or
+  oversized files are skipped with explicit evidence, and an unreadable reference makes the
+  static auxiliary check fail. Context reports carry `complete: false` and `issues` whenever
+  evidence was unreadable, unsafe, oversized or truncated; project guidance over 128 KiB is
+  visibly truncated. Context is bounded to 1 MiB overall.
+- QA asset, skill, agent and spec paths are checked with canonical realpath containment, so a
+  symlink cannot pull files from outside the selected scope into context.
 - Project guidance is `AGENTS.md` when present. DSH does not expand `@path` imports; shared rules
   are read from `.dsh/docs/studio-rules.md`.
 - A spec or category pass means the written instructions cover the assertions. It does not prove

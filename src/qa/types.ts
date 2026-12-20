@@ -61,6 +61,16 @@ export interface QaHistory {
   readonly entries: Readonly<Record<string, QaHistoryEntry>>
 }
 
+export type QaHistoryStatus = 'absent' | 'ok' | 'unreadable' | 'invalid' | 'unsupported'
+
+export interface QaHistoryInspection {
+  readonly status: QaHistoryStatus
+  readonly path: string
+  /** Parsed entries when ok or absent; an empty history otherwise. */
+  readonly history: QaHistory
+  readonly reason?: string
+}
+
 export interface QaCheck {
   readonly id: string
   readonly label: string
@@ -85,6 +95,13 @@ export interface QaStaticAgentResult {
   readonly checks: readonly QaCheck[]
 }
 
+export interface QaStaticAliasResolution {
+  readonly name: string
+  readonly target: string
+  /** True when the canonical target exists and was reviewed; false when it was reported exempt. */
+  readonly resolved: boolean
+}
+
 export interface QaStaticReport {
   readonly mode: 'static'
   readonly scope: QaScope
@@ -92,6 +109,10 @@ export interface QaStaticReport {
   readonly target: string
   readonly total: number
   readonly checked: number
+  /** Explicit unknown target names; the CLI exits nonzero when non-empty. */
+  readonly unknownTargets: readonly string[]
+  /** Present only when an explicit target resolved to a catalogued alias. */
+  readonly alias?: QaStaticAliasResolution
   readonly skills: readonly QaStaticSkillResult[]
   readonly agents: readonly QaStaticAgentResult[]
   readonly summary: {
@@ -125,6 +146,8 @@ export interface QaAuditReport {
   readonly scope: QaScope
   readonly root: string
   readonly assets: string
+  readonly historyStatus: QaHistoryStatus
+  readonly historyError?: string
   readonly skills: readonly QaAuditRow[]
   readonly agents: readonly QaAuditRow[]
   readonly aliases: readonly QaAlias[]
@@ -144,6 +167,26 @@ export interface QaContextFile {
   readonly path: string
   readonly role: string
   readonly content: string
+}
+
+export type QaEvidenceIssueKind =
+  | 'unreadable'
+  | 'unreadable-directory'
+  | 'symlink'
+  | 'non-regular'
+  | 'oversized'
+  | 'binary'
+  | 'non-markdown'
+  | 'outside-root'
+  | 'truncated'
+
+export interface QaEvidenceIssue {
+  readonly path: string
+  readonly relativePath?: string
+  readonly kind: QaEvidenceIssueKind
+  /** error: review evidence is missing; skipped: intentionally not review input; truncated: partial content. */
+  readonly severity: 'error' | 'skipped' | 'truncated'
+  readonly message: string
 }
 
 export interface QaSpecContext {
@@ -166,6 +209,9 @@ export interface QaContextReport {
   readonly evaluation: 'spec' | 'category'
   readonly category: string
   readonly rubricCategory: string
+  /** False when expected evidence was unreadable, unsafe, oversized or truncated. */
+  readonly complete: boolean
+  readonly issues: readonly QaEvidenceIssue[]
   readonly target: readonly QaContextFile[]
   readonly context: readonly QaContextFile[]
   readonly spec?: QaSpecContext
@@ -183,6 +229,38 @@ export interface QaRecordResult {
   readonly date: string
   readonly historyPath: string
   readonly reportPath?: string
+}
+
+export type QaCompareStatus = 'improved' | 'unchanged' | 'regressed' | 'new' | 'missing'
+
+export interface QaCompareEntry {
+  readonly key: string
+  readonly kind: QaEntryKind
+  readonly name: string
+  readonly dimension: 'static' | 'spec' | 'category'
+  readonly baselineResult?: string
+  readonly currentResult?: string
+  readonly status: QaCompareStatus
+}
+
+export interface QaCompareReport {
+  readonly mode: 'compare'
+  readonly scope: QaScope
+  readonly root: string
+  readonly baseline: string
+  readonly current: string
+  readonly currentStatus: QaHistoryStatus
+  readonly entries: readonly QaCompareEntry[]
+  readonly summary: {
+    readonly improved: number
+    readonly unchanged: number
+    readonly regressed: number
+    readonly new: number
+    readonly missing: number
+    readonly total: number
+  }
+  /** True when a verdict regressed or baseline coverage is missing. */
+  readonly regressed: boolean
 }
 
 export interface QaValidationIssue {

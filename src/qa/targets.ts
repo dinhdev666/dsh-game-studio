@@ -1,9 +1,11 @@
 /** Target discovery and document parsing for skills and role cards. */
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { basename, join, relative, resolve } from 'node:path'
-import { isInside, toPosix } from './assets.js'
-import type { QaScope } from './types.js'
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { basename, join, relative } from 'node:path'
+import { TextDecoder } from 'node:util'
+import { isValidQaTargetName, resolveInside, toPosix } from './assets.js'
+import { QA_LIMITS } from './limits.js'
+import type { QaEvidenceIssue, QaScope } from './types.js'
 
 export interface TargetFile {
   readonly path: string
@@ -15,6 +17,8 @@ export interface SkillTarget {
   readonly name: string
   readonly skillPath: string
   readonly references: readonly TargetFile[]
+  /** Unreadable, unsafe, oversized or intentionally skipped evidence under the skill. */
+  readonly issues: readonly QaEvidenceIssue[]
 }
 
 export interface AgentTarget {
@@ -76,33 +80,126 @@ export function frontmatterValue(frontmatter: Frontmatter, key: string): string 
   return value === undefined ? undefined : unquote(value)
 }
 
-/** Resolve one skill, including every regular file under references/. */
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true })
+
+function decodeUtf8Text(buffer: Buffer): string | undefined {
+  if (buffer.includes(0)) return undefined
+  try {
+    return utf8Decoder.decode(buffer)
+  } catch {
+    return undefined
+  }
+}
+
+/** Resolve one skill, including every regular Markdown file under references/. */
 export function readSkillTarget(skillsDir: string, name: string): SkillTarget | undefined {
-  const skillDir = resolve(skillsDir, name)
-  const skillPath = join(skillDir, 'SKILL.md')
-  if (!isInside(skillsDir, skillDir) || !existsSync(skillPath) || !statSync(skillPath).isFile()) return undefined
+  if (!isValidQaTargetName(name)) return undefined
+  const skillDir = resolveInside(skillsDir, name)
+  if (skillDir === undefined) return undefined
+  const skillPath = resolveInside(skillDir, 'SKILL.md')
+  if (skillPath === undefined) return undefined
+  let skillStat
+  try { skillStat = statSync(skillPath) } catch { return undefined }
+  if (!skillStat.isFile()) return undefined
+  if (skillStat.size > QA_LIMITS.skillFileBytes) {
+    throw new Error(`skill '${name}' SKILL.md is ${skillStat.size} bytes, exceeding the ${QA_LIMITS.skillFileBytes}-byte limit`)
+  }
   const references: TargetFile[] = []
+  const issues: QaEvidenceIssue[] = []
   const referencesDir = join(skillDir, 'references')
-  const walk = (directory: string): void => {
-    let entries
-    try { entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)) } catch { return }
-    for (const entry of entries) {
-      const full = join(directory, entry.name)
-      if (entry.isDirectory()) walk(full)
-      else if (entry.isFile()) {
-        let content: string
-        try { content = readFileSync(full, 'utf8') } catch { continue }
-        references.push({ path: full, relativePath: toPosix(relative(skillDir, full)), content })
+  let rootStat
+  try { rootStat = lstatSync(referencesDir) } catch { rootStat = undefined }
+  if (rootStat !== undefined && rootStat.isSymbolicLink()) {
+    issues.push({
+      path: referencesDir, relativePath: 'references', kind: 'symlink', severity: 'error',
+      message: 'references is a symbolic link and was not followed',
+    })
+  } else if (rootStat !== undefined && !rootStat.isDirectory()) {
+    issues.push({
+      path: referencesDir, relativePath: 'references', kind: 'non-regular', severity: 'error',
+      message: 'references is not a directory and was not read',
+    })
+  } else if (rootStat !== undefined) {
+    let totalBytes = 0
+    const walk = (directory: string): void => {
+      let entries
+      try {
+        entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+      } catch (error) {
+        const rel = toPosix(relative(skillDir, directory))
+        issues.push({
+          path: directory, relativePath: rel, kind: 'unreadable-directory', severity: 'error',
+          message: `cannot read directory: ${error instanceof Error ? error.message : String(error)}`,
+        })
+        return
+      }
+      for (const entry of entries) {
+        const full = join(directory, entry.name)
+        const rel = toPosix(relative(skillDir, full))
+        if (entry.isSymbolicLink()) {
+          issues.push({ path: full, relativePath: rel, kind: 'symlink', severity: 'error', message: 'symbolic link was not followed' })
+          continue
+        }
+        if (entry.isDirectory()) {
+          walk(full)
+          continue
+        }
+        if (!entry.isFile()) {
+          issues.push({ path: full, relativePath: rel, kind: 'non-regular', severity: 'error', message: 'not a regular file or directory and was not read' })
+          continue
+        }
+        if (!entry.name.toLowerCase().endsWith('.md')) {
+          issues.push({ path: full, relativePath: rel, kind: 'non-markdown', severity: 'skipped', message: 'non-Markdown asset skipped' })
+          continue
+        }
+        let size: number
+        try { size = statSync(full).size } catch (error) {
+          issues.push({ path: full, relativePath: rel, kind: 'unreadable', severity: 'error', message: `cannot read file: ${error instanceof Error ? error.message : String(error)}` })
+          continue
+        }
+        if (size > QA_LIMITS.referenceFileBytes) {
+          issues.push({
+            path: full, relativePath: rel, kind: 'oversized', severity: 'error',
+            message: `oversized reference: ${size} bytes exceeds the ${QA_LIMITS.referenceFileBytes}-byte per-file limit`,
+          })
+          continue
+        }
+        if (totalBytes + size > QA_LIMITS.referencesTotalBytes) {
+          issues.push({
+            path: full, relativePath: rel, kind: 'oversized', severity: 'error',
+            message: `reference skipped: ${size} bytes would exceed the ${QA_LIMITS.referencesTotalBytes}-byte total reference budget`,
+          })
+          continue
+        }
+        let buffer: Buffer
+        try { buffer = readFileSync(full) } catch (error) {
+          issues.push({ path: full, relativePath: rel, kind: 'unreadable', severity: 'error', message: `cannot read file: ${error instanceof Error ? error.message : String(error)}` })
+          continue
+        }
+        const content = decodeUtf8Text(buffer)
+        if (content === undefined) {
+          issues.push({ path: full, relativePath: rel, kind: 'binary', severity: 'error', message: 'binary or non-UTF-8 content is not a readable Markdown reference' })
+          continue
+        }
+        totalBytes += buffer.length
+        references.push({ path: full, relativePath: rel, content })
       }
     }
+    walk(referencesDir)
   }
-  if (existsSync(referencesDir)) walk(referencesDir)
-  return { name, skillPath, references }
+  return { name, skillPath, references, issues }
 }
 
 export function readAgentTarget(agentsDir: string, name: string): AgentTarget | undefined {
-  const path = resolve(agentsDir, `${name}.md`)
-  if (!isInside(agentsDir, path) || !existsSync(path) || !statSync(path).isFile()) return undefined
+  if (!isValidQaTargetName(name)) return undefined
+  const path = resolveInside(agentsDir, `${name}.md`)
+  if (path === undefined) return undefined
+  let stat
+  try { stat = statSync(path) } catch { return undefined }
+  if (!stat.isFile()) return undefined
+  if (stat.size > QA_LIMITS.skillFileBytes) {
+    throw new Error(`role card '${name}' is ${stat.size} bytes, exceeding the ${QA_LIMITS.skillFileBytes}-byte limit`)
+  }
   return { name, path }
 }
 

@@ -10,6 +10,7 @@ import { basename, resolve } from 'node:path'
 import type { HookToolResultLike } from './types.js'
 import {
   asRecord,
+  canonicalTarget,
   nonEmptyString,
   relativeToWorkspace,
   type StudioWorkspace,
@@ -17,6 +18,9 @@ import {
 
 export const FILE_MUTATION_TOOLS = ['write', 'edit', 'apply_patch', 'str_replace_editor'] as const
 export const SHELL_TOOLS = ['bash', 'pwsh'] as const
+export const SENSITIVE_READ_TOOLS = ['read', 'grep', 'search'] as const
+
+const EXAMPLE_ENV_TEMPLATES = new Set(['.env.example', '.env.sample'])
 
 const MUTATING_EDITOR_COMMANDS = new Set(['create', 'str_replace', 'insert'])
 
@@ -155,6 +159,32 @@ function secretPathReason(relative: string, verb: string): string {
   return `DSH Game Studio safety guard: refusing to ${verb} \`${relative}\` because .env files may contain secrets. Ask the user to handle secrets outside the model context, or use a documented non-secret example file.`
 }
 
+function secretTargetName(absolute: string): string | undefined {
+  for (const candidate of [absolute, canonicalTarget(absolute)]) {
+    const name = basename(candidate).toLowerCase()
+    if (name.startsWith('.env') && !EXAMPLE_ENV_TEMPLATES.has(name)) return candidate
+  }
+  return undefined
+}
+
+function inspectPathArgument(args: Record<string, unknown>, keys: readonly string[]): string | undefined {
+  for (const key of keys) {
+    const value = nonEmptyString(args[key])
+    if (value !== undefined) return value
+  }
+  return undefined
+}
+
+function readTargetPath(toolName: string, args: Record<string, unknown>): string | undefined {
+  if (toolName === 'read' || toolName === 'grep' || toolName === 'search') {
+    return inspectPathArgument(args, ['file_path', 'path'])
+  }
+  if (toolName === 'str_replace_editor' && nonEmptyString(args.command)?.toLowerCase() === 'view') {
+    return inspectPathArgument(args, ['path', 'file_path'])
+  }
+  return undefined
+}
+
 /**
  * Native equivalents of the upstream settings deny rules for private env
  * files and binary engine assets. Only project-relative managed targets are
@@ -168,12 +198,12 @@ export function sensitiveTargetDenial(
   const toolName = toolNameRaw.toLowerCase()
   const args = asRecord(argsRaw)
   if (args === undefined) return undefined
-  if (toolName === 'read') {
-    const pathRaw = nonEmptyString(args.file_path) ?? nonEmptyString(args.path)
-    if (pathRaw === undefined) return undefined
-    const absolute = resolve(workspace.root, pathRaw)
-    if (basename(absolute).startsWith('.env')) {
-      return { code: 'STUDIO_SECRET_FILE', reason: secretPathReason(pathRaw, 'read') }
+  const readTarget = readTargetPath(toolName, args)
+  if (readTarget !== undefined) {
+    const absolute = resolve(workspace.root, readTarget)
+    if (secretTargetName(absolute) !== undefined) {
+      const verb = toolName === 'read' ? 'read' : toolName === 'str_replace_editor' ? 'view' : 'search'
+      return { code: 'STUDIO_SECRET_FILE', reason: secretPathReason(readTarget, verb) }
     }
     return undefined
   }
@@ -181,9 +211,12 @@ export function sensitiveTargetDenial(
   for (const raw of intendedMutationPaths({ name: toolName, arguments: args })) {
     const absolute = resolve(workspace.root, raw)
     const relative = relativeToWorkspace(workspace, absolute)
+    if (secretTargetName(absolute) !== undefined) {
+      const display = relative === undefined || relative.length === 0 ? raw : relative
+      return { code: 'STUDIO_SECRET_FILE', reason: secretPathReason(display, 'modify') }
+    }
     if (relative === undefined || relative.length === 0) continue
     const name = basename(relative).toLowerCase()
-    if (name.startsWith('.env')) return { code: 'STUDIO_SECRET_FILE', reason: secretPathReason(relative, 'modify') }
     if (name.endsWith('.uasset') || name.endsWith('.umap')) {
       return {
         code: 'STUDIO_BINARY_ASSET',

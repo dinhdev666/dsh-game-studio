@@ -7,7 +7,7 @@
 
 ## Skill Summary
 
-`/patch-notes` is a Sonnet-tier skill that turns a release's changes into
+`/patch-notes` is a skill that turns a release's changes into
 player-facing patch notes. Before reading any history it classifies recent
 commits as Game or Framework / maintenance (Unclear counts as Framework), uses
 only the Game commits, and says how many of how many it used. It gathers change

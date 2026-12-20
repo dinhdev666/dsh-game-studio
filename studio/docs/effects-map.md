@@ -2080,6 +2080,28 @@ By file size, not lines: token cost follows bytes. 40 KiB sits above every shipp
 
 ---
 
+## features.guard_audit
+
+**Controls:** opt-in structured audit trail for native studio guard decisions. This setting is
+original to DSH Game Studio; upstream has no equivalent.
+**Values:** `on` | `off` | `true` | `false` | `yes` | `no` | `1` | `0` (case-insensitive).
+**Default:** `off`.
+**Set by:** `project.yaml` (or the same values in the `DSH_GAME_STUDIO_GUARD_AUDIT` environment
+variable, which takes priority when it is set to a recognized value).
+**Read by:** the native `guard-decision-audit` listener on `tools/pre-execute` and
+`tools/post-execute`. `config validate` recognizes `features.guard_audit`.
+
+When enabled, guarded read, file-mutation, shell and search calls in an initialized workspace
+append one JSON object per line (JSON Lines) to `production/session-logs/guard-audit.jsonl`.
+Each record has `ts`, `tool`, `decision` (`allow`, `deny` or `warn`), a stable `code` and a fixed
+`summary`. Shell commands are recorded as a non-reversible `commandDigest` and `commandLength`,
+never as raw command text. The log is local and gitignored. When the next record would exceed
+256 KiB (262,144 bytes), the current file rotates once to `guard-audit.jsonl.1`. Audit logging is
+best effort: an unwritable path or rotation failure never changes a guard decision or fails a
+tool call.
+
+---
+
 ## updates.check
 
 **Controls:** whether workspace context shows a one-line notice when a newer
@@ -2141,7 +2163,7 @@ framework:
 
 | Field | Purpose |
 |-------|---------|
-| `version` | The DSH Game Studio version that created the project (or was last updated to — see `UPGRADING.md`). |
+| `version` | The DSH Game Studio version that created the project (or was last updated with `init --refresh`). |
 | `last_upgraded` | ISO date of the most recent template update. |
 
 ---
@@ -2150,7 +2172,7 @@ framework:
 
 None. No skill or studio guardrail reads `framework.version` or `last_upgraded` — `/adopt`
 does not consult them and no hook checks their age. They record which template
-version the project came from; `UPGRADING.md` is the upgrade path.
+version the project came from; `init --refresh` is the supported upgrade path.
 
 ---
 

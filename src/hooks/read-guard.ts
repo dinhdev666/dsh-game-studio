@@ -8,8 +8,9 @@
 
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { loadStudioConfig, type StudioProjectConfig } from '../config/studio-config.js'
+import type { StudioProjectConfig } from '../config/studio-config.js'
 import { scalarAt } from '../config/yaml.js'
+import { cachedStudioConfig, preferenceSources } from './config-cache.js'
 import { asRecord, nonEmptyString, relativeToWorkspace, type StudioWorkspace } from './workspace.js'
 
 export const READ_GUARD_DEFAULT_KB = 40
@@ -33,12 +34,12 @@ export interface ReadGuardRefusal {
 export function readGuardSettings(root: string): ReadGuardSettings {
   let config: StudioProjectConfig
   try {
-    config = loadStudioConfig(root)
+    config = cachedStudioConfig(root)
   } catch {
     return { enabled: true, thresholdBytes: READ_GUARD_DEFAULT_KB * 1024 }
   }
   let enabled = true
-  for (const source of [config.local, config.base]) {
+  for (const source of preferenceSources(config)) {
     if (source?.exists !== true) continue
     const raw = scalarAt(source.data, 'features.read_guard')
     if (raw === 'on' || raw === 'true') {
@@ -51,7 +52,7 @@ export function readGuardSettings(root: string): ReadGuardSettings {
     }
   }
   let thresholdBytes = READ_GUARD_DEFAULT_KB * 1024
-  for (const source of [config.local, config.base]) {
+  for (const source of preferenceSources(config)) {
     if (source?.exists !== true) continue
     const raw = scalarAt(source.data, 'features.read_guard_kb')
     if (raw === undefined) continue

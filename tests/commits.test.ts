@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { collectCommits, validateCommitMessage } from '../scripts/check-commit-messages.js'
+import { collectCommits, validateCommitMessage, type GitReader } from '../scripts/check-commit-messages.js'
 import { useTemporaryDirectories } from './helpers.js'
 
 const CHECKER_SCRIPT = fileURLToPath(new URL('../scripts/check-commit-messages.ts', import.meta.url))
@@ -151,8 +151,35 @@ describe('Git range collection used by CI', () => {
     const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: repo, encoding: 'utf8' })
     assert.equal(init.status, 0, init.stderr)
     assert.deepEqual(collectCommits('HEAD', repo), [])
-    assert.throws(() => collectCommits('no-such-ref..HEAD', repo), /git rev-list failed/u)
+    assert.throws(() => collectCommits('no-such-ref..HEAD', repo), /git log failed/u)
     assert.throws(() => collectCommits('--all', repo), /invalid revision range/u)
+  })
+
+  it('collects every commit message in one batched git log call', () => {
+    const first = '1'.repeat(40)
+    const second = '2'.repeat(40)
+    const merge = '3'.repeat(40)
+    const stdout = [
+      first, '', 'feat: add first file\n',
+      second, first, 'fix: update file contents\n\nClarify the value for downstream checks.\n',
+      merge, `${first} ${second}`, 'Merge branch feature\n',
+      '',
+    ].join('\0')
+    const calls: string[][] = []
+    const reader: GitReader = (args) => {
+      calls.push([...args])
+      return { ok: true, stdout, stderr: '' }
+    }
+    const commits = collectCommits('HEAD~3..HEAD', '/unused', reader)
+    assert.equal(calls.length, 1)
+    assert.deepEqual(calls[0]?.slice(0, 3), ['log', '-z', '--reverse'])
+    assert.ok(calls[0]?.includes('--parents'))
+    assert.ok(calls[0]?.includes('HEAD~3..HEAD'))
+    assert.equal(calls[0]?.at(-1), '--')
+    assert.deepEqual(commits.map((commit) => commit.sha), [first, second, merge])
+    assert.deepEqual(commits.map((commit) => commit.parents), [[], [first], [first, second]])
+    assert.match(commits[1]?.message ?? '', /^fix: update file contents\n\nClarify/u)
+    assert.equal(validateCommitMessage(commits[2]?.message ?? '').valid, false)
   })
 })
 

@@ -12,16 +12,19 @@ node .dsh/scripts/game-studio.mjs config resolve --keys a,b
 
 The command:
 
-- exits 0;
+- exits 0 on a successful resolution, and exits 2 for usage errors such as an unknown requested key;
 - prints one `key: value (source)` line per requested key;
 - accepts a comma-separated `--keys` list and may be called again for other keys;
 - resolves the same precedence chain the upstream helper documented.
 
-Related commands: `config get <path>` prints one resolved value; `config resolve-code-root` and
-`config resolve-test-root` print the resolved engine roots or the validation reason; `rigor`
-prints the rigor level. Derived `--keys` labels include `gate_level`, `engine_values`,
-`specialists`, `review_gate`, `perf_budgets`, `input_methods` and `engine_row`. See the project
-README for the complete CLI contract.
+Related commands: `config get <path>` prints one resolved value; `config validate` reports
+unknown keys, wrong shapes, invalid enum values and out-of-range values without changing
+resolution; `config explain <path>` lists the local, base, legacy, rigor and default candidates
+and marks the winning source; `config resolve-code-root` and `config resolve-test-root` print the
+resolved engine roots or the validation reason; `config rigor` prints the rigor level. Add
+`--json` to any of these commands for a structured result. Derived `--keys` labels include
+`gate_level`, `engine_values`, `specialists`, `review_gate`, `perf_budgets`, `input_methods` and
+`engine_row`. See the project README for the complete CLI contract.
 
 ## Skills run it themselves
 
@@ -78,9 +81,11 @@ degradations:
 | Missing local file | local step skipped, no error |
 | Locked key in `project.local.yaml` | ignored and named on `notes:` |
 
-A wrong-shaped value (a list where a scalar belongs) resolves empty without a note; check the
-shape when a setting appears ignored. `/project-settings` shows the value that is actually in
-effect.
+A wrong-shaped value (a list where a scalar belongs) resolves empty without a note. Run
+`config validate` to report unknown keys, wrong shapes, invalid enums and out-of-range values with
+file and line, or `config explain <path>` to see which candidate won and which were ignored. The
+validator recognizes `features.guard_audit` and its `on|off|true|false|yes|no|1|0` values.
+`/project-settings` shows the value that is actually in effect.
 
 ## Why not inject at session start
 

@@ -7,7 +7,7 @@
 
 ## Skill Summary
 
-`/architecture-review` is an Opus-tier skill that checks whether the whole body
+`/architecture-review` is a skill that checks whether the whole body
 of architectural decisions covers the game's design. It extracts technical
 requirements (TR-IDs) from every GDD, maps each one to the ADRs that cover it
 in a traceability matrix, detects cross-ADR conflicts, orders ADRs by

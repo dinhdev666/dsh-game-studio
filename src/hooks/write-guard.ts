@@ -9,7 +9,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { resolveCodeRoot } from '../config/engine.js'
-import { loadStudioConfig, LOCALLY_OVERRIDABLE, STUDIO_ENUMS, type StudioProjectConfig } from '../config/studio-config.js'
+import { LOCALLY_OVERRIDABLE, STUDIO_ENUMS, type StudioProjectConfig } from '../config/studio-config.js'
+import { cachedStudioConfig } from './config-cache.js'
 import { intendedMutationPaths } from './targets.js'
 import { asRecord, relativeToWorkspace, type StudioWorkspace } from './workspace.js'
 import type { HookAgentLike } from './types.js'
@@ -253,7 +254,7 @@ export function writeGuardAdvisories(workspace: StudioWorkspace, exec: { readonl
   if (snapshots.length === 0) return []
   let config: StudioProjectConfig
   try {
-    config = loadStudioConfig(workspace.root)
+    config = cachedStudioConfig(workspace.root)
   } catch {
     return []
   }

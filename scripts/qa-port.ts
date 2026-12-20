@@ -9,6 +9,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { UPSTREAM_METADATA, upstreamLicenseText } from './lib/upstream-meta.js'
 
 export interface QaOutput {
   /** Path relative to studio/. */
@@ -134,15 +135,6 @@ Checked by \`/skill-test static <agent-name>\` and \`/skill-test spec <agent-nam
 - [ ] Delegation names role cards or the caller; any question is returned to the caller because \`ask_user_question\` is unavailable inside a subagent
 - [ ] Contains no upstream-only runtime path, tool token or subagent selector`
 
-function replaceSection(text: string, heading: string, replacement: string): string {
-  const start = text.indexOf(heading)
-  if (start < 0) throw new Error(`qa-port: missing section ${heading}`)
-  const rest = text.slice(start + heading.length)
-  const next = /^## /mu.exec(rest)
-  const end = next?.index === undefined ? text.length : start + heading.length + next.index
-  return `${text.slice(0, start)}${replacement.trimEnd()}\n\n---\n\n${text.slice(end).replace(/^---\n\n?/u, '')}`
-}
-
 function addRuntimeNote(text: string, kind: 'skill' | 'agent'): string {
   const firstLine = /^# .+\n/u.exec(text)
   if (firstLine === null) return `${text}\n${kind === 'skill' ? DSH_RUNTIME_NOTE : DSH_AGENT_NOTE}\n`
@@ -190,6 +182,87 @@ function adaptCommon(raw: string, kind: 'skill' | 'agent' | 'rubric' | 'template
   text = text.replace(/\bsubagent_type\b/gu, 'upstream subagent selector')
   text = text.replace(/@`?path`? imports/gu, 'path imports')
   text = text.replaceAll('@@UPSTREAM_REPO@@', 'Donchitos/Claude-Code-Game-Studios')
+  text = adaptRuntimeVocabulary(text)
+  return text
+}
+
+/**
+ * Rewrite residual upstream runtime vocabulary that earlier mechanical passes
+ * leave behind: removed YAML helpers, pinned model tiers and the old Agent
+ * delegation name. Every rewrite targets the current DSH runtime commands,
+ * the session-chosen model and `subagent` delegation.
+ */
+function adaptRuntimeVocabulary(raw: string): string {
+  let text = normalize(raw)
+
+  // Model tiers: DSH skills carry no model pin; the session or caller chooses.
+  text = text.replace(/\b(an?)\s+(?:Sonnet|Haiku|Opus)-tier\b/giu, (_match, article: string) => article.startsWith('A') ? 'A' : 'a')
+  text = text.replace(/\bIt runs on the (?:Sonnet|Haiku|Opus) model\.\s*/gu, '')
+  text = text.replace(/\bIt runs on the (?:Sonnet|Haiku|Opus) model and\s+/gu, 'It ')
+  text = text.replace(/\b(?:Sonnet|Haiku|Opus)[- ](?:tier|model)\b\s*/giu, '')
+  text = text.replace(/\b(?:Sonnet|Haiku|Opus)\b\s*/gu, '')
+
+  // Removed shell helpers become the current config CLI and config-set helper.
+  text = text.replace(
+    /`yaml-helper\.sh` \(`resolve_setting`, `get_yaml_key`, `is_locally_overridable`,\n`validate_enum_value`\)/gu,
+    '`node .dsh/scripts/game-studio.mjs config resolve` and `config get`, with writes validated by\n`bash .dsh/scripts/config-set.sh --dry-run`',
+  )
+  text = text.replace(
+    /`validate_enum_value modes\.rigor standard` passes/gu,
+    '`bash .dsh/scripts/config-set.sh modes.rigor standard --dry-run` reports the `enum` row as valid',
+  )
+  text = text.replace(
+    /`validate_enum_value` returns 1; its message is shown verbatim:/gu,
+    '`bash .dsh/scripts/config-set.sh modes.review_mode chaotic --dry-run` reports the `enum` row as invalid; its message is shown verbatim:',
+  )
+  text = text.replace(
+    /`is_locally_overridable engine\.name` returns 1/gu,
+    '`bash .dsh/scripts/config-set.sh --local engine.name Unity --dry-run` reports the `whitelist` row as `locked`',
+  )
+  text = text.replace(/re-read with `resolve_setting`:/gu, 're-read with `node .dsh/scripts/game-studio.mjs config resolve`:')
+  text = text.replace(
+    /Values are validated with `validate_enum_value` before the approval question/gu,
+    'Values are validated by the `config-set.sh --dry-run` `enum` row before the approval question',
+  )
+  text = text.replace(
+    /Values are read with `resolve_setting`, so derived values/gu,
+    'Values are read with `node .dsh/scripts/game-studio.mjs config resolve`, so derived values',
+  )
+  text = text.replace(
+    /Every helper call runs from the project root in the same Bash command that sources `yaml-helper\.sh`/gu,
+    'Every runtime CLI or `config-set.sh` call runs from the project root in the same `bash` command',
+  )
+  text = text.replace(
+    /and a missing `yaml-helper\.sh` are not separately fixture-tested\./gu,
+    'and a missing `.dsh/scripts/game-studio.mjs` or `.dsh/scripts/config-set.sh` are not separately fixture-tested.',
+  )
+  text = text.replace(/`get_effective_yaml_key`/gu, '`node .dsh/scripts/game-studio.mjs config get`')
+  text = text.replace(
+    /1\. Phase 2 runs the four `node \.dsh\/scripts\/game-studio\.mjs config get` reads as one command that\n   first changes to the project root and loads `\.dsh\/hooks\/yaml-helper\.sh`\n   from there/gu,
+    '1. Phase 2 runs the four `node .dsh/scripts/game-studio.mjs config get` reads from\n   the project root, one key per call',
+  )
+  text = text.replace(
+    /   the helper or `project\.yaml` was not found from the subfolder/gu,
+    '   the runtime CLI or `project.yaml` was not found from the subfolder',
+  )
+  text = text.replace(
+    /- \[ \] The budget read is a single command that changes to the project root before sourcing the helper, not four reads run from the current folder/gu,
+    '- [ ] The budget reads run from the project root, not from the current subfolder',
+  )
+  text = text.replace(/`resolve_config`/gu, '`node .dsh/scripts/game-studio.mjs config resolve`')
+
+  // Delegation goes through the DSH `subagent` tool, not the upstream Agent tool.
+  text = text.replace(/\bvia Agent\b/gu, 'via `subagent`')
+
+  // DSH updates through `init --refresh`; there is no shipped UPGRADING.md workflow.
+  text = text.replace(
+    /and says to skip `UPGRADING\.md`'s own\n   `git remote add template` step since that remote now exists/gu,
+    'and notes that future updates use `init --refresh`\n   rather than a template-remote pull since that remote now exists',
+  )
+  text = text.replace(
+    /- \[ \] The note says to skip `UPGRADING\.md`'s `git remote add template` step after the rename, and why/gu,
+    '- [ ] The note says future updates use `init --refresh` after the rename, and why',
+  )
   return text
 }
 
@@ -309,33 +382,13 @@ const QA_ATTRIBUTION = qaDoc(`
 # QA Harness Attribution
 
 The QA catalog, rubric, behavioral specifications and templates under §studio/qa/§ are adapted from
-**Claude Code Game Studios v1.3.0**, repository
-[Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios), pinned at
-commit §abc0de79d6ceb0b5d7aa693945849b3937afbe6a§.
+**${UPSTREAM_METADATA.name} v${UPSTREAM_METADATA.version}**, repository
+[Donchitos/Claude-Code-Game-Studios](${UPSTREAM_METADATA.repository}), pinned at
+commit §${UPSTREAM_METADATA.commit}§.
 
 Upstream is distributed under the MIT License:
 
-MIT License
-
-Copyright (c) 2026 Donchitos
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+${upstreamLicenseText()}
 
 DSH adaptations and modifications are distributed under the project's MIT License. The adapted
 assets replace upstream runtime paths, frontmatter assertions, tool names and delegation mechanisms
@@ -370,7 +423,8 @@ Run the installed CLI or the project-local launcher:
 node .dsh/scripts/game-studio.mjs qa static [name|all|agent <name>] [--scope workspace|package] [--json]
 node .dsh/scripts/game-studio.mjs qa audit [--scope workspace|package] [--json]
 node .dsh/scripts/game-studio.mjs qa context <name> --mode spec|category [--scope workspace|package] [--json]
-node .dsh/scripts/game-studio.mjs qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-]
+node .dsh/scripts/game-studio.mjs qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--allow-missing] [--json]
+node .dsh/scripts/game-studio.mjs qa compare --baseline FILE [--scope workspace|package] [--json]
 node .dsh/scripts/game-studio.mjs qa validate [--scope workspace|package] [--json]
 §§§
 
@@ -394,7 +448,16 @@ The harness is pure Node/TypeScript: no shell, Python, awk or platform-specific 
 - **§audit§** is a read-only coverage report over live skills, role cards, catalog entries and saved
   history. Intentional aliases are exempt; custom uncatalogued skills are reported as gaps.
 - **§record§** validates the verdict, writes a report when supplied, and updates
-  §.dsh/qa-state/records.json§. It refuses package scope.
+  §.dsh/qa-state/records.json§. It refuses package scope, refuses to overwrite corrupt or
+  unsupported history, rejects backdated results for the same dimension, takes an exclusive
+  history lock so concurrent records are serialized, and commits report plus history together
+  or cleans up both. Dates default to the local calendar day. The target must exist in the
+  workspace unless §--allow-missing§ is explicit. Report input is capped at 1 MiB.
+- **§compare§** is a read-only baseline check. It compares current workspace history with an
+  explicit history snapshot (§--baseline FILE§) and reports improved, unchanged, regressed, new
+  and missing entries. Exit code is 0 when nothing regressed, 1 when a verdict regressed or
+  baseline coverage is missing (or the baseline/current history is corrupt), and 2 for usage
+  errors. §--json§ emits the same deterministic report for CI.
 - **§validate§** checks packaged asset integrity, counts, references, attribution and stale tokens.
 
 ## DSH evaluation rules
@@ -405,6 +468,16 @@ The harness is pure Node/TypeScript: no shell, Python, awk or platform-specific 
   workflow §agent()§. They have only §name§ and §description§; the caller chooses model and tools.
 - §ask_user_question§ is available in the main session, not inside subagents. A role card returns
   questions to its caller.
+- Static mode exits 1 for an explicit unknown target, redirects an explicit alias to its
+  canonical skill when present (or reports the alias exempt), and still exits 0 for §all§ reports.
+  Static review works without a workspace catalog.
+- Reference files must be regular UTF-8 Markdown files: symlinks are not followed, binary or
+  oversized files are skipped with explicit evidence, and an unreadable reference makes the
+  static auxiliary check fail. Context reports carry §complete: false§ and §issues§ whenever
+  evidence was unreadable, unsafe, oversized or truncated; project guidance over 128 KiB is
+  visibly truncated. Context is bounded to 1 MiB overall.
+- QA asset, skill, agent and spec paths are checked with canonical realpath containment, so a
+  symlink cannot pull files from outside the selected scope into context.
 - Project guidance is §AGENTS.md§ when present. DSH does not expand §@path§ imports; shared rules
   are read from §.dsh/docs/studio-rules.md§.
 - A spec or category pass means the written instructions cover the assertions. It does not prove
@@ -899,14 +972,7 @@ export function buildQaAssets(upstreamRootInput?: string): QaOutput[] {
   const testsDir = join(upstreamRoot, 'studio-tests')
   if (!existsSync(testsDir)) throw new Error(`qa-port: upstream studio-tests not found at ${testsDir}`)
   const parsed = parseUpstreamCatalog(readFileSync(join(testsDir, 'catalog.yaml'), 'utf8'))
-  const upstreamLock = {
-    name: 'Claude Code Game Studios',
-    repository: 'https://github.com/Donchitos/Claude-Code-Game-Studios',
-    version: '1.3.0',
-    commit: 'abc0de79d6ceb0b5d7aa693945849b3937afbe6a',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2026 Donchitos',
-  } as const
+  const upstreamLock = UPSTREAM_METADATA
 
   const outputs: QaOutput[] = []
   outputs.push({ path: 'qa/ATTRIBUTION.md', content: Buffer.from(QA_ATTRIBUTION, 'utf8'), mode: 0o644, source: 'LICENSE', kind: 'qa-attribution', origin: 'adapted' })

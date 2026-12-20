@@ -9,8 +9,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { loadStudioConfig } from '../config/studio-config.js'
 import { scalarAt } from '../config/yaml.js'
+import { cachedStudioConfig, preferenceSources } from './config-cache.js'
 
 export const UPDATE_REPOSITORY = 'dinhdev666/dsh-game-studio'
 export const UPDATE_CHECK_INTERVAL_SECONDS = 86400
@@ -42,8 +42,8 @@ function cacheFile(options: UpdateOptions): string {
 export function updatesEnabled(root: string, env: Readonly<Record<string, string | undefined>> = process.env): boolean {
   if (env.CI !== undefined && env.CI.length > 0) return false
   try {
-    const config = loadStudioConfig(root)
-    for (const source of [config.local, config.base]) {
+    const config = cachedStudioConfig(root)
+    for (const source of preferenceSources(config)) {
       if (source?.exists !== true) continue
       const value = scalarAt(source.data, 'updates.check')
       if (value === 'false') return false

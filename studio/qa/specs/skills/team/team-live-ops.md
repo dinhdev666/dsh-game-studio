@@ -63,12 +63,12 @@ Fixture defaults.
 
 **Expected behavior:**
 1. Before any spawn, one line announces the active set for `team.size: studio`
-2. Phase 1: Spawns `live-ops-designer` via Agent; receives season brief with scope, content list, and retention mechanic; presents to user
+2. Phase 1: Spawns `live-ops-designer` via `subagent`; receives season brief with scope, content list, and retention mechanic; presents to user
 3. ask_user_question: user approves Phase 1 output before Phase 2 begins
-4. Phase 2: Spawns `narrative-director` via Agent; reads the Phase 1 season brief; produces narrative framing document (theme, story hook, lore connections); presents to user
+4. Phase 2: Spawns `narrative-director` via `subagent`; reads the Phase 1 season brief; produces narrative framing document (theme, story hook, lore connections); presents to user
 5. Phase 3 and 4 (parallel): Spawns `economy-designer` and `analytics-engineer` simultaneously via two `subagent` calls before waiting for either result; economy-designer reads `design/live-ops/economy-rules.md`
 6. Phase 5: Spawns `narrative-director` and `writer` in parallel to produce in-game narrative text and player-facing copy; both read Phase 2 narrative framing doc
-7. Phase 6: Spawns `community-manager` via Agent; reads season brief, economy design, and narrative framing; produces communication calendar with draft copy
+7. Phase 6: Spawns `community-manager` via `subagent`; reads season brief, economy design, and narrative framing; produces communication calendar with draft copy
 8. Phase 7: Collects all phase outputs; presents consolidated season plan summary including economy health check, analytics readiness, ethics review against `design/live-ops/ethics-policy.md`, and open questions
 9. ask_user_question: user approves the full season plan
 10. Orchestrator compiles the three documents and asks via ask_user_question "May I write the season plan to `design/live-ops/seasons/…`?" covering `S2_[name].md`, `S2_[name]_analytics.md` and `S2_[name]_comms.md`; writes only on approval

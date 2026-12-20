@@ -301,7 +301,7 @@ Fixture defaults.
 - [ ] A declined write ends with BLOCKED
 - [ ] No director gates are invoked
 - [ ] Ends with the Phase 3 next steps (`/sprint-plan`, `/tech-debt report`); at workflow `minimal` the sprint step becomes "add them to the brief's build order"
-- [ ] Resolves `automation` and `workflow` through `resolve_config`
+- [ ] Resolves `automation` and `workflow` through `node .dsh/scripts/game-studio.mjs config resolve`
 
 ---
 

@@ -53,6 +53,10 @@ runtime guarantee.
 - The native equivalents cover the read guard; commit validation; protected-branch and release
   advisories; write, registry, asset and skill-change advisories; destructive-shell and secret-path
   protection; git activity, compaction and checkpoint archiving; and bounded session orientation.
+  An opt-in guard decision audit (`features.guard_audit` or `DSH_GAME_STUDIO_GUARD_AUDIT`) can
+  append JSON Lines allow/deny/warn records with stable codes and shell-command digests to
+  `production/session-logs/guard-audit.jsonl`; it is off by default and logging never changes a
+  guard decision.
   Windows-only toast notifications and the upstream statusline JSON protocol are not reproduced:
   DSH owns notifications and status display. Tool advisories are appended to the model-visible
   result after a successful call because DSH's pre-execute allow decision cannot carry a warning.
@@ -60,9 +64,10 @@ runtime guarantee.
   particular upstream hook name, event, JSON schema or exit code exists in DSH. The upstream hook
   documents are retained as historical reference with a banner saying so.
 - `.dsh/hooks/yaml-helper.sh` does not exist. Configuration is resolved by the Node CLI:
-  `node .dsh/scripts/game-studio.mjs config resolve --keys <comma-list>`. It exits 0 and prints
-  `key: value (source)` lines. The upstream-derived shell helpers remain under `.dsh/scripts/`
-  for deterministic file work; they are not hooks and are invoked explicitly with `bash`.
+  `node .dsh/scripts/game-studio.mjs config resolve --keys <comma-list>`. On success it exits 0
+  and prints `key: value (source)` lines; usage errors such as an unknown requested key exit 2.
+  The upstream-derived shell helpers remain under `.dsh/scripts/` for deterministic file work;
+  they are not hooks and are invoked explicitly with `bash`.
 
 ## Instructions live in AGENTS.md, not CLAUDE.md
 
@@ -87,9 +92,9 @@ runtime guarantee.
   overrides and the legacy text mirrors where upstream documented them.
 - Skills resolve settings with the Node CLI, not by sourcing a shell library:
   `node .dsh/scripts/game-studio.mjs config resolve --keys a,b`. Related subcommands are
-  `config get <path>`, `config resolve-code-root`, `config resolve-test-root`,
-  `config rigor` and `rigor`; see the project README for the
-  complete command contract.
+  `config get <path>`, `config validate`, `config explain <path>`, `config resolve-code-root`,
+  `config resolve-test-root` and `config rigor`. JSON output is available with `--json` on each
+  command; see the project README for the complete command contract and exit codes.
 - `/project-settings` uses the CLI for reads and the copied `.dsh/scripts/config-set.sh` for
   validated writes. `log_decision` and `is_always_ask_category` are conventions described in
   `automation-modes.md`, not shell functions: append the decision-log entry with the normal file

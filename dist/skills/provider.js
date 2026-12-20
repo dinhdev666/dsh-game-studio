@@ -1,10 +1,10 @@
 /**
  * Native DSH skill provider for the packaged DSH Game Studio catalog.
  */
-import { readFile, readdir } from 'node:fs/promises';
+import { open, readFile, readdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { STUDIO_ID, STUDIO_LAUNCHER, STUDIO_MARKER, toPosixPath } from '../paths.js';
-import { parseSkillDocument } from './frontmatter.js';
+import { parseSkillDocument, parseSkillFrontmatter, readFrontmatterPrefix } from './frontmatter.js';
 export const STUDIO_PROVIDER_NAME = STUDIO_ID;
 /**
  * Packaged skills sit below a user's project and user skills and alongside
@@ -27,6 +27,23 @@ function locatorOf(candidate) {
 function isInside(root, candidate) {
     const rel = relative(root, candidate);
     return rel !== '' && !rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel);
+}
+function isMissingFile(error) {
+    return typeof error === 'object' && error !== null && error.code === 'ENOENT';
+}
+async function hasBodyContent(handle, offset, size) {
+    const buffer = Buffer.allocUnsafe(4096);
+    let position = offset;
+    while (position < size) {
+        const length = Math.min(buffer.length, size - position);
+        const { bytesRead } = await handle.read(buffer, 0, length, position);
+        if (bytesRead <= 0)
+            break;
+        if (/\S/u.test(buffer.subarray(0, bytesRead).toString('utf8')))
+            return true;
+        position += bytesRead;
+    }
+    return false;
 }
 /**
  * Build a compact, platform-aware runtime note for skills served directly from
@@ -54,24 +71,8 @@ export function createStudioSkillProvider(options) {
     const providerName = options.providerName ?? STUDIO_PROVIDER_NAME;
     const rank = options.rank ?? STUDIO_SKILL_RANK;
     const logger = options.logger;
-    async function readCandidate(directory) {
-        const path = join(directory, SKILL_FILE);
-        if (!isInside(root, directory) || !isInside(root, path))
-            return undefined;
-        let raw;
-        try {
-            raw = await readFile(path, 'utf8');
-        }
-        catch {
-            return undefined;
-        }
-        const parsed = parseSkillDocument(raw);
-        if (!parsed.ok) {
-            logger?.warn(`dsh-game-studio: skipped ${path}: ${parsed.reason}`);
-            return undefined;
-        }
-        const { frontmatter } = parsed;
-        const candidate = {
+    function candidateOf(frontmatter, path, directory) {
+        return {
             name: frontmatter.name,
             description: frontmatter.description,
             ...(frontmatter.whenToUse === undefined ? {} : { whenToUse: frontmatter.whenToUse }),
@@ -86,7 +87,64 @@ export function createStudioSkillProvider(options) {
             rank,
             locator: { directory, path },
         };
-        return { candidate, content: parsed.body };
+    }
+    async function readCandidate(directory) {
+        const path = join(directory, SKILL_FILE);
+        if (!isInside(root, directory) || !isInside(root, path))
+            return { ok: false, incomplete: false };
+        let raw;
+        try {
+            raw = await readFile(path, 'utf8');
+        }
+        catch (error) {
+            if (!isMissingFile(error))
+                logger?.warn(`dsh-game-studio: cannot read ${path}: ${String(error)}`);
+            return { ok: false, incomplete: !isMissingFile(error) };
+        }
+        const parsed = parseSkillDocument(raw);
+        if (!parsed.ok) {
+            logger?.warn(`dsh-game-studio: skipped ${path}: ${parsed.reason}`);
+            return { ok: false, incomplete: false };
+        }
+        const candidate = candidateOf(parsed.frontmatter, path, directory);
+        return { ok: true, candidate, content: parsed.body };
+    }
+    async function readCandidateHeader(directory) {
+        const path = join(directory, SKILL_FILE);
+        if (!isInside(root, directory) || !isInside(root, path))
+            return { ok: false, incomplete: false };
+        let raw;
+        let hasContent = true;
+        try {
+            const handle = await open(path, 'r');
+            try {
+                raw = await readFrontmatterPrefix(handle);
+                const fileBytes = (await handle.stat()).size;
+                const prefixBytes = Buffer.byteLength(raw, 'utf8');
+                if (fileBytes <= prefixBytes)
+                    hasContent = false;
+                else
+                    hasContent = await hasBodyContent(handle, prefixBytes, fileBytes);
+            }
+            finally {
+                await handle.close();
+            }
+        }
+        catch (error) {
+            if (!isMissingFile(error))
+                logger?.warn(`dsh-game-studio: cannot read ${path}: ${String(error)}`);
+            return { ok: false, incomplete: !isMissingFile(error) };
+        }
+        const parsed = parseSkillFrontmatter(raw);
+        if (!parsed.ok) {
+            logger?.warn(`dsh-game-studio: skipped ${path}: ${parsed.reason}`);
+            return { ok: false, incomplete: false };
+        }
+        if (!hasContent) {
+            logger?.warn(`dsh-game-studio: skipped ${path}: empty skill body`);
+            return { ok: false, incomplete: false };
+        }
+        return { ok: true, candidate: candidateOf(parsed.frontmatter, path, directory), content: '' };
     }
     async function list(options) {
         if (aborted(options?.signal))
@@ -100,16 +158,19 @@ export function createStudioSkillProvider(options) {
             return { candidates: [], complete: false };
         }
         const candidates = [];
+        let complete = true;
         for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
             if (!entry.isDirectory())
                 continue;
             if (aborted(options?.signal))
                 return { candidates, complete: false };
-            const record = await readCandidate(join(root, entry.name));
-            if (record !== undefined)
+            const record = await readCandidateHeader(join(root, entry.name));
+            if (record.ok)
                 candidates.push(record.candidate);
+            else if (record.incomplete)
+                complete = false;
         }
-        return { candidates, complete: true };
+        return { candidates, complete };
     }
     async function get(candidate, options = {}) {
         if (aborted(options.signal))
@@ -118,7 +179,7 @@ export function createStudioSkillProvider(options) {
         if (locator === undefined)
             return undefined;
         const record = await readCandidate(locator.directory);
-        if (record === undefined)
+        if (!record.ok)
             return undefined;
         const content = `${runtimePreamble(packageRoot, record.candidate.name)}\n\n${record.content}\n`;
         return { ...record.candidate, content };

@@ -8,7 +8,8 @@
  */
 import type { HooksHost, StudioHookOptions } from './types.js';
 export type * from './types.js';
-export { compileRuleGlob, expandBraces, formatRuleAdvisory, matchStudioRules, matchesRuleGlob, parseRuleDocument, RULE_ADVISORY_TAG, } from './rules.js';
+export { clearHookRuleCache, compileRuleGlob, compileRuleGlobDetailed, expandBraces, formatRuleAdvisory, matchStudioRules, matchesRuleGlob, parseRuleDocument, RULE_ADVISORY_TAG, RULE_BRACE_EXPANSION_LIMIT, } from './rules.js';
+export type { CompiledRuleGlob } from './rules.js';
 export { findGitSafetyViolation, findGitCommandInvocations, findShellAdvisoryMessages } from './shell.js';
 export type { GitCommandInvocation, GitSafetyViolation, GitViolationKind, ShellFlavor, ShellGuardContext } from './shell.js';
 export { STUDIO_MARKER_RELATIVE, STUDIO_RULES_RELATIVE } from './workspace.js';
@@ -23,6 +24,9 @@ export { buildOrientation } from './orientation.js';
 export { appendCompactionLog, archiveSessionState } from './session-state.js';
 export { isNewerVersion, readUpdateCache, refreshUpdateCache, resetUpdateRefreshState, updateNotice, updatesEnabled, UPDATE_REPOSITORY } from './updates.js';
 export type { UpdateOptions } from './updates.js';
+export { cachedStudioConfig, clearHookConfigCache, preferenceSources } from './config-cache.js';
+export { GUARD_AUDIT_ENV, GUARD_AUDIT_MAX_BYTES, GUARD_AUDIT_RELATIVE, guardAuditDigest, guardAuditSettings, recordGuardDecision } from './guard-audit.js';
+export type { GuardAuditDecision, GuardAuditEvent, GuardAuditOptions, GuardAuditSettings } from './guard-audit.js';
 /** Machine-readable description of every native hook this module installs. */
 export declare const STUDIO_HOOK_CAPABILITIES: readonly [{
     readonly id: "rule-advisories";
@@ -49,9 +53,9 @@ export declare const STUDIO_HOOK_CAPABILITIES: readonly [{
     readonly id: "sensitive-path-guard";
     readonly kind: "pre-action-guard";
     readonly events: readonly ["tools/pre-execute"];
-    readonly tools: readonly ["read", "write", "edit", "apply_patch", "str_replace_editor"];
+    readonly tools: readonly ["read", "write", "edit", "apply_patch", "str_replace_editor", "grep", "search"];
     readonly scope: "initialized-project";
-    readonly summary: "Denies reading or modifying .env* secret files and denies text-tool edits of .uasset/.umap binary assets.";
+    readonly summary: "Denies reading, viewing, searching or modifying .env* secret files (including case variants and symlink aliases; .env.example and .env.sample are allowed) and denies text-tool edits of .uasset/.umap binary assets.";
 }, {
     readonly id: "generated-runtime-guard";
     readonly kind: "pre-action-guard";
@@ -119,6 +123,13 @@ export declare const STUDIO_HOOK_CAPABILITIES: readonly [{
     readonly events: readonly ["agent/created", "agent/turn-stopping"];
     readonly scope: "initialized-project";
     readonly summary: "Logs a compaction marker when a session resumes from compaction and archives changed session-state checkpoints and git activity at root-agent turn end, honoring features.session_state. Never deletes active.md.";
+}, {
+    readonly id: "guard-decision-audit";
+    readonly kind: "lifecycle-log";
+    readonly events: readonly ["tools/pre-execute", "tools/post-execute"];
+    readonly tools: readonly ["read", "write", "edit", "apply_patch", "str_replace_editor", "bash", "pwsh", "grep", "search"];
+    readonly scope: "initialized-project";
+    readonly summary: "When features.guard_audit is on, appends opt-in JSON Lines guard decisions with stable codes and command digests to production/session-logs/guard-audit.jsonl, bounded and rotated; disabled by default.";
 }];
 /**
  * Register native studio hooks on a DSH host context.
