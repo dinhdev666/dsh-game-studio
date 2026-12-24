@@ -1,6 +1,6 @@
 {
   "name": "dsh-game-studio",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "AI-assisted game development studio for DeepSeek Harness, combining adaptable studio workflows and native DSH guardrails with a foundation for independent features.",
   "license": "MIT",
   "author": "Phạm Văn Định",
@@ -47,7 +47,7 @@
     "check": "pnpm run typecheck && pnpm run typecheck:scripts && pnpm run test && pnpm run verify:content && pnpm run verify:package"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.4",
+    "dsh": "^0.4.0-alpha.1",
     "node": ">=22"
   },
   "packageManager": "pnpm@12.29.0",

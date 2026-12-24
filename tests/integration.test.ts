@@ -22,6 +22,7 @@ import type { HostContext, SkillProvider } from '../src/dsh.js'
 import { isReadonlyArray, useTemporaryDirectories } from './helpers.js'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const PACKAGE_VERSION = (JSON.parse(readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8')) as { version: string }).version
 const temporary = useTemporaryDirectories()
 
 describe('built plugin bundle', () => {
@@ -98,7 +99,7 @@ describe('compiled CLI and copied project runtime', () => {
     const first = spawnSync(process.execPath, [cli, 'init', '--target', target, '--json'], { encoding: 'utf8' })
     assert.equal(first.status, 0, first.stderr)
     const result = JSON.parse(first.stdout) as { copied: string[]; version: string; alreadyInitialized: boolean }
-    assert.equal(result.version, '1.3.0')
+    assert.equal(result.version, PACKAGE_VERSION)
     assert.equal(result.alreadyInitialized, false)
     assert.ok(result.copied.length > 500, `expected packaged studio files, got ${result.copied.length}`)
     assert.ok(existsSync(join(target, '.dsh', 'skills', 'start', 'SKILL.md')))

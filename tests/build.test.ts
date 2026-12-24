@@ -41,6 +41,11 @@ describe('shared project metadata', () => {
     assert.ok(readme.includes('## License and attribution'))
   })
 
+  it('declares the DSH 0.4 release line supported by the plugin runtime', () => {
+    const manifest = loadPackageManifest(ROOT)
+    assert.equal(manifest.engines.dsh, '^0.4.0-alpha.1')
+  })
+
   it('packs the third-party notice with the distributable files', () => {
     const result = spawnSync('pnpm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
     assert.equal(result.status, 0, result.stderr)
