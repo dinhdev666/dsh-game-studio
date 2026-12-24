@@ -30,8 +30,8 @@ machine-wide copy of studio files.
 
 ## Requirements
 
-- DeepSeek Harness `0.3.0-rc.4` or a compatible `0.3.x` release (declared as
-  `^0.3.0-rc.4`).
+- DeepSeek Harness `0.4.0-alpha.1` or a compatible `0.4.x` release (declared as
+  `^0.4.0-alpha.1`).
 - Node.js 22 or newer for the plugin runtime and CLI.
 - pnpm for developing this repository. Do not use npm here.
 - Some upstream-derived studio helpers are POSIX shell scripts. Those helpers
