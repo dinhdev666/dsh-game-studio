@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "name": "opengame",
+    "repository": "https://github.com/nexu-io/opengame",
+    "version": "0.0.1",
+    "commit": "8b497f8fa76efedcfa763bd20bb793b12366e5a9",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2026 the opengame contributors"
+  },
+  "skills": [
+    {
+      "name": "opengame-game",
+      "source": "skills-v2/game",
+      "references": 20
+    },
+    {
+      "name": "opengame-publish",
+      "source": "skills-v2/publish",
+      "references": 6
+    }
+  ],
+  "kits": [
+    "vendor",
+    "arcade-2d/kits"
+  ]
+}

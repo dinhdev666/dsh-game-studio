@@ -287,6 +287,8 @@ function contextText(workspace: StudioWorkspace, options: StudioHookOptions): st
     `This workspace is initialized for DSH Game Studio (\`${STUDIO_MARKER}\`).`,
     '- Follow project rules in `.dsh/rules/*.md`; matching path-scoped rules are attached after file edits.',
     `- Studio skills live in \`.dsh/skills/<name>/SKILL.md\`; guides are in \`.dsh/docs/\`; run studio helpers through \`node ${STUDIO_LAUNCHER}\`.`,
+    '- For any game-development request, use the `router` skill when choosing among engine, discipline, genre and workflow skills.',
+    `- Verify browser games with \`node ${STUDIO_LAUNCHER} game check <dir>\`; write/verify provenance with \`game provenance <dir> --write\`.`,
     '- Studio guards protect generated `.dsh/runtime/` files, refuse unsafe shell actions, and warn on write, registry, asset and commit findings.',
     `- Project root: ${workspace.root}`,
   ]

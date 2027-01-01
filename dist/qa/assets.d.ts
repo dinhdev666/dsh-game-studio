@@ -24,6 +24,12 @@ export interface QaEnvironment {
 }
 export declare function toPosix(path: string): string;
 export declare function isValidQaTargetName(name: string): boolean;
+/**
+ * Skills supplied by the adapted awesome-gamedev-agent-skills and opengame
+ * reference catalogs. They ship their own trigger/catalog validation and are
+ * outside the Claude Code Game Studios QA spec catalog.
+ */
+export declare function referenceSkillNames(env: QaEnvironment): Set<string>;
 /** Resolve the selected runtime scope. Workspace is preferred after initialization. */
 export declare function resolveQaEnvironment(options: {
     readonly packageRoot: string;

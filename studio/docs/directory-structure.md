@@ -6,7 +6,7 @@
 ├── project.yaml                 # Machine-readable project config (source of truth)
 ├── project.local.yaml           # Personal overrides (gitignored)
 ├── .dsh/                        # Initialized studio runtime
-│   ├── skills/                  # 78 skills and their references
+│   ├── skills/                  # 163 skills and their references
 │   ├── agents/                  # 49 role cards and README
 │   ├── rules/                   # 14 path-scoped rules and INDEX.md
 │   ├── docs/                    # Guides, templates, studio rules

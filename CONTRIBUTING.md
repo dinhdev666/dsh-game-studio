@@ -41,7 +41,7 @@ squash title. Third-party actions are pinned to full reviewed commit SHAs. CI
 rejects a committed `dist/` runtime that differs from a fresh build and a
 generated `studio/` tree or `upstream.lock.json` that differs from the generator.
 
-Regenerating content needs the ignored pinned upstream checkout:
+Regenerating content needs the ignored pinned reference checkouts:
 
 ```sh
 pnpm run upstream:checkout
@@ -49,8 +49,10 @@ pnpm run generate:studio
 pnpm run check:generated
 ```
 
-`upstream:checkout` fetches the commit declared in
-`scripts/lib/upstream-meta.ts` into `refers/Claude-Code-Game-Studios/`.
+`upstream:checkout` fetches the Claude Code Game Studios commit declared in
+`scripts/lib/upstream-meta.ts` into `refers/Claude-Code-Game-Studios/` and the
+two reference commits into `refers/awesome-gamedev-agent-skills/` and
+`refers/opengame/`.
 `generate:studio` stages and validates the new files before swapping them into
 place; `check:generated` is read-only and exits nonzero on any missing, changed
 or extra generated file or lock drift. `pnpm run verify:content` still works
@@ -177,9 +179,11 @@ DSH event or service contract, cite the running contract or source you checked.
 
 ## Content changes
 
-The studio catalog is generated from Claude Code Game Studios. Do not hand-edit
-generated files under `studio/`, including `studio/qa/` and `studio/scaffold/`;
-update the transformation in `scripts/port-upstream.ts` or `scripts/qa-port.ts`,
+The studio catalog is generated from Claude Code Game Studios,
+awesome-gamedev-agent-skills and opengame. Do not hand-edit generated files
+under `studio/`, including `studio/qa/`, `studio/awesome/`, `studio/opengame/`,
+`studio/kits/` and `studio/scaffold/`; update the transformation in
+`scripts/port-upstream.ts`, `scripts/port-awesome.ts`, `scripts/port-opengame.ts` or `scripts/qa-port.ts`,
 then run:
 
 ```sh
@@ -191,7 +195,8 @@ node dist/cli.js qa validate
 ```
 
 The generated catalog, QA harness and project scaffold are adapted from
-Claude Code Game Studios. The adapted QA harness is packaged under `studio/qa/`
+Claude Code Game Studios; reference skills, router, trigger data and runtime kits
+are adapted from awesome-gamedev-agent-skills and opengame. The adapted QA harness is packaged under `studio/qa/`
 and keeps its full upstream MIT notice in `studio/qa/ATTRIBUTION.md`; the
 package-root `THIRD_PARTY_NOTICES.md` reproduces the full upstream MIT notice
 for all adapted skills, role cards, rules, templates, helper scripts, QA harness
@@ -199,8 +204,8 @@ and project scaffold. QA catalog, rubric, specs and templates are adapted data,
 not targets for hand edits. Mutable QA history is written only to
 `.dsh/qa-state/` after explicit user approval.
 
-Keep project documentation focused on DSH Game Studio and its upstream,
-Claude Code Game Studios. DSH Game Studio is an independent project that also
+Keep project documentation focused on DSH Game Studio and its upstream
+references: Claude Code Game Studios, awesome-gamedev-agent-skills and opengame. DSH Game Studio is an independent project that also
 develops its own DSH-first features; do not describe it as only a port or add
 references to unrelated projects.
 

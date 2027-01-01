@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
-  loadQaCatalog, QA_AGENT_CATEGORIES, QA_SKILL_CATEGORIES, readRubricSection, resolveInside, toPosix,
+  loadQaCatalog, QA_AGENT_CATEGORIES, QA_SKILL_CATEGORIES, readRubricSection, referenceSkillNames, resolveInside, toPosix,
   type QaEnvironment,
 } from './assets.js'
 import { QA_LIMITS } from './limits.js'
@@ -188,8 +188,9 @@ export function validateQaAssets(env: QaEnvironment): QaValidationReport {
   if (env.scope === 'package') {
     const liveSkills = listSkillNames(env.skillsDir)
     const liveAgents = listAgentNames(env.agentsDir)
+    const referenceSkills = referenceSkillNames(env)
     for (const name of liveSkills) {
-      if (!names.has(name) && !aliasNames.has(name)) add('target-coverage', 'studio/skills', `packaged skill ${name} is not catalogued`)
+      if (!names.has(name) && !aliasNames.has(name) && !referenceSkills.has(name)) add('target-coverage', 'studio/skills', `packaged skill ${name} is not catalogued`)
     }
     for (const name of liveAgents) if (!names.has(name)) add('target-coverage', 'studio/agents', `packaged role card ${name} is not catalogued`)
     for (const name of names) {

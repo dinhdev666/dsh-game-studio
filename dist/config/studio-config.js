@@ -101,6 +101,7 @@ const KEY_ALIASES = {
     'modes.workflow': 'workflow',
     'modes.story_granularity': 'story_granularity',
     'platform.cert_tier': 'cert_tier',
+    goal: 'project.goal',
 };
 const GATE_LEVEL_DEFAULTS = {
     logic: 'blocking',
@@ -119,6 +120,7 @@ const CONFIG_LABELS = [
     ['qa.level', 'qa.level'],
     ['team.size', 'team.size'],
     ['project.stage', 'project.stage'],
+    ['project.goal', 'project.goal'],
 ];
 const DERIVED_CONFIG_LABELS = [
     'automation_always_ask',

@@ -7,9 +7,9 @@ foundation for independent, DSH-first features.
 
 The studio catalog adapts
 [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios)
-v1.3.0. DSH Game Studio is an independent project and is not limited to
-upstream parity: native capabilities and original features can evolve on their
-own release cycle.
+v1.3.0, [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)
+3.1 (main) and [opengame](https://github.com/nexu-io/opengame) game-production
+and runtime materials. DSH Game Studio is an independent project and is not limited to upstream parity: native capabilities and original features can evolve on their own release cycle.
 
 The documentation and studio runtime are in English. Plugin Manager metadata
 is localized for every language DSH ships with, plus Vietnamese. This is a
@@ -20,12 +20,13 @@ machine-wide copy of studio files.
 
 | Area | Included |
 |---|---|
-| Skills | 78 studio skills, from onboarding and brainstorming through implementation, production, QA and release |
+| Skills | 163 studio skills: 78 Claude Code Game Studios workflows plus 82 awesome-gamedev-agent-skills skills, the `router`, and `opengame-game` and `opengame-publish` |
 | Role cards | 49 specialist prompts for design, art, audio, narrative, engineering, QA, production, release and live operations |
 | Rules | 14 path-scoped rule documents with a generated index |
 | Studio docs | Templates, director gates, engine and genre references, workflow guides, and 60 project-facing reference documents |
 | Studio QA | Adapted catalog, quality rubric, 124 behavioral specs and templates, driven by `/skill-test` and `/skill-improve` through the native `qa` CLI |
-| Runtime | Native DSH skill provider, project-local initializer with a read-only integrity `doctor`, Node configuration resolver with validation, explanation and JSON output, `qa` CLI with baseline comparison, and project-scoped guardrails with an opt-in guard decision audit |
+| Reference libraries | awesome-gamedev-agent-skills router, Game Loop, Web Game Playtest, Game Visuals, Game Feel, Create Game Assets, Save Systems, engine/discipline/genre/workflow skills, 412 trigger prompts, runtime helpers; opengame browser-game craft handbooks, publishing guides, offline Three.js runtime helpers and arcade-2d kits |
+| Runtime | Native DSH skill provider, project-local initializer with a read-only integrity `doctor`, Node configuration resolver with validation, explanation and JSON output, `qa` CLI with baseline comparison and trigger-eval coverage, native game verification and provenance commands, and project-scoped guardrails with an opt-in guard decision audit |
 | Presentation | Localized plugin metadata for German, English, Spanish, French, Japanese, Portuguese, Russian, Vietnamese and Simplified Chinese, plus an original 36×36 controller icon in the DSH blue gradient family |
 
 ## Requirements
@@ -39,6 +40,10 @@ machine-wide copy of studio files.
   and Linux. On Windows, use Git Bash or WSL for those helpers. The plugin's
   own skill provider, workspace initializer, CLI, configuration resolver, QA
   harness and guardrails are cross-platform Node code.
+- Optional reference helpers use Python 3.10+ (engine checkers and image tools), or
+  a project-local Playwright installation for `web-game-playtest`; the Game Loop
+  journal helper is a zero-dependency Node port. Missing optional tools are
+  reported by each helper and do not break the plugin runtime.
 
 ## Install
 
@@ -176,7 +181,7 @@ as slash commands and through the `skill` tool. Common entry points:
 | `/gate-check`, `/project-stage-detect`, `/next-step` | Check progress and choose the next studio action |
 | `/skill-test static`, `/skill-test audit`, `/skill-improve` | Lint and audit the studio catalog, bundle semantic review context, and run the measured improvement loop |
 
-All 78 packaged skills are available through the native provider before a
+All 163 packaged skills are available through the native provider before a
 workspace is initialized. Initialization also copies them to `.dsh/skills`;
 DSH project skills take precedence over the packaged runtime copies.
 
@@ -269,6 +274,7 @@ node dist/cli.js qa audit
 node dist/cli.js qa context skill-test --mode category --json
 node dist/cli.js qa validate
 node dist/cli.js qa compare --baseline .dsh/qa-state/records.json --json
+node dist/cli.js qa triggers --scope package --json
 ```
 
 `static` and `audit` are deterministic Node checks. `context` bundles a target,
@@ -296,6 +302,53 @@ intentional redirect aliases (`help`, `settings`, `changelog`) are reported as
 exempt. Spec and category review read written instructions and do not prove
 runtime behavior. The full upstream MIT notice for the adapted harness is in
 `.dsh/qa/ATTRIBUTION.md`.
+
+`qa triggers` validates the 412 adapted awesome-gamedev-agent-skills trigger prompts
+offline: unique ids, prompt/kind/expected shape, known target skills, and at least
+three should-trigger prompts plus one near-miss per catalogued skill. It does not
+call a model or record a verdict; use it to check coverage before scoring a judge.
+
+## Reference libraries and game verification
+
+The generated catalog combines three pinned reference projects. Claude Code Game
+Studios supplies the studio process layer (skills, role cards, rules, templates,
+project scaffold and QA harness). awesome-gamedev-agent-skills supplies engine,
+discipline, genre and workflow skills plus the `router`, `game-loop`,
+`web-game-playtest`, `game-visuals`, `game-feel`, `create-game-assets`,
+`save-systems` and store-publishing guides. opengame supplies the host-neutral
+browser-game production workflow, craft handbooks, multi-channel publishing
+guidance, and offline Three.js and arcade-2d runtime kits.
+
+All 163 skills are flattened into `.dsh/skills/<name>/` and served by the native
+DSH provider. Their bundled references, scripts and assets stay beside each
+skill. awesome and opengame Claude/Codex plugin manifests, site generators and
+hosted OpenMotion/OpenDesign services are not shipped. Reference metadata,
+trigger evals, provenance and license notices live under `.dsh/awesome/` and
+`.dsh/opengame/`; runtime kits live under `.dsh/kits/opengame/`. The `router`
+skill is named in workspace context so DSH sessions can route game-development
+requests without a Claude SessionStart hook.
+
+Game Loop's checkpoint/journal helper is ported to Node at
+`.dsh/skills/game-loop/scripts/game_loop.mjs`; it keeps the `start`, `keep`,
+`discard`, `status`, `export` and `finish` actions, pass budgets, snapshots,
+fingerprints and web-report validation. `web-game-playtest` ships its Node
+Playwright runner and browser-plan reference; install Playwright in the game
+project when using it.
+
+DSH-native verification replaces opengame's hosted game service:
+
+```sh
+node .dsh/scripts/game-studio.mjs game check prototypes/my-game --strict --json
+node .dsh/scripts/game-studio.mjs game provenance prototypes/my-game --write --json
+```
+
+`game check` validates a browser-game directory offline (missing `index.html`,
+external dependencies, missing local assets, direct ad-channel SDK calls,
+unrewarded ad flows, lifecycle pairing, `window.__omGame.runSelfTests`, cover,
+`game.json` and `tuning.json`). It returns `0` when no error remains, `1` on
+findings, and `2` for usage errors. `game provenance` hashes regular files into
+`provenance.json`; `--write` updates it atomically, and without `--write` it
+verifies an existing manifest.
 
 ## Native DSH guardrails
 
@@ -366,6 +419,9 @@ dsh-game-studio qa context <name> --mode spec|category [--scope workspace|packag
 dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--root DIR] [--json] [--allow-missing]
 dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]
 dsh-game-studio qa validate [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio qa triggers [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio game check [DIR] [--strict] [--json]
+dsh-game-studio game provenance [DIR] [--write] [--json]
 ```
 
 Examples:
@@ -382,6 +438,8 @@ node dist/cli.js config explain modes.rigor --root /path/to/game --json
 node dist/cli.js config rigor --root /path/to/game --json
 node dist/cli.js config resolve-code-root --root /path/to/game --json
 node dist/cli.js qa compare --root /path/to/game --baseline baseline-records.json --json
+node dist/cli.js game check /path/to/game/prototypes/my-game --json
+node dist/cli.js game provenance /path/to/game/prototypes/my-game --write --json
 ```
 
 `init` exits `0` on success, `2` for usage errors, and `1` for runtime or
@@ -427,6 +485,12 @@ initialization marker when no package manifest is present.
   existing files are never overwritten. `.dsh/` stays the managed runtime tree.
 - The adapted QA harness uses `studio/qa/` as read-only packaged assets and
   keeps mutable history in `.dsh/qa-state/`. It requires neither Python nor awk.
+- awesome and opengame content is adapted to DSH: `.claude/` paths become `.dsh/`,
+  host installers and Claude/Codex manifests are dropped, bundled script paths
+  become explicit `.dsh/skills/<name>/scripts/...` paths, and broken upstream
+  repository links are neutralized. Source provenance and Apache-2.0 notices
+  ship in `THIRD_PARTY_NOTICES.md`, `LICENSES/Apache-2.0.txt` and `.dsh/awesome/`
+  and `.dsh/opengame/`.
 - No files are written to `$DSH_HOME` by installation. The only global effect
   is the plugin row and the skill catalog it registers; the optional update
   cache lives under the user's cache directory, not in a project or `$DSH_HOME`.
@@ -467,6 +531,15 @@ The generated docs are honest about upstream-only mechanisms. See
   deterministic; `qa spec` and `qa category` are semantic reviews performed by
   the model from bundled context and never execute the skill under review.
   Saved results are self-reported evidence, not proof of runtime behavior.
+- awesome and opengame reference content keeps its original engine versions and
+  optional-tool assumptions. Python checkers, engine CLI tools, Playwright,
+  Pillow and platform SDKs are not bundled by the plugin; install them in the
+  game project when a selected skill needs them. Hosted media generation,
+  market publishing, MCP servers and OpenMotion/OpenDesign applications are not
+  ported: use local/procedural assets and manual publishing handoffs.
+- opengame runtime kits include Three.js and third-party helper files with their
+  licenses under `.dsh/kits/opengame/`; binary 3D catalogs and hosted template
+  services are intentionally not bundled.
 - Configuration and the native QA harness use Node rather than Python. Some
   optional copied POSIX helpers still rely on bash, awk, Python, jq, browsers
   or engine toolchains; their own output reports missing optional tools.
@@ -512,9 +585,10 @@ and the verifiers check the lock and packaged manifest against them. Package
 release metadata is read from `package.json` by package verification instead of
 being duplicated in scripts.
 
-`upstream:checkout` fetches that exact commit into the ignored
-`refers/Claude-Code-Game-Studios/` directory. Both `generate:studio` and its
-read-only `check:generated` mode need that checkout; a fresh clone without it
+`upstream:checkout` fetches all pinned reference commits into the ignored
+`refers/Claude-Code-Game-Studios/`, `refers/awesome-gamedev-agent-skills/` and
+`refers/opengame/` directories. Both `generate:studio` and its
+read-only `check:generated` mode need those checkouts; a fresh clone without them
 can still run `verify:content` from the packaged manifest. `generate:studio`
 stages every generated file and the lock in a sibling directory, verifies byte
 counts and hashes, then swaps `studio/` and `upstream.lock.json` into place,
@@ -558,13 +632,14 @@ versions from `package.json`.
 | `src/paths.ts` | Package paths, shared workspace constants and manifest version lookup |
 | `src/skills/` | Native skill provider and frontmatter validation |
 | `src/config/` | YAML subset reader, config resolver, engine table and root validation |
-| `src/qa/` | Native static, audit, context, record, baseline comparison, validation and shared QA limits |
+| `src/qa/` | Native static, audit, context, record, baseline comparison, trigger validation, validation and shared QA limits |
+| `src/game/` | Native browser-game contract verifier and provenance manifest writer |
 | `src/workspace/` | Initialization, refresh planning and pruning, markers, status and read-only `doctor` integrity checks |
 | `src/hooks/` | Native DSH event guardrails, read/write/commit checks, orientation, updates, session archive and opt-in guard decision audit |
 | `src/cli.ts` | Node command-line interface |
-| `scripts/` | Upstream content and QA generators, verification scripts and shared helpers under `scripts/lib/` |
+| `scripts/` | Upstream content and QA generators, awesome/opengame adapters, verification scripts and shared helpers under `scripts/lib/`; authored Node helpers under `scripts/authored/` |
 | `dist/` | Committed compiled runtime used by Git URL installs |
-| `studio/` | Generated packaged studio content, `qa/` harness assets and `scaffold/` project files |
+| `studio/` | Generated packaged studio content, `qa/` harness assets, `awesome/` and `opengame/` metadata, `kits/` runtime helpers and `scaffold/` project files |
 | `tests/` | Node test suites and shared temporary-directory helper |
 | `locale/*.json`, `icon.svg` | Localized Plugin Manager metadata and artwork |
 
@@ -575,4 +650,4 @@ contribution workflow.
 
 MIT. Copyright (c) 2026 Phạm Văn Định.
 
-This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. Studio skills, role cards, rules, templates, helper scripts and the QA harness are adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors. The full upstream MIT notice covering all adapted material ships with the package in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The adapted QA harness also retains its notice in `studio/qa/ATTRIBUTION.md`, packaged as `.dsh/qa/ATTRIBUTION.md` in initialized projects.
+This project is independent of, and not affiliated with, Donchitos/Claude-Code-Game-Studios. Studio skills, role cards, rules, templates, helper scripts and the QA harness are adapted from Donchitos/Claude-Code-Game-Studios (MIT), copyright Donchitos and contributors. Reference skills, router, trigger data, runtime kits and game-production craft references are adapted from awesome-gamedev-agent-skills (Apache-2.0), copyright Abhishek Barali and contributors, and opengame (Apache-2.0). The full third-party notice covering all adapted material ships with the package in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); the Apache-2.0 license text is in [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt). The adapted QA harness also retains its notice in `studio/qa/ATTRIBUTION.md`, packaged as `.dsh/qa/ATTRIBUTION.md` in initialized projects.

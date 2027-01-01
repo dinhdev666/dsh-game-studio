@@ -1,6 +1,7 @@
 /** Native DSH Game Studio QA harness public API. */
 
 export { runQaCli, type QaCliOptions } from './cli.js'
+export { validateTriggerEvals, type TriggerKind, type TriggerPrompt, type TriggerValidationReport } from './triggers.js'
 export {
   defaultQaHistory, findCatalogEntry, inspectQaHistory, inspectQaHistoryFile, isInside, isValidQaTargetName, loadQaCatalog, loadQaHistory,
   loadQaText, parseQaHistoryValue, QA_AGENT_CATEGORIES, QA_ASSET_DIR,

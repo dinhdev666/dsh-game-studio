@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "name": "awesome-gamedev-agent-skills",
+    "repository": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+    "version": "3.1.0+unreleased",
+    "commit": "1963ef1e45628f2e7ade9acf23ef5f2cb09c0c74",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors"
+  },
+  "counts": {
+    "skills": 82,
+    "router": 1,
+    "total": 83
+  },
+  "skills": [
+    {
+      "name": "ai-behavior-trees-utility-ai",
+      "category": "disciplines",
+      "source": "skills/disciplines/ai-behavior-trees-utility-ai/SKILL.md"
+    },
+    {
+      "name": "audio-design",
+      "category": "disciplines",
+      "source": "skills/disciplines/audio-design/SKILL.md"
+    },
+    {
+      "name": "bevy-ecs",
+      "category": "other-engines",
+      "source": "skills/other-engines/bevy-ecs/SKILL.md"
+    },
+    {
+      "name": "camera-systems",
+      "category": "disciplines",
+      "source": "skills/disciplines/camera-systems/SKILL.md"
+    },
+    {
+      "name": "card-game",
+      "category": "genres",
+      "source": "skills/genres/card-game/SKILL.md"
+    },
+    {
+      "name": "create-game-assets",
+      "category": "disciplines",
+      "source": "skills/disciplines/create-game-assets/SKILL.md"
+    },
+    {
+      "name": "defold-core",
+      "category": "other-engines",
+      "source": "skills/other-engines/defold-core/SKILL.md"
+    },
+    {
+      "name": "dialogue-systems",
+      "category": "disciplines",
+      "source": "skills/disciplines/dialogue-systems/SKILL.md"
+    },
+    {
+      "name": "ebitengine-game",
+      "category": "ebitengine",
+      "source": "skills/ebitengine/ebitengine-game/SKILL.md"
+    },
+    {
+      "name": "fps-shooter",
+      "category": "genres",
+      "source": "skills/genres/fps-shooter/SKILL.md"
+    },
+    {
+      "name": "game-ai",
+      "category": "disciplines",
+      "source": "skills/disciplines/game-ai/SKILL.md"
+    },
+    {
+      "name": "game-docs",
+      "category": "workflows",
+      "source": "skills/workflows/game-docs/SKILL.md"
+    },
+    {
+      "name": "game-feel",
+      "category": "disciplines",
+      "source": "skills/disciplines/game-feel/SKILL.md"
+    },
+    {
+      "name": "game-jam",
+      "category": "workflows",
+      "source": "skills/workflows/game-jam/SKILL.md"
+    },
+    {
+      "name": "game-loop",
+      "category": "workflows",
+      "source": "skills/workflows/game-loop/SKILL.md"
+    },
+    {
+      "name": "game-ui-ux",
+      "category": "disciplines",
+      "source": "skills/disciplines/game-ui-ux/SKILL.md"
+    },
+    {
+      "name": "game-visuals",
+      "category": "disciplines",
+      "source": "skills/disciplines/game-visuals/SKILL.md"
+    },
+    {
+      "name": "godot-2d-movement",
+      "category": "godot",
+      "source": "skills/godot/godot-2d-movement/SKILL.md"
+    },
+    {
+      "name": "godot-3d-essentials",
+      "category": "godot",
+      "source": "skills/godot/godot-3d-essentials/SKILL.md"
+    },
+    {
+      "name": "godot-animation",
+      "category": "godot",
+      "source": "skills/godot/godot-animation/SKILL.md"
+    },
+    {
+      "name": "godot-audio",
+      "category": "godot",
+      "source": "skills/godot/godot-audio/SKILL.md"
+    },
+    {
+      "name": "godot-csharp",
+      "category": "godot",
+      "source": "skills/godot/godot-csharp/SKILL.md"
+    },
+    {
+      "name": "godot-export",
+      "category": "godot",
+      "source": "skills/godot/godot-export/SKILL.md"
+    },
+    {
+      "name": "godot-gdscript",
+      "category": "godot",
+      "source": "skills/godot/godot-gdscript/SKILL.md"
+    },
+    {
+      "name": "godot-gdscript-headless-testing",
+      "category": "godot",
+      "source": "skills/godot/godot-gdscript-headless-testing/SKILL.md"
+    },
+    {
+      "name": "godot-multiplayer",
+      "category": "godot",
+      "source": "skills/godot/godot-multiplayer/SKILL.md"
+    },
+    {
+      "name": "godot-nodes-scenes",
+      "category": "godot",
+      "source": "skills/godot/godot-nodes-scenes/SKILL.md"
+    },
+    {
+      "name": "godot-physics",
+      "category": "godot",
+      "source": "skills/godot/godot-physics/SKILL.md"
+    },
+    {
+      "name": "godot-resources",
+      "category": "godot",
+      "source": "skills/godot/godot-resources/SKILL.md"
+    },
+    {
+      "name": "godot-shaders",
+      "category": "godot",
+      "source": "skills/godot/godot-shaders/SKILL.md"
+    },
+    {
+      "name": "godot-signals-groups",
+      "category": "godot",
+      "source": "skills/godot/godot-signals-groups/SKILL.md"
+    },
+    {
+      "name": "godot-tilemap",
+      "category": "godot",
+      "source": "skills/godot/godot-tilemap/SKILL.md"
+    },
+    {
+      "name": "godot-ui-control",
+      "category": "godot",
+      "source": "skills/godot/godot-ui-control/SKILL.md"
+    },
+    {
+      "name": "input-systems",
+      "category": "disciplines",
+      "source": "skills/disciplines/input-systems/SKILL.md"
+    },
+    {
+      "name": "itch-publish",
+      "category": "workflows",
+      "source": "skills/workflows/itch-publish/SKILL.md"
+    },
+    {
+      "name": "level-design",
+      "category": "disciplines",
+      "source": "skills/disciplines/level-design/SKILL.md"
+    },
+    {
+      "name": "love2d-core",
+      "category": "other-engines",
+      "source": "skills/other-engines/love2d-core/SKILL.md"
+    },
+    {
+      "name": "performance-optimization",
+      "category": "disciplines",
+      "source": "skills/disciplines/performance-optimization/SKILL.md"
+    },
+    {
+      "name": "phaser-arcade-physics",
+      "category": "web-engines",
+      "source": "skills/web-engines/phaser-arcade-physics/SKILL.md"
+    },
+    {
+      "name": "phaser-core",
+      "category": "web-engines",
+      "source": "skills/web-engines/phaser-core/SKILL.md"
+    },
+    {
+      "name": "physics-tuning",
+      "category": "disciplines",
+      "source": "skills/disciplines/physics-tuning/SKILL.md"
+    },
+    {
+      "name": "pixijs-rendering",
+      "category": "web-engines",
+      "source": "skills/web-engines/pixijs-rendering/SKILL.md"
+    },
+    {
+      "name": "platformer",
+      "category": "genres",
+      "source": "skills/genres/platformer/SKILL.md"
+    },
+    {
+      "name": "procedural-gen",
+      "category": "disciplines",
+      "source": "skills/disciplines/procedural-gen/SKILL.md"
+    },
+    {
+      "name": "prototype-fast",
+      "category": "workflows",
+      "source": "skills/workflows/prototype-fast/SKILL.md"
+    },
+    {
+      "name": "puzzle",
+      "category": "genres",
+      "source": "skills/genres/puzzle/SKILL.md"
+    },
+    {
+      "name": "pygame-core",
+      "category": "other-engines",
+      "source": "skills/other-engines/pygame-core/SKILL.md"
+    },
+    {
+      "name": "roblox-characters",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-characters/SKILL.md"
+    },
+    {
+      "name": "roblox-datastores",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-datastores/SKILL.md"
+    },
+    {
+      "name": "roblox-luau",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-luau/SKILL.md"
+    },
+    {
+      "name": "roblox-networking",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-networking/SKILL.md"
+    },
+    {
+      "name": "roblox-physics",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-physics/SKILL.md"
+    },
+    {
+      "name": "roblox-simulator-economy",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-simulator-economy/SKILL.md"
+    },
+    {
+      "name": "roblox-studio-workflow",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-studio-workflow/SKILL.md"
+    },
+    {
+      "name": "roblox-ui",
+      "category": "other-engines",
+      "source": "skills/other-engines/roblox-ui/SKILL.md"
+    },
+    {
+      "name": "roguelike",
+      "category": "genres",
+      "source": "skills/genres/roguelike/SKILL.md"
+    },
+    {
+      "name": "router",
+      "category": "router",
+      "source": "router/SKILL.md"
+    },
+    {
+      "name": "rpg",
+      "category": "genres",
+      "source": "skills/genres/rpg/SKILL.md"
+    },
+    {
+      "name": "save-systems",
+      "category": "disciplines",
+      "source": "skills/disciplines/save-systems/SKILL.md"
+    },
+    {
+      "name": "shader-programming",
+      "category": "disciplines",
+      "source": "skills/disciplines/shader-programming/SKILL.md"
+    },
+    {
+      "name": "steam-publish",
+      "category": "workflows",
+      "source": "skills/workflows/steam-publish/SKILL.md"
+    },
+    {
+      "name": "survival-crafting",
+      "category": "genres",
+      "source": "skills/genres/survival-crafting/SKILL.md"
+    },
+    {
+      "name": "threejs-gltf-loading",
+      "category": "web-engines",
+      "source": "skills/web-engines/threejs-gltf-loading/SKILL.md"
+    },
+    {
+      "name": "threejs-materials-lighting",
+      "category": "web-engines",
+      "source": "skills/web-engines/threejs-materials-lighting/SKILL.md"
+    },
+    {
+      "name": "threejs-scene-setup",
+      "category": "web-engines",
+      "source": "skills/web-engines/threejs-scene-setup/SKILL.md"
+    },
+    {
+      "name": "tower-defense",
+      "category": "genres",
+      "source": "skills/genres/tower-defense/SKILL.md"
+    },
+    {
+      "name": "unity-animation",
+      "category": "unity",
+      "source": "skills/unity/unity-animation/SKILL.md"
+    },
+    {
+      "name": "unity-build-pipeline",
+      "category": "unity",
+      "source": "skills/unity/unity-build-pipeline/SKILL.md"
+    },
+    {
+      "name": "unity-build-size",
+      "category": "unity",
+      "source": "skills/unity/unity-build-size/SKILL.md"
+    },
+    {
+      "name": "unity-csharp-scripting",
+      "category": "unity",
+      "source": "skills/unity/unity-csharp-scripting/SKILL.md"
+    },
+    {
+      "name": "unity-input-system",
+      "category": "unity",
+      "source": "skills/unity/unity-input-system/SKILL.md"
+    },
+    {
+      "name": "unity-navmesh",
+      "category": "unity",
+      "source": "skills/unity/unity-navmesh/SKILL.md"
+    },
+    {
+      "name": "unity-physics",
+      "category": "unity",
+      "source": "skills/unity/unity-physics/SKILL.md"
+    },
+    {
+      "name": "unity-scriptableobjects",
+      "category": "unity",
+      "source": "skills/unity/unity-scriptableobjects/SKILL.md"
+    },
+    {
+      "name": "unity-tilemap-2d",
+      "category": "unity",
+      "source": "skills/unity/unity-tilemap-2d/SKILL.md"
+    },
+    {
+      "name": "unreal-behavior-trees",
+      "category": "unreal",
+      "source": "skills/unreal/unreal-behavior-trees/SKILL.md"
+    },
+    {
+      "name": "unreal-blueprints",
+      "category": "unreal",
+      "source": "skills/unreal/unreal-blueprints/SKILL.md"
+    },
+    {
+      "name": "unreal-cpp-gameplay",
+      "category": "unreal",
+      "source": "skills/unreal/unreal-cpp-gameplay/SKILL.md"
+    },
+    {
+      "name": "unreal-enhanced-input",
+      "category": "unreal",
+      "source": "skills/unreal/unreal-enhanced-input/SKILL.md"
+    },
+    {
+      "name": "unreal-niagara",
+      "category": "unreal",
+      "source": "skills/unreal/unreal-niagara/SKILL.md"
+    },
+    {
+      "name": "unreal-packaging",
+      "category": "unreal",
+      "source": "skills/unreal/unreal-packaging/SKILL.md"
+    },
+    {
+      "name": "visual-novel",
+      "category": "genres",
+      "source": "skills/genres/visual-novel/SKILL.md"
+    },
+    {
+      "name": "web-game-playtest",
+      "category": "web-engines",
+      "source": "skills/web-engines/web-game-playtest/SKILL.md"
+    }
+  ]
+}

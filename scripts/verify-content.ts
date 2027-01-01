@@ -27,7 +27,7 @@ const STUDIO = join(REPO_ROOT, 'studio')
 const UPSTREAM = process.env.DSH_GAME_STUDIO_UPSTREAM_DIR ?? join(REPO_ROOT, 'refers', 'Claude-Code-Game-Studios', '.claude')
 
 const EXPECTED = {
-  skills: 78,
+  skills: 163,
   agents: 49,
   rules: 14,
   scripts: 54,
@@ -348,6 +348,9 @@ function checkProjectScaffold(): void {
 
 function checkDocumentationLinks(): void {
   const files = new Map<string, string>()
+  for (const file of walk(STUDIO)) {
+    if (!file.startsWith('scaffold/') && !file.endsWith('.md')) files.set(file, '')
+  }
   for (const file of walk(STUDIO).filter((path) => path.endsWith('.md'))) {
     const text = readText(join(STUDIO, file), `studio/${file}`)
     if (text !== undefined) files.set(file, text)
@@ -532,10 +535,58 @@ function checkManifest(): void {
     for (const key of ['name', 'repository', 'version', 'commit', 'license', 'copyright'] as const) {
       if (upstream[key] !== lock[key]) fail(`studio/runtime-manifest.json: upstream.${key} does not match upstream.lock.json`)
     }
+    const manifestReferences = Array.isArray(manifest.references) ? manifest.references : []
+    if (JSON.stringify(manifestReferences) !== JSON.stringify(lock.references ?? [])) fail('studio/runtime-manifest.json: references do not match upstream.lock.json')
     if (lockText.includes('/Users/') || lockText.includes('/home/')) fail('upstream.lock.json: contains a local absolute path')
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     fail(message.startsWith('upstream.lock.json:') ? message : `upstream.lock.json: ${message}`)
+  }
+}
+
+function checkReferenceCatalogs(): void {
+  const readJson = (rel: string): unknown => {
+    const text = readText(join(STUDIO, rel), `studio/${rel}`)
+    if (text === undefined) return undefined
+    try { return JSON.parse(text) } catch (error) { fail(`studio/${rel}: invalid JSON (${error instanceof Error ? error.message : String(error)})`); return undefined }
+  }
+  const awesome = readJson('awesome/catalog.json') as { counts?: { skills?: number; router?: number; total?: number }; skills?: Array<{ name?: unknown }> } | undefined
+  if (awesome === undefined) fail('studio/awesome/catalog.json: missing')
+  else {
+    if (awesome.counts?.skills !== 82 || awesome.counts?.router !== 1 || awesome.counts?.total !== 83) fail('studio/awesome/catalog.json: unexpected awesome skill counts')
+    const listed = Array.isArray(awesome.skills) ? awesome.skills : []
+    if (listed.length !== 83) fail(`studio/awesome/catalog.json: expected 83 skill entries, found ${listed.length}`)
+    for (const entry of listed) {
+      const name = entry.name
+      if (typeof name !== 'string' || !existsSync(join(STUDIO, 'skills', name, 'SKILL.md'))) fail(`studio/awesome/catalog.json: skill ${String(name)} is missing`)
+    }
+  }
+  const triggers = readJson('awesome/triggers.json') as unknown
+  if (!Array.isArray(triggers)) fail('studio/awesome/triggers.json: must be an array')
+  else {
+    if (triggers.length !== 412) fail(`studio/awesome/triggers.json: expected 412 prompts, found ${triggers.length}`)
+    const ids = new Set<string>()
+    for (const [index, entry] of triggers.entries()) {
+      if (typeof entry !== 'object' || entry === null) { fail(`studio/awesome/triggers.json: entry ${index} is not an object`); continue }
+      const record = entry as Record<string, unknown>
+      if (typeof record.id !== 'string' || record.id.length === 0) fail(`studio/awesome/triggers.json: entry ${index} missing id`)
+      else if (ids.has(record.id)) fail(`studio/awesome/triggers.json: duplicate id ${record.id}`)
+      else ids.add(record.id)
+      if (typeof record.prompt !== 'string' || record.prompt.trim().length === 0) fail(`studio/awesome/triggers.json: entry ${index} missing prompt`)
+      if (typeof record.kind !== 'string' || !['should', 'near-miss', 'combo', 'none'].includes(record.kind)) fail(`studio/awesome/triggers.json: entry ${index} invalid kind`)
+      if (!Array.isArray(record.expected)) fail(`studio/awesome/triggers.json: entry ${index} expected must be an array`)
+    }
+  }
+  const opengame = readJson('opengame/catalog.json') as { skills?: Array<{ name?: unknown }> } | undefined
+  if (opengame === undefined) fail('studio/opengame/catalog.json: missing')
+  else {
+    for (const skill of ['opengame-game', 'opengame-publish']) {
+      if (!existsSync(join(STUDIO, 'skills', skill, 'SKILL.md'))) fail(`studio/skills/${skill}/SKILL.md: missing adapted opengame skill`)
+      if (!Array.isArray(opengame.skills) || !opengame.skills.some((entry) => entry.name === skill)) fail(`studio/opengame/catalog.json: missing ${skill}`)
+    }
+  }
+  for (const kit of ['kits/opengame/vendor/GameFeel.js', 'kits/opengame/arcade-2d/kits/OneHandInput.js']) {
+    if (!existsSync(join(STUDIO, kit))) fail(`studio/${kit}: missing adapted opengame runtime kit`)
   }
 }
 
@@ -564,6 +615,7 @@ function main(): void {
   checkInventoryCounts()
   checkRuntimeInstructions()
   checkManifest()
+  checkReferenceCatalogs()
   checkPlainContent()
 
   note('Allowed exceptions: historical .claude/ and subagent_type mentions in docs/dsh-differences.md, docs/hooks-reference.md and the verbatim upstream pages under docs/hooks-reference/; Claude Code Game Studios provenance lines; compat-inventory.sh detection tokens (a maintenance scanner, not runtime instructions); .claude/ source paths in runtime-manifest.json.')

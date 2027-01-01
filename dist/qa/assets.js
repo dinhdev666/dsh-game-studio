@@ -1,6 +1,6 @@
 /** Packaged QA asset loading and path resolution. */
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { QA_LIMITS } from './limits.js';
 import { resolveInside } from './paths.js';
 export { isInside, resolveInside } from './paths.js';
@@ -20,6 +20,36 @@ export function toPosix(path) {
 }
 export function isValidQaTargetName(name) {
     return QA_TARGET_SLUG.test(name);
+}
+/**
+ * Skills supplied by the adapted awesome-gamedev-agent-skills and opengame
+ * reference catalogs. They ship their own trigger/catalog validation and are
+ * outside the Claude Code Game Studios QA spec catalog.
+ */
+export function referenceSkillNames(env) {
+    const names = new Set();
+    const baseCandidates = [
+        dirname(env.skillsDir),
+        resolve(env.packageRoot, 'studio'),
+        env.packageRoot,
+    ];
+    const seen = new Set();
+    for (const base of baseCandidates) {
+        for (const catalog of ['awesome', 'opengame']) {
+            const path = join(base, catalog, 'catalog.json');
+            if (seen.has(path))
+                continue;
+            seen.add(path);
+            try {
+                const parsed = JSON.parse(readFileSync(path, 'utf8'));
+                for (const entry of parsed.skills ?? [])
+                    if (typeof entry.name === 'string')
+                        names.add(entry.name);
+            }
+            catch { /* catalog absent in minimal fixtures */ }
+        }
+    }
+    return names;
 }
 /** Resolve the selected runtime scope. Workspace is preferred after initialization. */
 export function resolveQaEnvironment(options) {

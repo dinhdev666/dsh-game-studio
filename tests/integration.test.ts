@@ -49,7 +49,7 @@ describe('built plugin bundle', () => {
     )
   })
 
-  it('registers all 78 packaged skills and native guardrails through apply()', async () => {
+  it('registers all 163 packaged skills and native guardrails through apply()', async () => {
     let provider: SkillProvider | undefined
     const listeners = new Set<() => void>()
     const context = {
@@ -76,11 +76,14 @@ describe('built plugin bundle', () => {
     assert.ok(!isReadonlyArray(listed))
     if (isReadonlyArray(listed)) return
     assert.equal(listed.complete, true)
-    assert.equal(listed.candidates.length, 78)
-    assert.equal(new Set(listed.candidates.map((candidate) => candidate.name)).size, 78)
+    assert.equal(listed.candidates.length, 163)
+    assert.equal(new Set(listed.candidates.map((candidate) => candidate.name)).size, 163)
     assert.ok(listed.candidates.some((candidate) => candidate.name === 'start'))
     assert.ok(listed.candidates.some((candidate) => candidate.name === 'prototype'))
     assert.ok(listed.candidates.some((candidate) => candidate.name === 'story-done'))
+    assert.ok(listed.candidates.some((candidate) => candidate.name === 'router'))
+    assert.ok(listed.candidates.some((candidate) => candidate.name === 'game-loop'))
+    assert.ok(listed.candidates.some((candidate) => candidate.name === 'opengame-game'))
     assert.equal(listeners.size, 5)
     const start = listed.candidates.find((candidate) => candidate.name === 'start')
     assert.ok(start !== undefined)
@@ -124,7 +127,7 @@ describe('compiled CLI and copied project runtime', () => {
     assert.equal(observed.initialized, true)
     assert.equal(observed.stage, 'unset')
     assert.equal(observed.rigor, 'minimal')
-    assert.equal(observed.skillsInstalled, 78)
+    assert.equal(observed.skillsInstalled, 163)
 
     const second = spawnSync(process.execPath, [cli, 'init', '--target', target, '--json'], { encoding: 'utf8' })
     assert.equal(second.status, 0, second.stderr)

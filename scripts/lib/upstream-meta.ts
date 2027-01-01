@@ -16,7 +16,36 @@ export interface UpstreamMetadata {
   readonly commit: string
   readonly license: string
   readonly copyright: string
+  readonly references?: readonly ReferenceMetadata[]
 }
+
+export interface ReferenceMetadata {
+  readonly name: string
+  readonly repository: string
+  readonly version: string
+  readonly commit: string
+  readonly license: string
+  readonly copyright: string
+}
+
+export const REFERENCE_METADATA: readonly ReferenceMetadata[] = Object.freeze([
+  {
+    name: 'awesome-gamedev-agent-skills',
+    repository: 'https://github.com/gamedev-skills/awesome-gamedev-agent-skills',
+    version: '3.1.0+unreleased',
+    commit: '1963ef1e45628f2e7ade9acf23ef5f2cb09c0c74',
+    license: 'Apache-2.0',
+    copyright: 'Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors',
+  },
+  {
+    name: 'opengame',
+    repository: 'https://github.com/nexu-io/opengame',
+    version: '0.0.1',
+    commit: '8b497f8fa76efedcfa763bd20bb793b12366e5a9',
+    license: 'Apache-2.0',
+    copyright: 'Copyright 2026 the opengame contributors',
+  },
+])
 
 export const UPSTREAM_METADATA: UpstreamMetadata = Object.freeze({
   name: 'Claude Code Game Studios',
@@ -25,6 +54,7 @@ export const UPSTREAM_METADATA: UpstreamMetadata = Object.freeze({
   commit: 'abc0de79d6ceb0b5d7aa693945849b3937afbe6a',
   license: 'MIT',
   copyright: 'Copyright (c) 2026 Donchitos',
+  references: REFERENCE_METADATA,
 })
 
 /** Full upstream license text, including the copyright line for the pinned release. */
@@ -76,7 +106,7 @@ export function parseUpstreamLock(text: string, label = 'upstream.lock.json'): U
     throw new Error(`${label}: invalid JSON (${error instanceof Error ? error.message : String(error)})`)
   }
   if (!isRecord(parsed)) throw new Error(`${label}: must be a JSON object`)
-  const metadata: UpstreamMetadata = {
+  const base = {
     name: requiredString(parsed, 'name', label),
     repository: requiredString(parsed, 'repository', label),
     version: requiredString(parsed, 'version', label),
@@ -84,6 +114,25 @@ export function parseUpstreamLock(text: string, label = 'upstream.lock.json'): U
     license: requiredString(parsed, 'license', label),
     copyright: requiredString(parsed, 'copyright', label),
   }
+  let references: ReferenceMetadata[] | undefined
+  if (parsed.references !== undefined) {
+    if (!Array.isArray(parsed.references)) throw new Error(`${label}: references must be an array`)
+    references = parsed.references.map((entry, index) => {
+      if (!isRecord(entry)) throw new Error(`${label}: references[${index}] must be an object`)
+      const reference: ReferenceMetadata = {
+        name: requiredString(entry, 'name', `${label} references[${index}]`),
+        repository: requiredString(entry, 'repository', `${label} references[${index}]`),
+        version: requiredString(entry, 'version', `${label} references[${index}]`),
+        commit: requiredString(entry, 'commit', `${label} references[${index}]`),
+        license: requiredString(entry, 'license', `${label} references[${index}]`),
+        copyright: requiredString(entry, 'copyright', `${label} references[${index}]`),
+      }
+      if (!/^[a-f0-9]{40}$/u.test(reference.commit)) throw new Error(`${label}: references[${index}].commit must be a full 40-character SHA`)
+      if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(reference.repository)) throw new Error(`${label}: references[${index}].repository must be a plain GitHub URL`)
+      return reference
+    })
+  }
+  const metadata: UpstreamMetadata = { ...base, ...(references === undefined ? {} : { references }) }
   if (!/^[a-f0-9]{40}$/u.test(metadata.commit)) throw new Error(`${label}: commit must be a full 40-character SHA`)
   if (metadata.license !== 'MIT') throw new Error(`${label}: license must be MIT`)
   if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(metadata.repository)) {

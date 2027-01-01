@@ -3,6 +3,8 @@
 DSH Game Studio is an independent, AI-assisted game development studio for DeepSeek Harness.
 Its foundation adapts Claude Code Game Studios v1.3.0 (MIT, Copyright (c) 2026 Donchitos):
 [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios).
+It also adapts skills and routing material from awesome-gamedev-agent-skills
+(Apache-2.0) and game-production and publishing material from opengame (Apache-2.0).
 DSH Game Studio is not affiliated with or endorsed by upstream. The adapted workflows, role
 cards, rules, templates and helper scripts keep their upstream meaning where DSH can express it.
 Native DSH capabilities and original features are developed by this project on its own release
@@ -23,6 +25,25 @@ cycle. This page lists every place where the adapted runtime contract differs fr
 - `Skill(name)` references became instructions to invoke the named skill through DSH's skill tool
   or to ask the user to run its slash command. There are no Claude subagent types, task-list
   tools or Claude permission grants in the generated skills.
+
+## Reference catalog and routing
+
+- The packaged catalog holds 163 skills: 78 adapted from Claude Code Game Studios, 82 plus the
+  `router` from awesome-gamedev-agent-skills, and `opengame-game` and `opengame-publish` from
+  opengame. All live flat under `studio/skills/<name>/` and are served by the native DSH skill
+  provider. awesome and opengame trigger/routing data and provenance live under
+  `.dsh/awesome/` and `.dsh/opengame/`.
+- DSH has no SessionStart hook to open a router automatically. The `router` skill is available
+  from the catalog, and workspace context points game-development requests at it. Use it when a
+  request spans engines, disciplines, genres or workflows.
+- Reference scripts are bundled beside their skills under `.dsh/skills/<name>/scripts/`. The
+  Game Loop journal helper is a native Node port (`game_loop.mjs`); Python 3.10+ is required only
+  for the optional Python checkers, and the browser playtest runner requires a project-local
+  Playwright installation. Channel publishing is a manual handoff: DSH never publishes on its own.
+- Native verification commands replace opengame's hosted game service:
+  `node .dsh/scripts/game-studio.mjs game check [DIR] [--strict] [--json]` checks the browser-game
+  contract, offline dependencies, ad-SDK rules, self-test hook, `game.json` and `tuning.json`;
+  `game provenance [DIR] [--write] [--json]` writes or verifies `provenance.json` hashes.
 
 ## Role cards instead of Claude subagent types
 
@@ -60,6 +81,8 @@ runtime guarantee.
   Windows-only toast notifications and the upstream statusline JSON protocol are not reproduced:
   DSH owns notifications and status display. Tool advisories are appended to the model-visible
   result after a successful call because DSH's pre-execute allow decision cannot carry a warning.
+  The upstream `validate-agent-artifact.sh` SubagentStop warning has no DSH event equivalent;
+  verify any artifact path named in a subagent prompt after the subagent returns.
 - The runtime pack calls these protections **studio guardrails**. It does not promise that a
   particular upstream hook name, event, JSON schema or exit code exists in DSH. The upstream hook
   documents are retained as historical reference with a banner saying so.

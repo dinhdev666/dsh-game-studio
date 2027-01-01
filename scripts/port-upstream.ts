@@ -21,6 +21,9 @@ import { sha256, toPosix, walkFiles } from './lib/fs-tree.js'
 import { checkOutputPlan, hasOutputDrift, writeOutputPlanTransactionally, type PlannedFile } from './lib/studio-output.js'
 import { UPSTREAM_METADATA, upstreamLockText } from './lib/upstream-meta.js'
 import { buildQaAssets } from './qa-port.js'
+import { buildAwesomeAssets } from './port-awesome.js'
+import { buildOpengameAssets } from './port-opengame.js'
+import { neutralizeUnresolvedLinks, normalizeReferenceText } from './lib/reference-content.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -32,6 +35,7 @@ const UPSTREAM_LOCK = UPSTREAM_METADATA
 
 const EXPECTED = {
   skills: 78,
+  totalSkills: 163,
   agents: 49,
   rules: 14,
   scripts: 54,
@@ -634,6 +638,8 @@ const DSH_DIFFERENCES = mdDoc(`
 DSH Game Studio is an independent, AI-assisted game development studio for DeepSeek Harness.
 Its foundation adapts Claude Code Game Studios v1.3.0 (MIT, Copyright (c) 2026 Donchitos):
 [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios).
+It also adapts skills and routing material from awesome-gamedev-agent-skills
+(Apache-2.0) and game-production and publishing material from opengame (Apache-2.0).
 DSH Game Studio is not affiliated with or endorsed by upstream. The adapted workflows, role
 cards, rules, templates and helper scripts keep their upstream meaning where DSH can express it.
 Native DSH capabilities and original features are developed by this project on its own release
@@ -654,6 +660,25 @@ cycle. This page lists every place where the adapted runtime contract differs fr
 - §Skill(name)§ references became instructions to invoke the named skill through DSH's skill tool
   or to ask the user to run its slash command. There are no Claude subagent types, task-list
   tools or Claude permission grants in the generated skills.
+
+## Reference catalog and routing
+
+- The packaged catalog holds 163 skills: 78 adapted from Claude Code Game Studios, 82 plus the
+  §router§ from awesome-gamedev-agent-skills, and §opengame-game§ and §opengame-publish§ from
+  opengame. All live flat under §studio/skills/<name>/§ and are served by the native DSH skill
+  provider. awesome and opengame trigger/routing data and provenance live under
+  §.dsh/awesome/§ and §.dsh/opengame/§.
+- DSH has no SessionStart hook to open a router automatically. The §router§ skill is available
+  from the catalog, and workspace context points game-development requests at it. Use it when a
+  request spans engines, disciplines, genres or workflows.
+- Reference scripts are bundled beside their skills under §.dsh/skills/<name>/scripts/§. The
+  Game Loop journal helper is a native Node port (§game_loop.mjs§); Python 3.10+ is required only
+  for the optional Python checkers, and the browser playtest runner requires a project-local
+  Playwright installation. Channel publishing is a manual handoff: DSH never publishes on its own.
+- Native verification commands replace opengame's hosted game service:
+  §node .dsh/scripts/game-studio.mjs game check [DIR] [--strict] [--json]§ checks the browser-game
+  contract, offline dependencies, ad-SDK rules, self-test hook, §game.json§ and §tuning.json§;
+  §game provenance [DIR] [--write] [--json]§ writes or verifies §provenance.json§ hashes.
 
 ## Role cards instead of Claude subagent types
 
@@ -691,6 +716,8 @@ runtime guarantee.
   Windows-only toast notifications and the upstream statusline JSON protocol are not reproduced:
   DSH owns notifications and status display. Tool advisories are appended to the model-visible
   result after a successful call because DSH's pre-execute allow decision cannot carry a warning.
+  The upstream §validate-agent-artifact.sh§ SubagentStop warning has no DSH event equivalent;
+  verify any artifact path named in a subagent prompt after the subagent returns.
 - The runtime pack calls these protections **studio guardrails**. It does not promise that a
   particular upstream hook name, event, JSON schema or exit code exists in DSH. The upstream hook
   documents are retained as historical reference with a banner saying so.
@@ -762,8 +789,9 @@ const DSH_RUNTIME = mdDoc(`
 # DSH Game Studio Runtime Guide
 
 A concise guide for a workspace initialized by DSH Game Studio, an AI-assisted game development
-studio for DeepSeek Harness. It combines workflows adapted from Claude Code Game Studios v1.3.0
-with native DSH capabilities and a foundation for independent features.
+studio for DeepSeek Harness. It combines workflows adapted from Claude Code Game Studios v1.3.0,
+awesome-gamedev-agent-skills and opengame with native DSH capabilities and a foundation for
+independent features.
 
 ## What is in the workspace
 
@@ -772,7 +800,7 @@ with native DSH capabilities and a foundation for independent features.
 - §AGENTS.md§ — the project's instruction file when present. DSH does not expand §@§ imports;
   the always-on studio rules are merged in §.dsh/docs/studio-rules.md§. §/setup-engine§ updates the
   engine reference line in §AGENTS.md§ when the file exists and reports when it does not.
-- §.dsh/skills/<name>/SKILL.md§ — 78 skills with their references and contracts. Invoke one with
+- §.dsh/skills/<name>/SKILL.md§ — 163 skills with their references and contracts. Invoke one with
   DSH's skill tool or its slash command. Read §.dsh/docs/skills-reference.md§ for the catalog.
 - §.dsh/agents/<name>.md§ — 49 role cards. They are prompts for delegation, not auto-loaded
   agents. See §.dsh/agents/README.md§.
@@ -784,6 +812,8 @@ with native DSH capabilities and a foundation for independent features.
   §bash .dsh/scripts/<name>.sh§ where a skill calls them. They are not hooks.
 - §.dsh/engines/§ and §.dsh/genres/§ — engine tables, Web starter assets and genre sheets.
 - §.dsh/scripts/game-studio.mjs§ — the Node runtime CLI installed by workspace initialization.
+- §.dsh/awesome/§ and §.dsh/opengame/§ — adapted reference catalog metadata, trigger evals,
+  provenance and offline runtime kits. The §router§ skill routes requests across all catalogs.
 
 ## Config resolution
 
@@ -806,6 +836,19 @@ reports unknown keys, wrong shapes, invalid enums and out-of-range values; §con
 shows each precedence candidate and the winner; §config resolve-code-root§ prints the game code
 root or reports why it is unresolved; §config rigor§ prints the current rigor level. Add §--json§
 to any of these commands for machine-readable output.
+
+Game verification commands are available after initialization:
+
+§§§bash
+node .dsh/scripts/game-studio.mjs game check prototypes/my-game --json
+node .dsh/scripts/game-studio.mjs game provenance prototypes/my-game --write --json
+node .dsh/scripts/game-studio.mjs qa triggers --scope workspace --json
+§§§
+
+§game check§ validates the browser-game contract offline (entry point, local assets, external
+dependencies, ad-SDK rules, §window.__omGame.runSelfTests§, §game.json§, §tuning.json§).
+§game provenance§ computes sha256 hashes and, with §--write§, updates §provenance.json§ atomically.
+§qa triggers§ validates the adapted trigger-eval coverage without calling a model.
 
 ## Working in a session
 
@@ -1470,7 +1513,7 @@ const DIRECTORY_STRUCTURE = mdDoc(`
 ├── project.yaml                 # Machine-readable project config (source of truth)
 ├── project.local.yaml           # Personal overrides (gitignored)
 ├── .dsh/                        # Initialized studio runtime
-│   ├── skills/                  # 78 skills and their references
+│   ├── skills/                  # 163 skills and their references
 │   ├── agents/                  # 49 role cards and README
 │   ├── rules/                   # 14 path-scoped rules and INDEX.md
 │   ├── docs/                    # Guides, templates, studio rules
@@ -2035,7 +2078,7 @@ const AUTHORED_SKILLS: Readonly<Record<string, string>> = {
 /** Replacements applied after the generic rewrite, keyed by upstream relative path. */
 const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp, string])[]>> = {
   'docs/skills-reference.md': [
-    ['75 slash commands organized by phase. Type `/` in DSH to access any of them.', "78 skills organized by phase. Invoke one with DSH's skill tool or its slash command."],
+    ['75 slash commands organized by phase. Type `/` in DSH to access any of them.', "163 skills organized by phase. Invoke one with DSH's skill tool or its slash command."],
   ],
   'docs/settings-guidance.md': [
     ['It is **not** a AGENTS.md import', 'It is **not** an AGENTS.md import'],
@@ -2046,6 +2089,9 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
     ['and no\n  pre-approved tool here does; a duration budget is therefore', 'and no\n  available read-only tool here reports it; a duration budget is therefore'],
   ],
   'skills/start/SKILL.md': [
+    ["a typed `/start` runs its turn on\nthis skill's own model, and the build must run on the session's (Phase 7).", 'the build runs on the current session model (Phase 7).'],
+    ['| `origin_url` | Contains `donchitos/claude-code-game-studios`, matched case-insensitively: the clone still points at the template repo, so a push or pull request would go there. A fork under another owner is the user\'s own |', '| `origin_url` | Upstream template-remote detection only; DSH Game Studio updates use `init --refresh`, not a template git remote. A fork under the user\'s own owner is their own. |'],
+    [/If `origin_url` pointed at the template repo, add:[\s\S]*?Suggest it; do not run it\./u, 'If `origin_url` points at the upstream template repository, tell the user that pushes would go there and that DSH Game Studio updates use `init --refresh`; let the user decide how to configure their own remote.'],
     ['Your clone\'s `origin` still points at the\nDSH Game Studio template repo, so a push or pull request would go there.', 'Your clone\'s `origin` still points at the\nupstream Claude Code Game Studios template repo, so a push or pull request would go there.'],
     ['`UPGRADING.md`\npulls updates from `template`; skip its own `git remote add template` step, since that remote now\nexists.', 'To pull template updates, reinstall the DSH Game Studio package or run\n`init --refresh` in the project; skip any separate `git remote add template` step, since that\nremote now exists.'],
   ],
@@ -2094,6 +2140,15 @@ const POST_REWRITES: Readonly<Record<string, readonly (readonly [string | RegExp
   'skills/setup-engine/references/8-verify.md': [
     ['## 8. Verify the AGENTS.md Import\n\n**This import was already written in Section 4 — do not edit it again and do not\nask again.** Section 4 sets it as part of the same AGENTS.md write, anchored to\nthe `ENGINE-REFERENCE-IMPORT` marker. This step only confirms the result.\n\nRead `AGENTS.md` and confirm the line under the marker reads:\n\n```markdown\n@docs/engine-reference/<engine>/VERSION.md\n```\n\nwith `<engine>` the engine just configured. If there is no such line, or it still\npoints at a different engine, Section 4 did not complete — go back and finish it rather than patching\nthe line here.', '## 8. Verify the AGENTS.md Engine Reference\n\n**This line was already written in Section 4 when a root `AGENTS.md` exists — do not\nedit it again and do not ask again.** Section 4 sets it as part of the same AGENTS.md\nwrite, anchored to the `ENGINE-REFERENCE-IMPORT` marker. This step only confirms the\nresult. If the project has no root `AGENTS.md`, report `AGENTS.md engine reference:\nNOT ASSESSED — no root AGENTS.md exists` and continue; the engine is recorded in\n`project.yaml`.\n\nRead `AGENTS.md` and confirm the line under the marker reads:\n\n```text\nEngine reference: docs/engine-reference/<engine>/VERSION.md (read on demand)\n```\n\nwith `<engine>` the engine just configured. DSH does not expand `@` imports; a line\nbeginning `@docs/` is not a substitute. If there is no such line, or it still\npoints at a different engine, Section 4 did not complete — go back and finish it rather than patching\nthe line here.'],
   ],
+  'skills/help/SKILL.md': [
+    ['2. Run the `next-step` skill with DSH\'s skill tool (or the user can run its slash command), passing these arguments unchanged\n   (none, if this is empty): the text supplied with the command', '2. Read `.dsh/skills/next-step/SKILL.md` and follow it as the active instructions for this turn, using the user\'s arguments unchanged (none when no arguments were supplied).'],
+  ],
+  'skills/settings/SKILL.md': [
+    ['2. Run the `project-settings` skill with DSH\'s skill tool (or the user can run its slash command), passing these arguments unchanged\n   (none, if this is empty): the text supplied with the command', '2. Read `.dsh/skills/project-settings/SKILL.md` and follow it as the active instructions for this turn, using the user\'s arguments unchanged (none when no arguments were supplied).'],
+  ],
+  'skills/changelog/SKILL.md': [
+    ['2. Run the `write-changelog` skill with DSH\'s skill tool (or the user can run its slash command), passing these arguments unchanged\n   (none, if this is empty): the text supplied with the command', '2. Read `.dsh/skills/write-changelog/SKILL.md` and follow it as the active instructions for this turn, using the user\'s arguments unchanged (none when no arguments were supplied).'],
+  ],
   'skills/prototype/references/one-shot-5-grow.md': [
     ['`claude_md written` points AGENTS.md\'s engine reference import at', '`agents_md written` points AGENTS.md\'s engine reference line at'],
     ['`claude_md', '`agents_md'],
@@ -2130,7 +2185,7 @@ project.yaml                       -- Machine-readable project config (engine, m
 .dsh/
   game-studio.json                 -- Workspace initialization marker
   agents/                          -- 49 role cards + README (prompts for subagent, not auto-loaded agents)
-  skills/                          -- 78 skills and their references (YAML frontmatter)
+  skills/                          -- 163 skills and their references (YAML frontmatter)
   rules/                           -- 14 path-scoped rules + INDEX.md
   scripts/                         -- Copied helper scripts + game-studio.mjs (Node config CLI)
   docs/
@@ -2197,7 +2252,7 @@ const PROJECT_WORKFLOW_INTRO = mdDoc(`
 > **How to go from zero to a shipped game using the studio workflows.**
 >
 > This guide walks you through every phase of game development with DSH Game
-> Studio's 49 role cards, 78 skills and native studio guardrails. It assumes DSH
+> Studio's 49 role cards, 163 skills and native studio guardrails. It assumes DSH
 > Game Studio is installed and the project has been initialized, and that you
 > work from the project root.
 >
@@ -2856,6 +2911,7 @@ function writeManifest() {
       license: UPSTREAM_LOCK.license,
       copyright: UPSTREAM_LOCK.copyright,
     },
+    references: UPSTREAM_LOCK.references ?? [],
     counts,
     files: entries,
   }
@@ -2882,8 +2938,9 @@ const USAGE = `Usage:
   pnpm run generate:studio                 Regenerate studio/ and upstream.lock.json
   pnpm run generate:studio -- --check      Verify committed output without writing
 
-The generator reads the pinned upstream checkout under refers/Claude-Code-Game-Studios.
-Run \`pnpm run upstream:checkout\` to fetch that commit into the ignored refers/ directory.
+The generator reads the pinned reference checkouts under refers/Claude-Code-Game-Studios,
+refers/awesome-gamedev-agent-skills and refers/opengame. Run \`pnpm run upstream:checkout\`
+to fetch the Claude Code Game Studios commit into the ignored refers/ directory.
 --check requires the checkout too: it compares generated bytes in memory with studio/
 and upstream.lock.json and exits nonzero on any missing, changed or extra file.
 `
@@ -2905,6 +2962,51 @@ function generate(): ReturnType<typeof writeManifest> {
   portProjectScaffold()
   for (const asset of buildQaAssets(UPSTREAM_ROOT)) {
     emit(asset.path, asset.content, { source: asset.source, kind: asset.kind, origin: asset.origin, mode: asset.mode })
+  }
+  for (const asset of [...buildAwesomeAssets(REPO_ROOT), ...buildOpengameAssets(REPO_ROOT)]) {
+    emit(asset.path, asset.content, { source: asset.source, kind: asset.kind, origin: asset.origin, mode: asset.mode })
+  }
+  const totalSkills = [...outputs.values()].filter((file) => file.path.startsWith('skills/') && file.path.endsWith('/SKILL.md')).length
+  if (totalSkills !== EXPECTED.totalSkills) throw new Error(`port-upstream: expected ${EXPECTED.totalSkills} total skills, found ${totalSkills}`)
+  const allPaths = new Set([...outputs.values()].map((file) => file.path))
+  for (const [key, file] of [...outputs.entries()]) {
+    if (!key.endsWith('.md')) continue
+    const isReference = file.source?.startsWith('awesome:') === true || file.source?.startsWith('opengame:') === true || key.startsWith('awesome/') || key.startsWith('opengame/') || key.startsWith('kits/opengame/')
+    if (!isReference) continue
+    const fixed = normalizeReferenceText(neutralizeUnresolvedLinks(file.content.toString('utf8'), file.path, allPaths))
+    outputs.set(key, { ...file, content: Buffer.from(fixed, 'utf8') })
+  }
+  const skillsReference = outputs.get('docs/skills-reference.md')
+  const awesomeCatalog = outputs.get('awesome/catalog.json')
+  if (skillsReference !== undefined && awesomeCatalog !== undefined) {
+    const catalog = JSON.parse(awesomeCatalog.content.toString('utf8')) as { skills: Array<{ name: string; category: string }> }
+    const byCategory = new Map<string, string[]>()
+    for (const entry of catalog.skills) {
+      const list = byCategory.get(entry.category) ?? []
+      list.push(entry.name)
+      byCategory.set(entry.category, list)
+    }
+    const sections: string[] = [
+      '',
+      '## Reference skill libraries',
+      '',
+      'These skills are adapted from awesome-gamedev-agent-skills (Apache-2.0) and opengame (Apache-2.0) and are served alongside the studio workflows.',
+      '',
+      '### awesome-gamedev-agent-skills',
+      '',
+      '| Category | Skills |',
+      '|----------|--------|',
+      ...['router', 'godot', 'unity', 'unreal', 'web-engines', 'ebitengine', 'other-engines', 'disciplines', 'genres', 'workflows'].filter((category) => byCategory.has(category)).map((category) => `| ${category} | ${(byCategory.get(category) ?? []).map((name) => `\`/${name}\``).join(', ')} |`),
+      '',
+      '### opengame',
+      '',
+      '| Skill | Purpose |',
+      '|-------|---------|',
+      '| `/opengame-game` | Playable browser-game production workflow, craft handbooks, self-test contract and verification |',
+      '| `/opengame-publish` | Multi-channel browser-game publishing guidance and manual portal handoffs |',
+      '',
+    ]
+    outputs.set('docs/skills-reference.md', { ...skillsReference, content: Buffer.from(`${skillsReference.content.toString('utf8').trimEnd()}\n${sections.join('\n')}`, 'utf8') })
   }
   const qaCount = [...outputs.values()].filter((file) => file.path.startsWith('qa/')).length
   if (qaCount !== EXPECTED.qaAssets) throw new Error(`port-upstream: expected ${EXPECTED.qaAssets} QA assets, found ${qaCount}`)
