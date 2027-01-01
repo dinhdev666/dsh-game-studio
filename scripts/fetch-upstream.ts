@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Fetch the pinned upstream checkout into the ignored refers/ directory.
+ * Fetch all pinned reference checkouts into the ignored refers/ directory.
  *
  * The catalog generator and its drift check require this checkout. CI uses
  * this script so the upstream URL and commit stay in scripts/lib/upstream-meta.ts.
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { UPSTREAM_METADATA } from './lib/upstream-meta.js'
+import { REFERENCE_METADATA, UPSTREAM_METADATA } from './lib/upstream-meta.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -28,30 +28,38 @@ function run(args: readonly string[], cwd: string): void {
   if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed with status ${String(result.status)}`)
 }
 
-export function main(): number {
-  if (existsSync(join(TARGET, '.claude', 'skills'))) {
-    const head = git(['rev-parse', 'HEAD'], TARGET)
-    if (head.status === 0 && head.stdout.trim() === UPSTREAM_METADATA.commit) {
-      process.stdout.write(`Upstream checkout is already at ${UPSTREAM_METADATA.version} (${UPSTREAM_METADATA.commit}).\n`)
-      return 0
+function fetchOne(target: string, metadata: { readonly name: string; readonly version: string; readonly commit: string; readonly repository: string }, sentinel: string): void {
+  if (existsSync(join(target, sentinel))) {
+    const head = git(['rev-parse', 'HEAD'], target)
+    if (head.status === 0 && head.stdout.trim() === metadata.commit) {
+      process.stdout.write(`${metadata.name} checkout is already at ${metadata.version} (${metadata.commit}).\n`)
+      return
     }
   }
-  mkdirSync(dirname(TARGET), { recursive: true })
-  if (!existsSync(join(TARGET, '.git'))) {
-    if (existsSync(TARGET)) throw new Error(`fetch-upstream: ${toRelative(TARGET)} exists but is not a Git checkout`)
-    run(['init', '--quiet', TARGET], REPO_ROOT)
-    run(['remote', 'add', 'origin', UPSTREAM_METADATA.repository], TARGET)
+  mkdirSync(dirname(target), { recursive: true })
+  if (!existsSync(join(target, '.git'))) {
+    if (existsSync(target)) throw new Error(`fetch-upstream: ${toRelative(target)} exists but is not a Git checkout`)
+    run(['init', '--quiet', target], REPO_ROOT)
+    run(['remote', 'add', 'origin', metadata.repository], target)
   } else {
-    run(['remote', 'set-url', 'origin', UPSTREAM_METADATA.repository], TARGET)
+    run(['remote', 'set-url', 'origin', metadata.repository], target)
   }
-  process.stdout.write(`Fetching ${UPSTREAM_METADATA.name} ${UPSTREAM_METADATA.version} (${UPSTREAM_METADATA.commit}) into ${toRelative(TARGET)}...\n`)
-  run(['fetch', '--depth', '1', 'origin', UPSTREAM_METADATA.commit], TARGET)
-  run(['checkout', '--detach', '--force', UPSTREAM_METADATA.commit], TARGET)
-  const head = git(['rev-parse', 'HEAD'], TARGET)
-  if (head.status !== 0 || head.stdout.trim() !== UPSTREAM_METADATA.commit) {
-    throw new Error(`fetch-upstream: checkout did not land on ${UPSTREAM_METADATA.commit}`)
+  process.stdout.write(`Fetching ${metadata.name} ${metadata.version} (${metadata.commit}) into ${toRelative(target)}...\n`)
+  run(['fetch', '--depth', '1', 'origin', metadata.commit], target)
+  run(['checkout', '--detach', '--force', metadata.commit], target)
+  const head = git(['rev-parse', 'HEAD'], target)
+  if (head.status !== 0 || head.stdout.trim() !== metadata.commit) {
+    throw new Error(`fetch-upstream: checkout did not land on ${metadata.commit}`)
   }
-  process.stdout.write(`Upstream checkout ready at ${UPSTREAM_METADATA.commit}.\n`)
+  process.stdout.write(`${metadata.name} checkout ready at ${metadata.commit}.\n`)
+}
+
+export function main(): number {
+  fetchOne(TARGET, UPSTREAM_METADATA, join('.claude', 'skills'))
+  for (const reference of REFERENCE_METADATA) {
+    const sentinel = reference.name === 'opengame' ? join('skills-v2', 'game', 'SKILL.md') : join('skills')
+    fetchOne(join(REPO_ROOT, 'refers', reference.name), reference, sentinel)
+  }
   return 0
 }
 

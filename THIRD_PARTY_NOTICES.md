@@ -43,3 +43,48 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## awesome-gamedev-agent-skills
+
+- Project: awesome-gamedev-agent-skills
+- Repository: https://github.com/gamedev-skills/awesome-gamedev-agent-skills
+- Version: 3.1.0+unreleased
+- Commit: 1963ef1e45628f2e7ade9acf23ef5f2cb09c0c74
+- License: Apache-2.0
+
+The packaged catalog adapts the awesome-gamedev-agent-skills skill library, router, helper scripts, runtime kits and trigger-evaluation data. Adapted files live under studio/skills/, studio/awesome/ and studio/kits/; upstream Claude/Codex plugin manifests, site generators and UI metadata are not shipped. Changes adapt paths, tools and platform-specific instructions to DSH.
+
+Upstream NOTICE:
+
+```text
+awesome-gamedev-agent-skills
+Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+All skills in this repository are original works. They were authored from primary
+documentation (engine and framework docs, language references, and platform
+specifications). Third-party sources and other skill collections were studied for
+general patterns only; no text or code was copied from them.
+
+Game engine, framework, and platform names referenced in this repository
+(including but not limited to Godot, Unity, Unreal Engine, Phaser, PixiJS,
+three.js, Babylon.js, Bevy, GameMaker, LÖVE, and MonoGame) are trademarks of
+their respective owners and are used for identification and descriptive purposes
+only. Their use does not imply any affiliation with or endorsement by those owners.
+```
+
+The upstream project is distributed under the Apache License, Version 2.0; the full license text is reproduced in LICENSES/Apache-2.0.txt.
+
+## opengame
+
+- Project: opengame (OpenMotion / OpenGame)
+- Repository: https://github.com/nexu-io/opengame
+- Version: 0.0.1
+- Commit: 8b497f8fa76efedcfa763bd20bb793b12366e5a9
+- License: Apache-2.0
+
+The packaged catalog adapts opengame game-production and publishing skills, craft handbooks, offline Three.js runtime helper modules and arcade-2d input/audio/shell kits. Hosted OpenMotion/OpenDesign services, MCP/cloud infrastructure, paid media generation and unrelated design/video applications are not shipped. Changes adapt paths, tools, verification and publishing instructions to native DSH commands.
+
+The upstream project is distributed under the Apache License, Version 2.0; the full license text is reproduced in LICENSES/Apache-2.0.txt. Bundled Three.js helper notices and the GameFactory-3A attribution ship beside the kits under studio/kits/opengame/vendor/.
+

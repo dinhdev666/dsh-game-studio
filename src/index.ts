@@ -46,6 +46,10 @@ export function apply(ctx: HostContext): void {
 export { registerStudioHooks, STUDIO_HOOK_CAPABILITIES } from './hooks/index.js'
 export type { HooksHost, StudioHookCapability, StudioHookOptions } from './hooks/index.js'
 export { createStudioSkillProvider, runtimePreamble, STUDIO_PROVIDER_NAME, STUDIO_SKILL_RANK } from './skills/provider.js'
+export { checkGameDirectory } from './game/check.js'
+export { writeGameProvenance } from './game/provenance.js'
+export type { GameCheckIssue, GameCheckReport, GameProvenanceFile, GameProvenanceReport } from './game/types.js'
+export { validateTriggerEvals, type TriggerKind, type TriggerPrompt, type TriggerValidationReport } from './qa/triggers.js'
 export {
   doctorWorkspace,
   initializeWorkspace,

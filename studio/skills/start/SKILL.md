@@ -39,8 +39,7 @@ set, ask it.
 person did not type `/start`, ask nothing and read nothing. Say in one line that you are taking
 them straight to the build, then start `/prototype` with DSH's skill tool (or the user can run its slash command) and no arguments: it
 reads their message as their words and asks only what is missing. This is the one step this
-skill runs itself, and only because it was started for them: a typed `/start` runs its turn on
-this skill's own model, and the build must run on the session's (Phase 7).
+skill runs itself, and only because it was started for them: the build runs on the current session model (Phase 7).
 
 **A game brought.** When that message brings a game the person already has (a path to an
 `.html` file or a folder, or "bring in my game"), do the same with `/prototype --from <path>`.
@@ -54,7 +53,7 @@ the user's answer in Phase 2.
 | `concept` | `design/gdd/game-concept.md` or `design/game-brief.md` exists |
 | `gdd_files`, `adr` | Design documents and architecture decisions on disk (they set the stage in Phase 4) |
 | `prototype`, `sprint`, `milestone`, `story` | Other existing work |
-| `origin_url` | Contains `donchitos/claude-code-game-studios`, matched case-insensitively: the clone still points at the template repo, so a push or pull request would go there. A fork under another owner is the user's own |
+| `origin_url` | Upstream template-remote detection only; DSH Game Studio updates use `init --refresh`, not a template git remote. A fork under the user's own owner is their own. |
 | `stage` | The stage already recorded, if any |
 
 Ignore `phase_inferred`: it guesses from file counts, and a project with code but no design
@@ -293,11 +292,7 @@ At `standard` and `full`, steps 1 to 3, then `/design-system retrofit [path]`,
 Present `minimal` as the documented floor, not a lesser mode, and name its trade once: no GDDs, so
 design problems show up in code.
 
-If `origin_url` pointed at the template repo, add: "Your clone's `origin` still points at the
-upstream Claude Code Game Studios template repo, so a push or pull request would go there. When you're ready, run
-`git remote rename origin template`, then `git remote add origin <your repo URL>`. To pull template updates, reinstall the DSH Game Studio package or run
-`init --refresh` in the project; skip any separate `git remote add template` step, since that
-remote now exists." Suggest it; do not run it.
+If `origin_url` points at the upstream template repository, tell the user that pushes would go there and that DSH Game Studio updates use `init --refresh`; let the user decide how to configure their own remote.
 
 Ask: "Would you like to start with [first step]?" Options: `Yes, start with [first step]` /
 `Something else first`. Either answer leads to Phase 7, never to running the step.

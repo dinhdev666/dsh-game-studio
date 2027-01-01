@@ -1,8 +1,9 @@
 # DSH Game Studio Runtime Guide
 
 A concise guide for a workspace initialized by DSH Game Studio, an AI-assisted game development
-studio for DeepSeek Harness. It combines workflows adapted from Claude Code Game Studios v1.3.0
-with native DSH capabilities and a foundation for independent features.
+studio for DeepSeek Harness. It combines workflows adapted from Claude Code Game Studios v1.3.0,
+awesome-gamedev-agent-skills and opengame with native DSH capabilities and a foundation for
+independent features.
 
 ## What is in the workspace
 
@@ -11,7 +12,7 @@ with native DSH capabilities and a foundation for independent features.
 - `AGENTS.md` — the project's instruction file when present. DSH does not expand `@` imports;
   the always-on studio rules are merged in `.dsh/docs/studio-rules.md`. `/setup-engine` updates the
   engine reference line in `AGENTS.md` when the file exists and reports when it does not.
-- `.dsh/skills/<name>/SKILL.md` — 78 skills with their references and contracts. Invoke one with
+- `.dsh/skills/<name>/SKILL.md` — 163 skills with their references and contracts. Invoke one with
   DSH's skill tool or its slash command. Read `.dsh/docs/skills-reference.md` for the catalog.
 - `.dsh/agents/<name>.md` — 49 role cards. They are prompts for delegation, not auto-loaded
   agents. See `.dsh/agents/README.md`.
@@ -23,6 +24,8 @@ with native DSH capabilities and a foundation for independent features.
   `bash .dsh/scripts/<name>.sh` where a skill calls them. They are not hooks.
 - `.dsh/engines/` and `.dsh/genres/` — engine tables, Web starter assets and genre sheets.
 - `.dsh/scripts/game-studio.mjs` — the Node runtime CLI installed by workspace initialization.
+- `.dsh/awesome/` and `.dsh/opengame/` — adapted reference catalog metadata, trigger evals,
+  provenance and offline runtime kits. The `router` skill routes requests across all catalogs.
 
 ## Config resolution
 
@@ -45,6 +48,19 @@ reports unknown keys, wrong shapes, invalid enums and out-of-range values; `conf
 shows each precedence candidate and the winner; `config resolve-code-root` prints the game code
 root or reports why it is unresolved; `config rigor` prints the current rigor level. Add `--json`
 to any of these commands for machine-readable output.
+
+Game verification commands are available after initialization:
+
+```bash
+node .dsh/scripts/game-studio.mjs game check prototypes/my-game --json
+node .dsh/scripts/game-studio.mjs game provenance prototypes/my-game --write --json
+node .dsh/scripts/game-studio.mjs qa triggers --scope workspace --json
+```
+
+`game check` validates the browser-game contract offline (entry point, local assets, external
+dependencies, ad-SDK rules, `window.__omGame.runSelfTests`, `game.json`, `tuning.json`).
+`game provenance` computes sha256 hashes and, with `--write`, updates `provenance.json` atomically.
+`qa triggers` validates the adapted trigger-eval coverage without calling a model.
 
 ## Working in a session
 

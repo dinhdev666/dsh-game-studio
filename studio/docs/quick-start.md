@@ -312,7 +312,7 @@ project.yaml                       -- Machine-readable project config (engine, m
 .dsh/
   game-studio.json                 -- Workspace initialization marker
   agents/                          -- 49 role cards + README (prompts for subagent, not auto-loaded agents)
-  skills/                          -- 78 skills and their references (YAML frontmatter)
+  skills/                          -- 163 skills and their references (YAML frontmatter)
   rules/                           -- 14 path-scoped rules + INDEX.md
   scripts/                         -- Copied helper scripts + game-studio.mjs (Node config CLI)
   docs/

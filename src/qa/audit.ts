@@ -1,7 +1,7 @@
 /** Coverage audit over the selected DSH catalog and workspace copy. */
 
 import { existsSync, statSync } from 'node:fs'
-import { inspectQaHistory, loadQaCatalog, resolveInside, type QaEnvironment } from './assets.js'
+import { inspectQaHistory, loadQaCatalog, referenceSkillNames, resolveInside, type QaEnvironment } from './assets.js'
 import { listAgentNames, listSkillNames } from './targets.js'
 import type { QaAuditReport, QaAuditRow, QaHistoryEntry } from './types.js'
 
@@ -26,6 +26,7 @@ export function runQaAudit(env: QaEnvironment): QaAuditReport {
   const liveSkills = listSkillNames(env.skillsDir)
   const liveAgents = listAgentNames(env.agentsDir)
   const aliasNames = new Set(catalog.aliases.map((alias) => alias.name))
+  const referenceNames = referenceSkillNames(env)
   const catalogSkills = new Map(catalog.skills.map((entry) => [entry.name, entry]))
   const catalogAgents = new Map(catalog.agents.map((entry) => [entry.name, entry]))
 
@@ -42,7 +43,7 @@ export function runQaAudit(env: QaEnvironment): QaAuditReport {
   }
   const missingFromCatalog: string[] = []
   for (const name of liveSkills) {
-    if (catalogSkills.has(name) || aliasNames.has(name)) continue
+    if (catalogSkills.has(name) || aliasNames.has(name) || referenceNames.has(name)) continue
     missingFromCatalog.push(name)
     skills.push({ name, kind: 'skill', catalogued: false, hasSpec: false, present: true })
   }

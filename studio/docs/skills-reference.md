@@ -1,6 +1,6 @@
 # Available Skills (Slash Commands)
 
-78 skills organized by phase. Invoke one with DSH's skill tool or its slash command.
+163 skills organized by phase. Invoke one with DSH's skill tool or its slash command.
 
 > **Renamed in 1.3.0:** `/help` is now `/next-step`, `/settings` is now
 > `/project-settings` and `/changelog` is now `/write-changelog`, because other
@@ -159,3 +159,28 @@ things the gates later check; use a general reviewer for a diff unrelated to a
 story. To hide or override a skill, use your DSH profile's skill settings, not an
 upstream-runtime settings file.
 
+## Reference skill libraries
+
+These skills are adapted from awesome-gamedev-agent-skills (Apache-2.0) and opengame (Apache-2.0) and are served alongside the studio workflows.
+
+### awesome-gamedev-agent-skills
+
+| Category | Skills |
+|----------|--------|
+| router | `/router` |
+| godot | `/godot-2d-movement`, `/godot-3d-essentials`, `/godot-animation`, `/godot-audio`, `/godot-csharp`, `/godot-export`, `/godot-gdscript`, `/godot-gdscript-headless-testing`, `/godot-multiplayer`, `/godot-nodes-scenes`, `/godot-physics`, `/godot-resources`, `/godot-shaders`, `/godot-signals-groups`, `/godot-tilemap`, `/godot-ui-control` |
+| unity | `/unity-animation`, `/unity-build-pipeline`, `/unity-build-size`, `/unity-csharp-scripting`, `/unity-input-system`, `/unity-navmesh`, `/unity-physics`, `/unity-scriptableobjects`, `/unity-tilemap-2d` |
+| unreal | `/unreal-behavior-trees`, `/unreal-blueprints`, `/unreal-cpp-gameplay`, `/unreal-enhanced-input`, `/unreal-niagara`, `/unreal-packaging` |
+| web-engines | `/phaser-arcade-physics`, `/phaser-core`, `/pixijs-rendering`, `/threejs-gltf-loading`, `/threejs-materials-lighting`, `/threejs-scene-setup`, `/web-game-playtest` |
+| ebitengine | `/ebitengine-game` |
+| other-engines | `/bevy-ecs`, `/defold-core`, `/love2d-core`, `/pygame-core`, `/roblox-characters`, `/roblox-datastores`, `/roblox-luau`, `/roblox-networking`, `/roblox-physics`, `/roblox-simulator-economy`, `/roblox-studio-workflow`, `/roblox-ui` |
+| disciplines | `/ai-behavior-trees-utility-ai`, `/audio-design`, `/camera-systems`, `/create-game-assets`, `/dialogue-systems`, `/game-ai`, `/game-feel`, `/game-ui-ux`, `/game-visuals`, `/input-systems`, `/level-design`, `/performance-optimization`, `/physics-tuning`, `/procedural-gen`, `/save-systems`, `/shader-programming` |
+| genres | `/card-game`, `/fps-shooter`, `/platformer`, `/puzzle`, `/roguelike`, `/rpg`, `/survival-crafting`, `/tower-defense`, `/visual-novel` |
+| workflows | `/game-docs`, `/game-jam`, `/game-loop`, `/itch-publish`, `/prototype-fast`, `/steam-publish` |
+
+### opengame
+
+| Skill | Purpose |
+|-------|---------|
+| `/opengame-game` | Playable browser-game production workflow, craft handbooks, self-test contract and verification |
+| `/opengame-publish` | Multi-channel browser-game publishing guidance and manual portal handoffs |

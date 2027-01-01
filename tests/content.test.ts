@@ -87,6 +87,9 @@ describe('adapted content semantic regressions', () => {
   it('links generated pages to existing files and avoids unshipped upgrade guides', () => {
     const markdown = walk(join(ROOT, 'studio')).filter((file) => file.endsWith('.md'))
     const files = new Map<string, string>()
+    for (const file of walk(join(ROOT, 'studio'))) {
+      if (!file.endsWith('.md')) files.set(file, '')
+    }
     for (const file of markdown) files.set(file, read(`studio/${file}`))
     const studioFiles = new Map([...files].filter(([file]) => !file.startsWith('scaffold/')))
     assert.deepEqual(findBrokenRelativeLinks(studioFiles), [])

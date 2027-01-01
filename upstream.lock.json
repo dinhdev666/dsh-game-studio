@@ -4,5 +4,23 @@
   "version": "1.3.0",
   "commit": "abc0de79d6ceb0b5d7aa693945849b3937afbe6a",
   "license": "MIT",
-  "copyright": "Copyright (c) 2026 Donchitos"
+  "copyright": "Copyright (c) 2026 Donchitos",
+  "references": [
+    {
+      "name": "awesome-gamedev-agent-skills",
+      "repository": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+      "version": "3.1.0+unreleased",
+      "commit": "1963ef1e45628f2e7ade9acf23ef5f2cb09c0c74",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors"
+    },
+    {
+      "name": "opengame",
+      "repository": "https://github.com/nexu-io/opengame",
+      "version": "0.0.1",
+      "commit": "8b497f8fa76efedcfa763bd20bb793b12366e5a9",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2026 the opengame contributors"
+    }
+  ]
 }

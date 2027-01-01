@@ -110,6 +110,63 @@ function decodeScalar(raw: string): string {
   return value.replace(/[ \t]+#.*$/u, '').trim()
 }
 
+function foldLines(lines: readonly string[]): string {
+  let out = ''
+  let breaks = 0
+  let started = false
+  for (const line of lines) {
+    if (line === '') {
+      if (started) breaks += 1
+      continue
+    }
+    if (!started) {
+      out = line
+      started = true
+      breaks = 0
+    } else if (breaks > 0) {
+      out += `${'\n'.repeat(breaks)}${line}`
+      breaks = 0
+    } else {
+      out += ` ${line}`
+    }
+  }
+  return out
+}
+
+function blockScalarValue(lines: readonly string[], style: '>' | '|', chomp: string): string {
+  let end = lines.length
+  while (end > 0 && lines[end - 1] === '') end -= 1
+  const trailing = lines.length - end
+  const core = lines.slice(0, end)
+  if (core.length === 0) return ''
+  const content = style === '>' ? foldLines(core) : core.join('\n')
+  if (chomp === '-') return content
+  if (chomp === '+') return `${content}${'\n'.repeat(trailing + 1)}`
+  return `${content}\n`
+}
+
+/** Collect indented continuation lines, stripping the block's base indent. */
+function collectIndented(lines: readonly string[], start: number): { collected: string[]; next: number } {
+  let index = start
+  let indent: number | undefined
+  const collected: string[] = []
+  while (index < lines.length) {
+    const line = lines[index] ?? ''
+    if (/^[ \t]*$/u.test(line)) {
+      collected.push('')
+      index += 1
+      continue
+    }
+    const leading = /^[ \t]*/u.exec(line)?.[0].length ?? 0
+    if (leading === 0) break
+    indent ??= leading
+    if (leading < indent) break
+    collected.push(line.slice(indent))
+    index += 1
+  }
+  return { collected, next: index }
+}
+
 function parseScalarFields(block: string): Map<string, string> {
   const lines = block.split('\n')
   const fields = new Map<string, string>()
@@ -124,7 +181,19 @@ function parseScalarFields(block: string): Map<string, string> {
     const key = match[1] ?? ''
     let raw = (match[2] ?? '').trim()
     index += 1
-    if (raw === '' || raw === '|' || raw === '>' || raw === '|-' || raw === '>-' || raw === '|+' || raw === '>+') {
+    const blockHeader = /^([|>])([+-])?$/u.exec(raw)
+    if (blockHeader !== null) {
+      const block = collectIndented(lines, index)
+      index = block.next
+      const value = blockScalarValue(block.collected, blockHeader[1] as '>' | '|', blockHeader[2] ?? '')
+      if (value.length > 0) fields.set(key, value)
+      continue
+    }
+    if (raw === '') {
+      const block = collectIndented(lines, index)
+      index = block.next
+      const value = foldLines(block.collected.map((entry) => entry.trim()))
+      if (value.length > 0) fields.set(key, value)
       continue
     }
     const quote = raw.startsWith('"') ? '"' : raw.startsWith("'") ? "'" : undefined
@@ -133,8 +202,13 @@ function parseScalarFields(block: string): Map<string, string> {
         raw += ` ${(lines[index] ?? '').trim()}`
         index += 1
       }
+      fields.set(key, decodeScalar(raw))
+      continue
     }
-    fields.set(key, decodeScalar(raw))
+    const block = collectIndented(lines, index)
+    index = block.next
+    const continuation = block.collected.filter((entry) => entry.length > 0).map((entry) => entry.trim())
+    fields.set(key, continuation.length === 0 ? decodeScalar(raw) : foldLines([decodeScalar(raw), ...block.collected.map((entry) => entry.trim())]))
   }
   return fields
 }

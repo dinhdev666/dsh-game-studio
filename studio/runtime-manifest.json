@@ -9,9 +9,27 @@
     "license": "MIT",
     "copyright": "Copyright (c) 2026 Donchitos"
   },
+  "references": [
+    {
+      "name": "awesome-gamedev-agent-skills",
+      "repository": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
+      "version": "3.1.0+unreleased",
+      "commit": "1963ef1e45628f2e7ade9acf23ef5f2cb09c0c74",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors"
+    },
+    {
+      "name": "opengame",
+      "repository": "https://github.com/nexu-io/opengame",
+      "version": "0.0.1",
+      "commit": "8b497f8fa76efedcfa763bd20bb793b12366e5a9",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2026 the opengame contributors"
+    }
+  ],
   "counts": {
-    "skills": 78,
-    "skillFiles": 209,
+    "skills": 163,
+    "skillFiles": 485,
     "agentCards": 49,
     "agentFiles": 50,
     "rules": 14,
@@ -25,8 +43,8 @@
     "qaAssets": 130,
     "qaSpecs": 124,
     "templates": 3,
-    "listedFiles": 766,
-    "totalFiles": 767
+    "listedFiles": 1064,
+    "totalFiles": 1065
   },
   "files": [
     {
@@ -430,6 +448,46 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/awesome/LICENSE",
+      "source": "awesome:LICENSE",
+      "sha256": "6f82dcfeb95a1c0a0452180a3b16f21bf82111780018fed59d95a052b5b75f6c",
+      "bytes": 11395,
+      "kind": "reference-metadata",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/awesome/NOTICE",
+      "source": "awesome:NOTICE",
+      "sha256": "2dcb65b1c5be24e5ba11e937f3996100f4e980d8cf8ac5b30ba1d70dae6c40f8",
+      "bytes": 883,
+      "kind": "reference-metadata",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/awesome/README.md",
+      "source": null,
+      "sha256": "dee939b82dfcefb89cb4669d962a1ae0b1b2791c5a2711d4e250b326bfa5db22",
+      "bytes": 769,
+      "kind": "reference-guide",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/awesome/catalog.json",
+      "source": null,
+      "sha256": "f7d8d08972da0239f85c8ce9fec2d4e132feee01f9aeea0f80264c0af70bbdee",
+      "bytes": 11707,
+      "kind": "reference-catalog",
+      "origin": "generated"
+    },
+    {
+      "path": "studio/awesome/triggers.json",
+      "source": "awesome:evals/triggers.json",
+      "sha256": "df17db43a9a0cdc169b17bed7fe7487373b08ae3b6b9d839647c5cbd0c2b4550",
+      "bytes": 120325,
+      "kind": "reference-metadata",
+      "origin": "upstream"
+    },
+    {
       "path": "studio/docs/agent-roster.md",
       "source": ".claude/docs/agent-roster.md",
       "sha256": "fbdcacbfa142f767d70b55634d8e5cac7f999233e78495217aff73019e601635",
@@ -728,24 +786,24 @@
     {
       "path": "studio/docs/directory-structure.md",
       "source": ".claude/docs/directory-structure.md",
-      "sha256": "8389c10afced1dea178ba2fd9ad621c182d2fee2168ea47a07bbb2b3e677115d",
-      "bytes": 2773,
+      "sha256": "e96deb4af26e9849ae5ad3b77aa6f0f3c5f93cd3094e59f57157a969650f329a",
+      "bytes": 2774,
       "kind": "doc",
       "origin": "adapted"
     },
     {
       "path": "studio/docs/dsh-differences.md",
       "source": null,
-      "sha256": "a9e6f54d65cdb4b64542d25fa9e00207691907ed642780973a57aac732e80e63",
-      "bytes": 9026,
+      "sha256": "96cda5b61d4af52dcd5e5735102f557d06e82df89b132f5a0193e441a88de82e",
+      "bytes": 10791,
       "kind": "doc",
       "origin": "generated"
     },
     {
       "path": "studio/docs/dsh-runtime.md",
       "source": null,
-      "sha256": "3002baffb0ade813e9f7afc9513329b9da911f23cd14fb4aa0449662af77dccd",
-      "bytes": 6278,
+      "sha256": "fd37b6a48e96e388cb9e69af2545e0c495cccf6256f12158b0b40bde3a84ebec",
+      "bytes": 7181,
       "kind": "doc",
       "origin": "generated"
     },
@@ -840,8 +898,8 @@
     {
       "path": "studio/docs/quick-start.md",
       "source": ".claude/docs/quick-start.md",
-      "sha256": "5c76b5dfeb605052a8c19005c43b5cc3a7b8de3e5ab3458baf3744b16de56dd2",
-      "bytes": 19701,
+      "sha256": "a94b19024473577a345c84f61dfb1f530ed34dc279f030061e3e448643582cd2",
+      "bytes": 19702,
       "kind": "doc",
       "origin": "upstream"
     },
@@ -896,16 +954,16 @@
     {
       "path": "studio/docs/skills-reference.md",
       "source": ".claude/docs/skills-reference.md",
-      "sha256": "e22458819ec4a83af18cff4de014b86dd8196d7577094a90c4dd5f49357f3c9c",
-      "bytes": 9594,
+      "sha256": "907b332eb24471e481ed394795f644190c3a7999596b610f02c96ac47fed15d8",
+      "bytes": 11911,
       "kind": "doc",
       "origin": "upstream"
     },
     {
       "path": "studio/docs/studio-rules.md",
       "source": "CLAUDE.md",
-      "sha256": "5ba6183ae9f7109c85c3dc82b4c3582458b1221aa3f45256cc676dc11384564b",
-      "bytes": 15433,
+      "sha256": "1f3e2362adef7656d8fd9df5daa30d6d43b932b647043cf543fca64e2b89b019",
+      "bytes": 15434,
       "kind": "doc",
       "origin": "generated"
     },
@@ -2358,6 +2416,142 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/kits/opengame/arcade-2d/kits/OneHandInput.js",
+      "source": "opengame:templates/game-kits/arcade-2d/kits/OneHandInput.js",
+      "sha256": "8ed1e3724178c6e526e359ce6b71e48b323bbafaf4815f5b331a22bdc0599a85",
+      "bytes": 7850,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/arcade-2d/kits/PlayableShell.js",
+      "source": "opengame:templates/game-kits/arcade-2d/kits/PlayableShell.js",
+      "sha256": "eea224261a2b00b796bc8e2c1f3cf70af1abd6dcd26688fad9208be905cbd023",
+      "bytes": 7140,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/arcade-2d/kits/SafeAudioKit.js",
+      "source": "opengame:templates/game-kits/arcade-2d/kits/SafeAudioKit.js",
+      "sha256": "acb30f4e95f1632e33f113c10176a0ac613272a0ed2f294077e2641e0485fdd4",
+      "bytes": 10128,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/BufferGeometryUtils.js",
+      "source": "opengame:templates/game-kits/vendor/BufferGeometryUtils.js",
+      "sha256": "b9ea77ef3aacbf82d386c33311067e6ea4a3aac4190b32e001bdd11d063fb6ae",
+      "bytes": 31784,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/CollisionProbe.js",
+      "source": "opengame:templates/game-kits/vendor/CollisionProbe.js",
+      "sha256": "668fafbe8f6ce974cd6340f83c9715ba61c9068c8d930a0911d2ae8950149579",
+      "bytes": 25049,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/GLTFLoader.js",
+      "source": "opengame:templates/game-kits/vendor/GLTFLoader.js",
+      "sha256": "d6b517ee599c974f9b3648b11621dc23d41de24adcac3c826b3985a9313f6b84",
+      "bytes": 110282,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/GameFeel.js",
+      "source": "opengame:templates/game-kits/vendor/GameFeel.js",
+      "sha256": "8a30893352f6fda600428accce7b4ce609ec887ff76195523e47190eaf5bbd81",
+      "bytes": 7965,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/HumanoidRigController.js",
+      "source": "opengame:templates/game-kits/vendor/HumanoidRigController.js",
+      "sha256": "60f6a0a9b22aeaae229d0200b2a870a8b164c58931ef532797abc9d003f3695e",
+      "bytes": 38834,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/LICENSE-GameFactory-3A.txt",
+      "source": "opengame:templates/game-kits/vendor/LICENSE-GameFactory-3A.txt",
+      "sha256": "758427a1643f76d7a4e4cb382392e264f50598b20f6ecf103a6121ebfa01c4c3",
+      "bytes": 11338,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/LICENSE-three.txt",
+      "source": "opengame:templates/game-kits/vendor/LICENSE-three.txt",
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+      "bytes": 1081,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/NOTICE-GameFactory-3A.md",
+      "source": "opengame:templates/game-kits/vendor/NOTICE-GameFactory-3A.md",
+      "sha256": "340d91968d0881ce5942a0b78b716b7496a9a5e08a6b7b317ff61a6afd054bb6",
+      "bytes": 1866,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/SkeletonUtils.js",
+      "source": "opengame:templates/game-kits/vendor/SkeletonUtils.js",
+      "sha256": "56038b886ffa0181783a889482ec70dd21345b0adba7fccd813f0b500d985f50",
+      "bytes": 8818,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/VfxKit.js",
+      "source": "opengame:templates/game-kits/vendor/VfxKit.js",
+      "sha256": "1824e4ae1e91eea52730563888a73d91bce28bfd2d40da8030254191a1800151",
+      "bytes": 64737,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/VisualKit.js",
+      "source": "opengame:templates/game-kits/vendor/VisualKit.js",
+      "sha256": "7e24e4b8065a1f89b0268cda3ae486287c4a8fe41e47f99e92e7ab05c59d7c60",
+      "bytes": 101388,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/kits/opengame/vendor/three.module.min.js",
+      "source": "opengame:templates/game-kits/vendor/three.module.min.js",
+      "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+      "bytes": 691648,
+      "kind": "runtime-kit",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/opengame/LICENSE",
+      "source": "opengame:LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "kind": "reference-metadata",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/opengame/catalog.json",
+      "source": null,
+      "sha256": "51fb860d4be71d9d5ba9a945097cc9cc1f7de8a5034f743a2785da2358bf4a80",
+      "bytes": 575,
+      "kind": "reference-catalog",
+      "origin": "generated"
+    },
+    {
       "path": "studio/project.yaml",
       "source": "project.yaml",
       "sha256": "6537591884ecbc736cf289a7ec8716ddec3d1e34870914ca2566fcf6b3f029a0",
@@ -2384,8 +2578,8 @@
     {
       "path": "studio/qa/catalog.json",
       "source": "studio-tests/catalog.yaml",
-      "sha256": "9cc541b4040b5c46d3da3bd79dc00f802516b7362c19603e9bf66c693ddf1eb5",
-      "bytes": 18794,
+      "sha256": "00f3e2560cced22977ece8c2a9516b2d7f986e27d4e6f091ea0afbf95ea05761",
+      "bytes": 19504,
       "kind": "qa-catalog",
       "origin": "adapted"
     },
@@ -3560,8 +3754,8 @@
     {
       "path": "studio/scaffold/docs/WORKFLOW-GUIDE.md",
       "source": "docs/WORKFLOW-GUIDE.md",
-      "sha256": "7de9b573efa4a1f73c72975934a094bf3c95156155643b64ccdc2012720ce319",
-      "bytes": 71226,
+      "sha256": "609209a441ce4b657ad16801fcd98fa1d07ba2ed1425ddbcf08a0185045b8efd",
+      "bytes": 71227,
       "kind": "project-doc",
       "origin": "adapted"
     },
@@ -4550,6 +4744,46 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/ai-behavior-trees-utility-ai/SKILL.md",
+      "source": "awesome:skills/disciplines/ai-behavior-trees-utility-ai/SKILL.md",
+      "sha256": "75c262ad4a40b3354eb27983aa95e6250ee92b174926ea74822ada9a091015da",
+      "bytes": 10318,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ai-behavior-trees-utility-ai/references/behavior-tree-core.md",
+      "source": "awesome:skills/disciplines/ai-behavior-trees-utility-ai/references/behavior-tree-core.md",
+      "sha256": "e1be26baa7cd2df74bd51a4ffad9d19b4f763fc686026b8a8a604d076a47a87b",
+      "bytes": 18663,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ai-behavior-trees-utility-ai/references/best-practices-and-pitfalls.md",
+      "source": "awesome:skills/disciplines/ai-behavior-trees-utility-ai/references/best-practices-and-pitfalls.md",
+      "sha256": "d3193eae6241a3ca1d3a6b1835174872dc7402f02bd83c7d673bb3bba8a154c7",
+      "bytes": 5261,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ai-behavior-trees-utility-ai/references/practical-examples.md",
+      "source": "awesome:skills/disciplines/ai-behavior-trees-utility-ai/references/practical-examples.md",
+      "sha256": "f15d92524ee60b39eac1770d9d62a98dc77e347d3e76fc0af837347c8adef34d",
+      "bytes": 8267,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ai-behavior-trees-utility-ai/references/utility-ai-system.md",
+      "source": "awesome:skills/disciplines/ai-behavior-trees-utility-ai/references/utility-ai-system.md",
+      "sha256": "00c52d5c3d4706105af1c9a71474f3b995f591fbd91bbc0a511f11af25552e08",
+      "bytes": 9505,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/architecture-decision/CONTRACT.md",
       "source": ".claude/skills/architecture-decision/CONTRACT.md",
       "sha256": "3b29f4a657682fe65315f97f206758bcae5467da72e3a535948f6256f9e5a976",
@@ -4750,12 +4984,52 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/audio-design/SKILL.md",
+      "source": "awesome:skills/disciplines/audio-design/SKILL.md",
+      "sha256": "9656242894225548fa3834f8d56f9d195459cb7f9b3664c3537f81e1dc30b55f",
+      "bytes": 12567,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/audio-design/references/adaptive-music.md",
+      "source": "awesome:skills/disciplines/audio-design/references/adaptive-music.md",
+      "sha256": "009352dde03611e1b633558b5b5268d3785ca1416211376b7fda3717c137a27d",
+      "bytes": 5399,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/balance-check/SKILL.md",
       "source": ".claude/skills/balance-check/SKILL.md",
       "sha256": "aea42886769020a61ef3796f80c89de6533d7777984ab413897a75078edd7e45",
       "bytes": 9401,
       "kind": "skill",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/bevy-ecs/SKILL.md",
+      "source": "awesome:skills/other-engines/bevy-ecs/SKILL.md",
+      "sha256": "4e1214696594dbe8bc4291557771caed4d25420e30743d0fcb5fe592292cda9f",
+      "bytes": 10197,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/bevy-ecs/references/queries-and-scheduling.md",
+      "source": "awesome:skills/other-engines/bevy-ecs/references/queries-and-scheduling.md",
+      "sha256": "afb16c48735603534706da0ec94d61a5cbd8bc91f0e2e8864b0405bd98a58a12",
+      "bytes": 12245,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/bevy-ecs/references/recording-footage.md",
+      "source": "awesome:skills/other-engines/bevy-ecs/references/recording-footage.md",
+      "sha256": "b6bec07be1fff75848f0f7fbfc6cce4d084b9a11459503739edcacf37eb46f44",
+      "bytes": 6521,
+      "kind": "skill",
+      "origin": "adapted"
     },
     {
       "path": "studio/skills/brainstorm/SKILL.md",
@@ -4790,10 +5064,42 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/camera-systems/SKILL.md",
+      "source": "awesome:skills/disciplines/camera-systems/SKILL.md",
+      "sha256": "4e7c400a23c4d13134322c6994a02deb4728add0e766a896bbca0a62ea753bf3",
+      "bytes": 10286,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/camera-systems/references/follow-and-framing.md",
+      "source": "awesome:skills/disciplines/camera-systems/references/follow-and-framing.md",
+      "sha256": "23b74002c99931d7ec1dae787d030311f0817b31cb55bff5eac39be4faf94a20",
+      "bytes": 5816,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/card-game/SKILL.md",
+      "source": "awesome:skills/genres/card-game/SKILL.md",
+      "sha256": "b37ca2a9811332fb448a2e0866aa80b3aca3f9cdbfe34f0c8db190909ff0e11f",
+      "bytes": 9263,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/card-game/references/effect-resolution.md",
+      "source": "awesome:skills/genres/card-game/references/effect-resolution.md",
+      "sha256": "fbea2ffac7f38f939642320d648008f3117d4f7a392127d829f51d7fb0ac0f0e",
+      "bytes": 6931,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/changelog/SKILL.md",
       "source": ".claude/skills/changelog/SKILL.md",
-      "sha256": "86240c534a3d55e0ac46d760d92b7b81e6ae811ff0ae4c8079bb211599f12d5e",
-      "bytes": 700,
+      "sha256": "1670d877224425fb904142c6b8040fb34e31c0d34d83dedc504c0cc2b5c354e7",
+      "bytes": 684,
       "kind": "skill",
       "origin": "upstream"
     },
@@ -4942,6 +5248,86 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/create-game-assets/SKILL.md",
+      "source": "awesome:skills/disciplines/create-game-assets/SKILL.md",
+      "sha256": "9b16ab013c38a713fbffb4242e8847fe7797c0d5640101c9028373ce3f66173c",
+      "bytes": 14251,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/create-game-assets/assets/art-direction-brief.md",
+      "source": "awesome:skills/disciplines/create-game-assets/assets/art-direction-brief.md",
+      "sha256": "8104d8c1f9e34a9e37e2a229b1be66f1a912174734345fb60a016fe5a0648364",
+      "bytes": 1253,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/create-game-assets/assets/asset-manifest.json",
+      "source": "awesome:skills/disciplines/create-game-assets/assets/asset-manifest.json",
+      "sha256": "6cce05638c11b80eb5c8f776cf187f479a2579f1a1729b0970b1cc8e5fab4c8e",
+      "bytes": 969,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-game-assets/references/art-direction.md",
+      "source": "awesome:skills/disciplines/create-game-assets/references/art-direction.md",
+      "sha256": "3d813dd33ec58234f08830a3aea2c6f0bcb3ed00487d9af4e3e881de3d4309cc",
+      "bytes": 4271,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/create-game-assets/references/provenance.md",
+      "source": "awesome:skills/disciplines/create-game-assets/references/provenance.md",
+      "sha256": "aeb457f226552082f49a30f882f52086a2ef7ef8e7f6756046a6fe699736c451",
+      "bytes": 3000,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/create-game-assets/references/raster-pipeline.md",
+      "source": "awesome:skills/disciplines/create-game-assets/references/raster-pipeline.md",
+      "sha256": "aa0a8b753071b580874eca61480acdb2ce2d943469f9a926bba7ef6f5bf9fa15",
+      "bytes": 4656,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/create-game-assets/references/three-d-pipeline.md",
+      "source": "awesome:skills/disciplines/create-game-assets/references/three-d-pipeline.md",
+      "sha256": "0087e4685cff36be1f395d367f2fd1bbc37f00ba42824e868301adea18f249fc",
+      "bytes": 3558,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/create-game-assets/scripts/asset_report.py",
+      "source": "awesome:skills/disciplines/create-game-assets/scripts/asset_report.py",
+      "sha256": "4f8821472b7e32c8ca6dc89c02bf79074efb77cfcc115a9b7234f78298ea8f71",
+      "bytes": 5476,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-game-assets/scripts/build_preview_sheet.py",
+      "source": "awesome:skills/disciplines/create-game-assets/scripts/build_preview_sheet.py",
+      "sha256": "471667e8253898872c7f2b6e2e67c85c3564f482e769cebf88c0dafe9e169cd4",
+      "bytes": 3437,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/create-game-assets/scripts/requirements.txt",
+      "source": "awesome:skills/disciplines/create-game-assets/scripts/requirements.txt",
+      "sha256": "bbced595a25debee9232fbb784d35ee4f04967d3dbc528e8c3073d3e9adbe2ca",
+      "bytes": 15,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
       "path": "studio/skills/create-stories/CONTRACT.md",
       "source": ".claude/skills/create-stories/CONTRACT.md",
       "sha256": "f273445220bb18f0e4664ce3b97a62b1c0e5773f9d5b451d1eb0df66164beb4b",
@@ -4979,6 +5365,38 @@
       "sha256": "e8080653ed926a31ee7933864a89f79177684361ebc19fac76144bbd69fbfaa7",
       "bytes": 11673,
       "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/defold-core/SKILL.md",
+      "source": "awesome:skills/other-engines/defold-core/SKILL.md",
+      "sha256": "cbfc19b6841b2910e88d5aa352ff4f4f3a8663570807dddb315e7dfc088892a4",
+      "bytes": 15959,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/defold-core/references/build-and-run.md",
+      "source": "awesome:skills/other-engines/defold-core/references/build-and-run.md",
+      "sha256": "75e8f8db4a303e5d2312f76bb1949126219fed996aa78e9dc448b1bf8ebaddf7",
+      "bytes": 8794,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/defold-core/references/file-formats.md",
+      "source": "awesome:skills/other-engines/defold-core/references/file-formats.md",
+      "sha256": "13c726a311f9fcb8fbb4dbd933a800239fa45e2f8be882beaaa7048ca95041f8",
+      "bytes": 8171,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/defold-core/scripts/check_defold_project.py",
+      "source": "awesome:skills/other-engines/defold-core/scripts/check_defold_project.py",
+      "sha256": "2bad1abae9950aadb79e363283c6d46ab5981fab7dd2c405135b93545844ce41",
+      "bytes": 30595,
+      "kind": "script",
       "origin": "upstream"
     },
     {
@@ -5102,12 +5520,484 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/dialogue-systems/SKILL.md",
+      "source": "awesome:skills/disciplines/dialogue-systems/SKILL.md",
+      "sha256": "9b7e199f1ce7291bc0a2a40be96b6a1e08db76a493b2d80d3e98cb3d3442cb77",
+      "bytes": 10706,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/dialogue-systems/references/ink-and-yarn.md",
+      "source": "awesome:skills/disciplines/dialogue-systems/references/ink-and-yarn.md",
+      "sha256": "498a8704056a482fb34234133967d1c6f130724610f9c9fa8f3195206e5ba0e4",
+      "bytes": 6223,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/dialogue-systems/references/runner.md",
+      "source": "awesome:skills/disciplines/dialogue-systems/references/runner.md",
+      "sha256": "ce5e5985865dcf4aaf08f3f461ba0f51c5e56c935c7277300050c65e8a24af81",
+      "bytes": 7964,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/SKILL.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/SKILL.md",
+      "sha256": "1a82e3260d15c0fc85d775d490ef6390cb4915be37c22bf335af406fc7b5850b",
+      "bytes": 14995,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/ci/github-actions.yml",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/ci/github-actions.yml",
+      "sha256": "8bd3f639da803a2342387688f43aa5bcfdea36acfafcade141d248ff9696f6e6",
+      "bytes": 5264,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/assets.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/assets.go",
+      "sha256": "b8e8170085bb85dd9d98791ace3648d576ffc5065cc9141e3b29e5231a9a55a8",
+      "bytes": 1738,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/game.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/game.go",
+      "sha256": "32bb9374c39eaf914475cde7e0d7d10bfeb45d1b6b9c0b633bb49c72e1372f6b",
+      "bytes": 2513,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/input.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/input.go",
+      "sha256": "be015487ae644a97d442a979b8e328eb983191f7205633495f2b8cbec7278e98",
+      "bytes": 3205,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/licenses/Go-Fonts.txt",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/licenses/Go-Fonts.txt",
+      "sha256": "dc588a7ba9130043b67c2380cc03cc6644ed3557f6d5e8589b96acba1c64e343",
+      "bytes": 1913,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/main.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/main.go",
+      "sha256": "dd420999d7cd96e749f9c2f81a258441502e908714bf0b51482573855bfbe62c",
+      "bytes": 1733,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/scenes.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/scenes.go",
+      "sha256": "34a9db373491e51d5dfd62e0bc1051173d6afe73d64aa344eef36293d375475e",
+      "bytes": 5976,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/sound.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/sound.go",
+      "sha256": "d4013f1ff7b95a9ad1f890e517cf3e6b9643b12312725cbf238ef159ad3eb42d",
+      "bytes": 1723,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/web/index.html",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/web/index.html",
+      "sha256": "a9276acdfc11a9f5db6d4a73e7aebf6d98beea5cde092aec83ec28af58de009e",
+      "bytes": 917,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/world/world.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/world/world.go",
+      "sha256": "f990e6f5e19dddb448eee34713fe61fc8eafdc5d469da529fae700ddc0b48e47",
+      "bytes": 4714,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/assets/starter/world/world_test.go",
+      "source": "awesome:skills/ebitengine/ebitengine-game/assets/starter/world/world_test.go",
+      "sha256": "2fce979264ac184467b7bfe57bc74cfb0537c709d50c39c7a085b4ced0c74405",
+      "bytes": 3731,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/architecture-and-testing.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/architecture-and-testing.md",
+      "sha256": "9eeae1140e6b792332a49a3400c1b43bb7ec7e07c3479556a73ffff38ffe6c4a",
+      "bytes": 12027,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/assets-and-animation.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/assets-and-animation.md",
+      "sha256": "76499293cc4e65219d7b48d0c807d50251e14a788221c4f5ae67aff60ab6de00",
+      "bytes": 4660,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/audio.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/audio.md",
+      "sha256": "e28061cf1434ebd2900a64e648476199c36a94405692a3a9446d8bd59bee3d9f",
+      "bytes": 7667,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/ci-and-release.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/ci-and-release.md",
+      "sha256": "0286a1d357143b2d535fe796f5fe75152fa00d941f21a3d91d43f12507f4ef14",
+      "bytes": 4580,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/design-and-quality.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/design-and-quality.md",
+      "sha256": "defc3e0b0b7d4b12d5119f1df80670e58254ba3900f982de5fccdbdf34f0fffc",
+      "bytes": 9067,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/gameplay-systems.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/gameplay-systems.md",
+      "sha256": "9bfc3c2d492eeee8ce55ad6372b0be585b54965e2d80203d9e0737b2f14f180c",
+      "bytes": 12698,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/input.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/input.md",
+      "sha256": "5aa2e3859a7a7ece98cc3bf3c3d1e9e53dbeb47828328e4115ecb41b6ec36346",
+      "bytes": 9951,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/monetization.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/monetization.md",
+      "sha256": "b53c28aaea4183ba7df17c4ec9eca1f89ecb4baa3dab61a9e1dad013d54b5b71",
+      "bytes": 5901,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/networking.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/networking.md",
+      "sha256": "22e2ce8c517fdd7cbb13190e732e2e4e01490cfa2cf0041b372366a8d37ca18e",
+      "bytes": 8325,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/playtest-diagnostics.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/playtest-diagnostics.md",
+      "sha256": "16d35ebb33ac2ba09222f6030511845c01c5aa3b03ab26f2f7e48084cf86b216",
+      "bytes": 4226,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/project-and-builds.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/project-and-builds.md",
+      "sha256": "b8d2d500ce3414cad62a75f765d60d5d53928097c9f1112e0278ef6a63419201",
+      "bytes": 8361,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/publishing-and-platforms.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/publishing-and-platforms.md",
+      "sha256": "9431162c299627e01e93a25a3bbe369e3aeda6da91e81af7e73c87df2411fae4",
+      "bytes": 7361,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/rendering.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/rendering.md",
+      "sha256": "633dba64534f1541682bd60af4344f95a5adbd0750f0528e5bb26f6ef7c4dab4",
+      "bytes": 11635,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/text-and-ui.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/text-and-ui.md",
+      "sha256": "b870e4c58393d984ef9e1ab4f13aa2074fc5eb38ac6ed65db0e90628d24abf5d",
+      "bytes": 14946,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/references/tilemaps.md",
+      "source": "awesome:skills/ebitengine/ebitengine-game/references/tilemaps.md",
+      "sha256": "3c856fa5ec158925c99bda80852c16219d5a88e2dda0489f9c9b9d5730166f32",
+      "bytes": 13030,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/scripts/check_ebitengine.py",
+      "source": "awesome:skills/ebitengine/ebitengine-game/scripts/check_ebitengine.py",
+      "sha256": "e212cf0f21b21b61abcc6f4d480f7ccd40d5b226141da551ff668a19b77b20c3",
+      "bytes": 18257,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/scripts/new_game.py",
+      "source": "awesome:skills/ebitengine/ebitengine-game/scripts/new_game.py",
+      "sha256": "555fd51047b18aee662d911cf6b27a49b0e1cd344ed1f9b4b21822e6a4346f87",
+      "bytes": 6608,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/ebitengine-game/scripts/package_macos_app.py",
+      "source": "awesome:skills/ebitengine/ebitengine-game/scripts/package_macos_app.py",
+      "sha256": "5300047a6daf1698ff31fcc6477179f5b64b4cc0961cabe70cfae732f9398270",
+      "bytes": 8869,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
       "path": "studio/skills/estimate/SKILL.md",
       "source": ".claude/skills/estimate/SKILL.md",
       "sha256": "c714e2097aa382cff531de41632dcb99e561485e65542e6b795c45e0a5d44327",
       "bytes": 5794,
       "kind": "skill",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/fps-shooter/SKILL.md",
+      "source": "awesome:skills/genres/fps-shooter/SKILL.md",
+      "sha256": "d4d7eac4740bdd52d04fbc65ccd5e62456e3f2fbd4b9a2f2b187fc3d66cd3532",
+      "bytes": 7614,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/fps-shooter/references/shooting-and-feel.md",
+      "source": "awesome:skills/genres/fps-shooter/references/shooting-and-feel.md",
+      "sha256": "c230d1df708bc679feea6fb58d401e9087d8edf0e4f522bb0c4289293b8f0f60",
+      "bytes": 6473,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-ai/SKILL.md",
+      "source": "awesome:skills/disciplines/game-ai/SKILL.md",
+      "sha256": "ebdc6223a3329f199cc43cd7afbb5de279ab06d554b5a036c6973e028bce1633",
+      "bytes": 8077,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-ai/references/fsm-perception-steering.md",
+      "source": "awesome:skills/disciplines/game-ai/references/fsm-perception-steering.md",
+      "sha256": "61af2d796d0ee89ecc153e02c7112df0328df579a20b08f6a0325e2458730ce3",
+      "bytes": 6618,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-ai/references/pathfinding.md",
+      "source": "awesome:skills/disciplines/game-ai/references/pathfinding.md",
+      "sha256": "51c357f3a332e1d17324af914083ee97221c727fb77eb03a4ac96e1920f21019",
+      "bytes": 7798,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/SKILL.md",
+      "source": "awesome:skills/workflows/game-docs/SKILL.md",
+      "sha256": "088b17242f4e4a90581f7c698c9dbee158f2049f2630679e15443e2be49158b0",
+      "bytes": 9824,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/references/architecture-template.md",
+      "source": "awesome:skills/workflows/game-docs/references/architecture-template.md",
+      "sha256": "78cf3d4642399e3a903478383645e779be96870636134283106d16511f109363",
+      "bytes": 2922,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/references/doc-rules.md",
+      "source": "awesome:skills/workflows/game-docs/references/doc-rules.md",
+      "sha256": "6f6226ee7ff30474fb2d82c7d6aa298415edbddda1a303c1a963a8a43b8dd750",
+      "bytes": 4943,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/references/feature-templates.md",
+      "source": "awesome:skills/workflows/game-docs/references/feature-templates.md",
+      "sha256": "c7614e1b5886d1c7b88562866f7b4e700c0d4e680e5991b2b71bc4c6aa77001e",
+      "bytes": 4518,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/references/gdd-template.md",
+      "source": "awesome:skills/workflows/game-docs/references/gdd-template.md",
+      "sha256": "0496aa3d2ea2ef5e0c9845c64bc535ac448b0044a247693471d5755cb922817a",
+      "bytes": 3978,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/references/workflow-modes.md",
+      "source": "awesome:skills/workflows/game-docs/references/workflow-modes.md",
+      "sha256": "1025bcf687cb93495cd7aea9ffb83af2a90c01438f68de541c91e00d0bc6f87e",
+      "bytes": 9006,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-docs/scripts/check_docs.py",
+      "source": "awesome:skills/workflows/game-docs/scripts/check_docs.py",
+      "sha256": "a57d65ffa2d89a61b7c7ca7fe625be2c0bf3442ff838caaffa8889cb3fcf6d8b",
+      "bytes": 29851,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/game-feel/SKILL.md",
+      "source": "awesome:skills/disciplines/game-feel/SKILL.md",
+      "sha256": "843835d15d125028371aafae5d230852a2b13c5d7fc303f66519d5f01732140b",
+      "bytes": 11179,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-feel/references/feedback-recipes.md",
+      "source": "awesome:skills/disciplines/game-feel/references/feedback-recipes.md",
+      "sha256": "566d115236e67365c20a63a027c5a2bf23d1dff4372b6bf3612232385525aee2",
+      "bytes": 6194,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-jam/SKILL.md",
+      "source": "awesome:skills/workflows/game-jam/SKILL.md",
+      "sha256": "8a22efd4d754825b527a4cf358777818b4823b287d9caca5c1f521286b0ccf2f",
+      "bytes": 9888,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-loop/SKILL.md",
+      "source": "awesome:skills/workflows/game-loop/SKILL.md",
+      "sha256": "119eb06faf1add07655bea129d1eebbd1c3a5fe5469dd221d2f4623507ae4e71",
+      "bytes": 7669,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-loop/references/checkpoints.md",
+      "source": "awesome:skills/workflows/game-loop/references/checkpoints.md",
+      "sha256": "265c893d1d4dc968a769af318f0fcc5bed418e1d8427bfd166d092977c263edb",
+      "bytes": 5312,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-loop/references/direction.md",
+      "source": "awesome:skills/workflows/game-loop/references/direction.md",
+      "sha256": "43f20269afb3100a7ec1755f3ef94c6e1b52507cfacf657ded2c5cf620b96946",
+      "bytes": 6839,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-loop/references/playtesting.md",
+      "source": "awesome:skills/workflows/game-loop/references/playtesting.md",
+      "sha256": "3745b4079fb1c51da6ea269c780b7e13e8b024d1c5a444071f86babb6a7e7ea9",
+      "bytes": 6140,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-loop/references/ultra.md",
+      "source": "awesome:skills/workflows/game-loop/references/ultra.md",
+      "sha256": "60ed1e61f6007d8a4c95645992d1165b7232ddf7b4a978bee3cc792434a0e004",
+      "bytes": 5252,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-loop/scripts/game_loop.mjs",
+      "source": "awesome:skills/workflows/game-loop/scripts/game_loop.py",
+      "sha256": "c4bdb889555d4910ee9fdb625b7680a75dc07ac6e5e9111150a91f8a492c1d64",
+      "bytes": 23883,
+      "kind": "script",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-ui-ux/SKILL.md",
+      "source": "awesome:skills/disciplines/game-ui-ux/SKILL.md",
+      "sha256": "f3ac2af2333d095717f62c063463a2b320aadcc096d4b8ff02c5d981497f53f8",
+      "bytes": 11107,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-ui-ux/references/layout-and-flow.md",
+      "source": "awesome:skills/disciplines/game-ui-ux/references/layout-and-flow.md",
+      "sha256": "b7892e5526c44730977efda80beedad441bea296d4365e928d73ed7390f22bc7",
+      "bytes": 8470,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-visuals/SKILL.md",
+      "source": "awesome:skills/disciplines/game-visuals/SKILL.md",
+      "sha256": "210b47347ce705ea22a57b62f85e24ac0d846fcdf49143b88ec3c263985b0c6f",
+      "bytes": 5584,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-visuals/references/looks.md",
+      "source": "awesome:skills/disciplines/game-visuals/references/looks.md",
+      "sha256": "fed908bc2f2c921bccd1162a67bcce9f112401c7fbcea1dec7603b7f2652cfc4",
+      "bytes": 4871,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/game-visuals/references/renderers.md",
+      "source": "awesome:skills/disciplines/game-visuals/references/renderers.md",
+      "sha256": "67d8ca22185f41cc134b27a202775a894142dfa3bf26d5780c12abd110459227",
+      "bytes": 6852,
+      "kind": "skill",
+      "origin": "adapted"
     },
     {
       "path": "studio/skills/gate-check/CONTRACT.md",
@@ -5222,10 +6112,306 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/godot-2d-movement/SKILL.md",
+      "source": "awesome:skills/godot/godot-2d-movement/SKILL.md",
+      "sha256": "61c85b5d82df903b0a4ee6a2a879eceb0e0a3f6469af5d11093cc0779b2e736a",
+      "bytes": 8129,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-2d-movement/assets/test_character_controller.gd",
+      "source": "awesome:skills/godot/godot-2d-movement/assets/test_character_controller.gd",
+      "sha256": "c9a3381fc9075cd629d97a4f5f50dcfea766310873c2ab557a92b6229940070c",
+      "bytes": 4347,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/godot-2d-movement/references/controller-recipes.md",
+      "source": "awesome:skills/godot/godot-2d-movement/references/controller-recipes.md",
+      "sha256": "1b46477ca8e140c3012840ce671f77b3199f0c17f3eb24d89015cb3feebb80bd",
+      "bytes": 3147,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-3d-essentials/SKILL.md",
+      "source": "awesome:skills/godot/godot-3d-essentials/SKILL.md",
+      "sha256": "bb8da6b0204bdf216e159036db4b4dc598d9329ca4466c54f39401cd35414a6e",
+      "bytes": 8716,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-3d-essentials/assets/check_3d_scene.gd",
+      "source": "awesome:skills/godot/godot-3d-essentials/assets/check_3d_scene.gd",
+      "sha256": "660fc451da6d16edfd164f7595b175c628397df951c1c2ca96ee8511917b4736",
+      "bytes": 4625,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/godot-3d-essentials/references/scene-and-environment.md",
+      "source": "awesome:skills/godot/godot-3d-essentials/references/scene-and-environment.md",
+      "sha256": "0f19baa52fc0378c4eff1a3eb79e5ec3cd1abe07f54cb1796adddbfac34c6ad7",
+      "bytes": 5149,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-animation/SKILL.md",
+      "source": "awesome:skills/godot/godot-animation/SKILL.md",
+      "sha256": "ec0f3eca3d73b06674a8a7abe48f1589e67635f95c3a427faf22fa6e443ab923",
+      "bytes": 8773,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-animation/assets/test_animation_states.gd",
+      "source": "awesome:skills/godot/godot-animation/assets/test_animation_states.gd",
+      "sha256": "818b03536308680e423b650efacfca9fdba90034d78708331dc440a855e1c538",
+      "bytes": 3479,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/godot-animation/references/animation-tree-and-tween.md",
+      "source": "awesome:skills/godot/godot-animation/references/animation-tree-and-tween.md",
+      "sha256": "9b3653a654ef48db61071224a5c2048d109d0199e63255f8981c9eb9aad24706",
+      "bytes": 5122,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-audio/SKILL.md",
+      "source": "awesome:skills/godot/godot-audio/SKILL.md",
+      "sha256": "421073a2f3d1a56b8812b84acc55df6cb7def4f903e6b1efa89247a9aef4f695",
+      "bytes": 7548,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-audio/assets/check_audio_buses.gd",
+      "source": "awesome:skills/godot/godot-audio/assets/check_audio_buses.gd",
+      "sha256": "9090813b3ec46299c9549b4d0f46ad3caa0183fe267b695697a3110d95d28b07",
+      "bytes": 2177,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/godot-audio/references/buses-and-effects.md",
+      "source": "awesome:skills/godot/godot-audio/references/buses-and-effects.md",
+      "sha256": "75331500aa51770de0b4f96851fa2b24598a7a30c76e9d87cec3ff4c11f5311d",
+      "bytes": 4222,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-csharp/SKILL.md",
+      "source": "awesome:skills/godot/godot-csharp/SKILL.md",
+      "sha256": "b2641b12f9efe330060d5c33d700f30655a0cbd7d471a735f2ff81b581be13ea",
+      "bytes": 9558,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-csharp/references/csharp-setup-and-interop.md",
+      "source": "awesome:skills/godot/godot-csharp/references/csharp-setup-and-interop.md",
+      "sha256": "26fbec891c19c149ea9d2f736259f9d64a76b8975ad9863b4faeba875a10a4df",
+      "bytes": 4502,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-export/SKILL.md",
+      "source": "awesome:skills/godot/godot-export/SKILL.md",
+      "sha256": "1a5bf01e3516200e1d5c6e75079aeb731623816293ee84ddf69a6375608f9296",
+      "bytes": 9944,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-export/references/presets-and-cli.md",
+      "source": "awesome:skills/godot/godot-export/references/presets-and-cli.md",
+      "sha256": "716175547bb72499314afff15b787a0941f7b6a0f3cf3a4342024de1ca2498be",
+      "bytes": 5269,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-gdscript-headless-testing/SKILL.md",
+      "source": "awesome:skills/godot/godot-gdscript-headless-testing/SKILL.md",
+      "sha256": "47006a0b14e2ba7ef44760128ed37747cc38507e0436f13edb27fe4c3657ddad",
+      "bytes": 8488,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-gdscript/SKILL.md",
+      "source": "awesome:skills/godot/godot-gdscript/SKILL.md",
+      "sha256": "df2bad592870e2f0e725bae9335c915b4c3ba363cbbcd340143da31c4e4a7f3b",
+      "bytes": 7665,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-gdscript/assets/check_scripts_compile.gd",
+      "source": "awesome:skills/godot/godot-gdscript/assets/check_scripts_compile.gd",
+      "sha256": "97128cfa1f5e2448d103a8219b961e2589ee29449a49acda01df4d70732aab50",
+      "bytes": 1635,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/godot-gdscript/references/annotations-and-typing.md",
+      "source": "awesome:skills/godot/godot-gdscript/references/annotations-and-typing.md",
+      "sha256": "a406cba3284b89bf140bbecf66a03194e52c1313e266c2ce6767b155d20aa648",
+      "bytes": 4343,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-multiplayer/SKILL.md",
+      "source": "awesome:skills/godot/godot-multiplayer/SKILL.md",
+      "sha256": "3d8876508db81819c9fadc1230c36b4cee87d803a23033a9899b250d8bf1fcf6",
+      "bytes": 13565,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-multiplayer/references/replication-and-rpc.md",
+      "source": "awesome:skills/godot/godot-multiplayer/references/replication-and-rpc.md",
+      "sha256": "db9e5733ade923728c10acfef8e98f2864079ebf41d95ea1711036c144616e32",
+      "bytes": 7309,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-nodes-scenes/SKILL.md",
+      "source": "awesome:skills/godot/godot-nodes-scenes/SKILL.md",
+      "sha256": "84b39279c8be2ef8dc3476d9e092241e0ff0f5351584ab2929717484e0a6f4d6",
+      "bytes": 9748,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-nodes-scenes/references/tree-and-instancing.md",
+      "source": "awesome:skills/godot/godot-nodes-scenes/references/tree-and-instancing.md",
+      "sha256": "2c6f30dbf83451621cea2aee6b23523b24359fdd9c3efcf5bf872b1b3cd76a6b",
+      "bytes": 3474,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-nodes-scenes/scripts/check_godot_project.py",
+      "source": "awesome:skills/godot/godot-nodes-scenes/scripts/check_godot_project.py",
+      "sha256": "b03096c570da7d20cf8f0377865665c6995b3cf9538337364bb3d6438409c99c",
+      "bytes": 57921,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/godot-physics/SKILL.md",
+      "source": "awesome:skills/godot/godot-physics/SKILL.md",
+      "sha256": "cbe4beebb3334260675d362a7cf28b84691acf7be5094332d4c68189f305cac3",
+      "bytes": 11040,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-physics/references/bodies-and-queries.md",
+      "source": "awesome:skills/godot/godot-physics/references/bodies-and-queries.md",
+      "sha256": "3e001f2beb32664bc8fce9e65d4375d5a457e3fbacc27cd75b29ce31a648688f",
+      "bytes": 4279,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-resources/SKILL.md",
+      "source": "awesome:skills/godot/godot-resources/SKILL.md",
+      "sha256": "345fd3358832242b5330ec8b701b43c7a8dd60d20c96ed0de50f7125e90c17f2",
+      "bytes": 8321,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-resources/references/resource-patterns.md",
+      "source": "awesome:skills/godot/godot-resources/references/resource-patterns.md",
+      "sha256": "9f7e2c4946c81ac5d85090c4034bc47e80c892760bc38a73ee26d2dd661bef1b",
+      "bytes": 3803,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-shaders/SKILL.md",
+      "source": "awesome:skills/godot/godot-shaders/SKILL.md",
+      "sha256": "59b583025c169f27ce6d098434b5400ed3f9b32c7a3ca8af1fd45e12741bc90a",
+      "bytes": 9573,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-shaders/references/shading-language.md",
+      "source": "awesome:skills/godot/godot-shaders/references/shading-language.md",
+      "sha256": "54fb672072a4466487d3357d766277534664d014392e20e7c7c8deb8551f0fff",
+      "bytes": 4675,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-signals-groups/SKILL.md",
+      "source": "awesome:skills/godot/godot-signals-groups/SKILL.md",
+      "sha256": "ccc9e2a3bb29532f6c16129620ee8e4f68e001a3f0ecd4fc91be5ee70e523e8d",
+      "bytes": 8630,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-signals-groups/references/signal-patterns.md",
+      "source": "awesome:skills/godot/godot-signals-groups/references/signal-patterns.md",
+      "sha256": "d7e564d60b9fd4c6f17a37ce43425e85849c84e636689d47a5972415e9986a40",
+      "bytes": 5250,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-tilemap/SKILL.md",
+      "source": "awesome:skills/godot/godot-tilemap/SKILL.md",
+      "sha256": "7cf4b6b10c3d74c0902c5ad81655ab796f9f60d7f510de38d58492e9635a1004",
+      "bytes": 9309,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-tilemap/references/tileset-and-terrains.md",
+      "source": "awesome:skills/godot/godot-tilemap/references/tileset-and-terrains.md",
+      "sha256": "017cb3e13071a91a5145f0ef2858a96ebaf551eb4876970ecc26bad0ed579f08",
+      "bytes": 4148,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-ui-control/SKILL.md",
+      "source": "awesome:skills/godot/godot-ui-control/SKILL.md",
+      "sha256": "10824240676a2c7e50e5a0a31e6c8d5d1a8a51996228fbb0a7ee502f45a80b9d",
+      "bytes": 11101,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/godot-ui-control/references/layout-and-theming.md",
+      "source": "awesome:skills/godot/godot-ui-control/references/layout-and-theming.md",
+      "sha256": "d926c9c37c9f0f8e40dea605595555b588f770dd2030be956bb28d87597dae39",
+      "bytes": 5244,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/help/SKILL.md",
       "source": ".claude/skills/help/SKILL.md",
-      "sha256": "99957b3d6e2c989e79da20d0de5b8c04c472e38118f18ccf5ac5a9515d00b3b3",
-      "bytes": 629,
+      "sha256": "1585fa43819ef89580ae2b20f022546ce875c379b983d2d4bae3ada520dbb0ca",
+      "bytes": 613,
       "kind": "skill",
       "origin": "upstream"
     },
@@ -5238,6 +6424,38 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/input-systems/SKILL.md",
+      "source": "awesome:skills/disciplines/input-systems/SKILL.md",
+      "sha256": "b5e448b32d52a5269899e962f10600ada132235fc5e231220b40940185f0bb76",
+      "bytes": 13924,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/input-systems/references/buffering-and-accessibility.md",
+      "source": "awesome:skills/disciplines/input-systems/references/buffering-and-accessibility.md",
+      "sha256": "0bf447427d7c05fa1fb702fce4d866df4cecc8e1643d6bfeeb1e27b7648372ea",
+      "bytes": 4065,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/itch-publish/SKILL.md",
+      "source": "awesome:skills/workflows/itch-publish/SKILL.md",
+      "sha256": "c205a611ee0840c9842aafd4713e2e68386c898d5d1779464c366b778beb31ab",
+      "bytes": 9479,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/itch-publish/references/butler-ci.md",
+      "source": "awesome:skills/workflows/itch-publish/references/butler-ci.md",
+      "sha256": "fb65d298b3001f39994aef712439ac16f3c0e53af6258d71aa93a438f4854741",
+      "bytes": 7299,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/launch-checklist/SKILL.md",
       "source": ".claude/skills/launch-checklist/SKILL.md",
       "sha256": "94d944e005b016fe54c610603a2f0aeaf64b64350a62d0e03263f4655fb9f666",
@@ -5246,12 +6464,44 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/level-design/SKILL.md",
+      "source": "awesome:skills/disciplines/level-design/SKILL.md",
+      "sha256": "6f638021ab55a65f2f58ccf5bbec5915962b58d22ee2c5bfcef0f9a77552a651",
+      "bytes": 12553,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/level-design/references/pacing-and-flow.md",
+      "source": "awesome:skills/disciplines/level-design/references/pacing-and-flow.md",
+      "sha256": "5f3aa345ac8c165530598e540dcfa89cb9b8cdfe3c0622dc548c336cce71347c",
+      "bytes": 4064,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/localize/SKILL.md",
       "source": ".claude/skills/localize/SKILL.md",
       "sha256": "0212ad6a113d5b2410e7ab2e6f6cee0b6eb2fbcf56f1c390fb8f0287a47a1479",
       "bytes": 21376,
       "kind": "skill",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/love2d-core/SKILL.md",
+      "source": "awesome:skills/other-engines/love2d-core/SKILL.md",
+      "sha256": "4327ca9c1242fd67f2fffc00edfdff534cc0cabb686165ba7601b6deaed10f0c",
+      "bytes": 10144,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/love2d-core/references/state-stack.md",
+      "source": "awesome:skills/other-engines/love2d-core/references/state-stack.md",
+      "sha256": "fa6d41128455fc236ff5b81691dd80a5bfcdac7fc18908bb39ac6475dc32f091",
+      "bytes": 5022,
+      "kind": "skill",
+      "origin": "adapted"
     },
     {
       "path": "studio/skills/map-systems/SKILL.md",
@@ -5286,6 +6536,238 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/opengame-game/PROVENANCE.md",
+      "source": "opengame:skills-v2/game/PROVENANCE.md",
+      "sha256": "ff01ea2ae5543d300e77a69e3152faa39cb72446a7b5fb8096c5feb60c18a32f",
+      "bytes": 1320,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/SKILL.md",
+      "source": "opengame:skills-v2/game/SKILL.md",
+      "sha256": "33e11cdca8e18e8e41b686e213e3d1fefa7595769763ef514ea4f4d8531582e5",
+      "bytes": 11628,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-2d-animation.md",
+      "source": "opengame:skills-v2/game/references/game-2d-animation.md",
+      "sha256": "85957b78f5816ca3340af3e1d2a4512ffa8bfcf25f9cef5a8ec5cccf392f246f",
+      "bytes": 5227,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-3c-modules.md",
+      "source": "opengame:skills-v2/game/references/game-3c-modules.md",
+      "sha256": "85cb606e8dce5e0ac7d745ada236541c20df6b6b43fdadfb680bb381da84071d",
+      "bytes": 6131,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-3d-animation.md",
+      "source": "opengame:skills-v2/game/references/game-3d-animation.md",
+      "sha256": "97394701e9261a8d90146887297a4e37e8f9ca1d35febbc46095c9b625c4a3e6",
+      "bytes": 16493,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-audio.md",
+      "source": "opengame:skills-v2/game/references/game-audio.md",
+      "sha256": "6c4939af3994dc21bf21758ab3d84e85f2d99c95e9f50529afeec29ab92cad58",
+      "bytes": 3726,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-brief.md",
+      "source": "opengame:skills-v2/game/references/game-brief.md",
+      "sha256": "33b23d019bff91c8a2ac613886c85e023af7090b81fa874511cba16736e13041",
+      "bytes": 4632,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-design-system.md",
+      "source": "opengame:skills-v2/game/references/game-design-system.md",
+      "sha256": "4ba493bd706a25b6da07e293e15c54e82a813ccbd1ba7b4f21b3743ee840652b",
+      "bytes": 2470,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-feel-craft.md",
+      "source": "opengame:skills-v2/game/references/game-feel-craft.md",
+      "sha256": "394f8628ac2b933165658d48b6f71ac6dbd8884ff0c86820abfd3d1ef842231e",
+      "bytes": 6647,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-flow.md",
+      "source": "opengame:skills-v2/game/references/game-flow.md",
+      "sha256": "bc6d1086719cdf81b620cb3b4e819b2e3e7ee6f5f7352dc7c0e34e598d6d4c69",
+      "bytes": 10664,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-gates.md",
+      "source": "opengame:skills-v2/game/references/game-gates.md",
+      "sha256": "5ff9bb3deaeb526c3f418f852e7af9fedba8dc77b153408d0d52c0482e0e5d65",
+      "bytes": 6765,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-genres.md",
+      "source": "opengame:skills-v2/game/references/game-genres.md",
+      "sha256": "8478a6db296e41f159e0f56e89b3b02cf937f3a02392eeb131d31bac5d3be7e9",
+      "bytes": 9311,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-model-sourcing.md",
+      "source": "opengame:skills-v2/game/references/game-model-sourcing.md",
+      "sha256": "9aaa0436fd9f938139154786c8e6656e688309d72b58956e23d9f5832401bfaa",
+      "bytes": 2360,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-original-remake.md",
+      "source": "opengame:skills-v2/game/references/game-original-remake.md",
+      "sha256": "84ca414a09a730197c70afe3dee7162e8c6d1964f04541189190f2328d6c471f",
+      "bytes": 20441,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-playable-ad.md",
+      "source": "opengame:skills-v2/game/references/game-playable-ad.md",
+      "sha256": "e988bc3e76faa7179332b6008f7ff44749afce90561d42865455dccefc532b34",
+      "bytes": 10926,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-portrait-minigame.md",
+      "source": "opengame:skills-v2/game/references/game-portrait-minigame.md",
+      "sha256": "7c3181bf89000802fa839ee8074f2a66a7309486941e02398b02e3e1cee72db9",
+      "bytes": 5979,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-procedural-animation.md",
+      "source": "opengame:skills-v2/game/references/game-procedural-animation.md",
+      "sha256": "669cfb9d37129b28e35288189d1fe70574bf4d17b3ba9cd996cfc2405aa2c52d",
+      "bytes": 3312,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-remix-customize.md",
+      "source": "opengame:skills-v2/game/references/game-remix-customize.md",
+      "sha256": "2ba1be120ac7b7e113d6220cae34939c9f95aaf3a453e4d1e48a8315fe0782e0",
+      "bytes": 3544,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-sdk.md",
+      "source": "opengame:skills-v2/game/references/game-sdk.md",
+      "sha256": "35b7e443292aab12755fbfd6dc210850165be4d4677b1c8e672d39920c460bd8",
+      "bytes": 19402,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-stylization.md",
+      "source": "opengame:skills-v2/game/references/game-stylization.md",
+      "sha256": "84f0ae9ed1761fee607ac47495db825fd5f033bbb1b6948f81d303160b57cc2a",
+      "bytes": 3444,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/game-textures.md",
+      "source": "opengame:skills-v2/game/references/game-textures.md",
+      "sha256": "7c87817fa99995687a7bfacd65545c427dffe2d0727f0640c707a8f77978c522",
+      "bytes": 3588,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-game/references/review-rubric.md",
+      "source": "opengame:skills-v2/game/references/review-rubric.md",
+      "sha256": "7cab8520edb5573193c74f37ad905f94573ab8f0bc89550c02c1a3d895d54842",
+      "bytes": 5395,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/SKILL.md",
+      "source": "opengame:skills-v2/publish/SKILL.md",
+      "sha256": "a8a1b612bb760a607f647c874b3dbcdab521787465c9e675d092be861b84162b",
+      "bytes": 4000,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/references/crazygames.md",
+      "source": "opengame:skills-v2/publish/references/crazygames.md",
+      "sha256": "2c4af1f481760ce4d1f08de2dce10d0686a97032f81812e55e084b59a949f8bd",
+      "bytes": 15935,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/references/openpaas-runtime3.md",
+      "source": "opengame:skills-v2/publish/references/openpaas-runtime3.md",
+      "sha256": "cacf789eed59528677d58ed8048ad5932a2ae175cdcd01d43b39cd9a9a856043",
+      "bytes": 8378,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/references/playgama.md",
+      "source": "opengame:skills-v2/publish/references/playgama.md",
+      "sha256": "0439996d2381e9124306fd19e4bf4b0acf45380eb249d39f31af3282d713590a",
+      "bytes": 4139,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/references/taptap-h5.md",
+      "source": "opengame:skills-v2/publish/references/taptap-h5.md",
+      "sha256": "496caba10d52a069378c7c54f7b54560f3658c2e2d86440f6463944095c7c1fc",
+      "bytes": 31630,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/references/wechat-minigame.md",
+      "source": "opengame:skills-v2/publish/references/wechat-minigame.md",
+      "sha256": "56faa001f70a8c2d704d923d5c63def6ca70ee020c2f26df359f154bb2b96080",
+      "bytes": 8678,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/opengame-publish/references/xiaohongshu-minitool.md",
+      "source": "opengame:skills-v2/publish/references/xiaohongshu-minitool.md",
+      "sha256": "584a9ebb545b1adee80c2a5368fbada0b1f4512464083d5cb4b23c33ef121190",
+      "bytes": 17456,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/patch-notes/SKILL.md",
       "source": ".claude/skills/patch-notes/SKILL.md",
       "sha256": "4cf2275b2f7c3d0863c938da6c7267222e9e1f92a278e617fc5ee33d5664ae16",
@@ -5302,12 +6784,148 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/performance-optimization/SKILL.md",
+      "source": "awesome:skills/disciplines/performance-optimization/SKILL.md",
+      "sha256": "1486f37d5c02f2990cb57caac127c386ad2bd5bdc4f376051b5010bfaa6f11d3",
+      "bytes": 13403,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/performance-optimization/assets/frame_stats.gd",
+      "source": "awesome:skills/disciplines/performance-optimization/assets/frame_stats.gd",
+      "sha256": "d6c69f7b2459b1e3883d3164eade0bb9758d4e475a2901813a9c28f61ef26e46",
+      "bytes": 1918,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/performance-optimization/references/profiling-and-budgets.md",
+      "source": "awesome:skills/disciplines/performance-optimization/references/profiling-and-budgets.md",
+      "sha256": "c7ac68c91c896d095c231a250a052b512d239f0bf37d49e1da63c90267623f52",
+      "bytes": 8020,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/phaser-arcade-physics/SKILL.md",
+      "source": "awesome:skills/web-engines/phaser-arcade-physics/SKILL.md",
+      "sha256": "a145f7895cb0a747d7fc396a8a537b906fe949b646e564d0e2bca80faa3eca59",
+      "bytes": 10741,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/phaser-arcade-physics/references/bodies-and-collision.md",
+      "source": "awesome:skills/web-engines/phaser-arcade-physics/references/bodies-and-collision.md",
+      "sha256": "5e1b247873a8168435dbb661a54369f2756571c69b92a97940806f6bdf707c7c",
+      "bytes": 7024,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/phaser-core/SKILL.md",
+      "source": "awesome:skills/web-engines/phaser-core/SKILL.md",
+      "sha256": "6bb08886294f72c46f30821043724a3589c6fc91b97519cdf4831977a19bd4da",
+      "bytes": 13216,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/phaser-core/references/scene-flow.md",
+      "source": "awesome:skills/web-engines/phaser-core/references/scene-flow.md",
+      "sha256": "afd2b2a49e8a181e763ee5366d16a21cdc0ada3cd273b04372e8a31ba6dc2cfd",
+      "bytes": 7672,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/physics-tuning/SKILL.md",
+      "source": "awesome:skills/disciplines/physics-tuning/SKILL.md",
+      "sha256": "b008d6b83842f1e1476b80bc39841a5b7ddd1a53e1cfe8a2d81d44bde5b6665e",
+      "bytes": 11781,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/physics-tuning/references/timestep-and-ccd.md",
+      "source": "awesome:skills/disciplines/physics-tuning/references/timestep-and-ccd.md",
+      "sha256": "4e253fb1255bd11ddced12b3dc6aff3cca9e35cb417dd5350895c37c33d90fd7",
+      "bytes": 6056,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/pixijs-rendering/SKILL.md",
+      "source": "awesome:skills/web-engines/pixijs-rendering/SKILL.md",
+      "sha256": "966347c6f98870d12f615459e9312cdf1407da5373e3818aa7d93cd1eccac3b3",
+      "bytes": 12712,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/pixijs-rendering/references/assets-and-display.md",
+      "source": "awesome:skills/web-engines/pixijs-rendering/references/assets-and-display.md",
+      "sha256": "e9a5708ec9febec5be8fddb1cd28714740cb803660e4bfbfef9daac395939735",
+      "bytes": 6402,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/platformer/SKILL.md",
+      "source": "awesome:skills/genres/platformer/SKILL.md",
+      "sha256": "ed61d05114f7f27f25f434f09cbb9f101a3fa5773c976c7995bacf199cd6d4d1",
+      "bytes": 11915,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/platformer/references/feel-tuning.md",
+      "source": "awesome:skills/genres/platformer/references/feel-tuning.md",
+      "sha256": "00ca8ce06fdd6df4853b38b9d32659087ccb1f813d9bd03ab8a3cf2a38083993",
+      "bytes": 12472,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/platformer/scripts/jump_tuner.py",
+      "source": "awesome:skills/genres/platformer/scripts/jump_tuner.py",
+      "sha256": "c2222efc1b7e3b9fb5d28db853b804fa8514fb54083b66b49afed4de500061c3",
+      "bytes": 13847,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
       "path": "studio/skills/playtest-report/SKILL.md",
       "source": ".claude/skills/playtest-report/SKILL.md",
       "sha256": "2010d1ac727b3979441ad949b8f8b109f3e212730e34093ace19d9d1919f00a3",
       "bytes": 7096,
       "kind": "skill",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/procedural-gen/SKILL.md",
+      "source": "awesome:skills/disciplines/procedural-gen/SKILL.md",
+      "sha256": "d8b6bedc3cfa3932bb35214b4567d01eb4fe7e9d570865383c97e599cb3097f1",
+      "bytes": 10700,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/procedural-gen/references/dungeon-generation.md",
+      "source": "awesome:skills/disciplines/procedural-gen/references/dungeon-generation.md",
+      "sha256": "167638d8e79ad215256d52954f971bd30784960a2f1c1e7b1096d15d77aef933",
+      "bytes": 9013,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/procedural-gen/references/noise.md",
+      "source": "awesome:skills/disciplines/procedural-gen/references/noise.md",
+      "sha256": "14ae3940650dafaef366de01a6fd9c62632d45c198bda737ac2a4b90834053f5",
+      "bytes": 4610,
+      "kind": "skill",
+      "origin": "adapted"
     },
     {
       "path": "studio/skills/project-settings/SKILL.md",
@@ -5332,6 +6950,14 @@
       "bytes": 11367,
       "kind": "skill",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/prototype-fast/SKILL.md",
+      "source": "awesome:skills/workflows/prototype-fast/SKILL.md",
+      "sha256": "557d78e34c4f66e07c0f26cdc38b01b30f9a2f8e9406f204000b1a3741ec3bda",
+      "bytes": 7156,
+      "kind": "skill",
+      "origin": "adapted"
     },
     {
       "path": "studio/skills/prototype/SKILL.md",
@@ -5486,6 +7112,38 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/puzzle/SKILL.md",
+      "source": "awesome:skills/genres/puzzle/SKILL.md",
+      "sha256": "fde34a002ed3fd4f9b164e802394cd85ee2d591959c91e5d72fde70c2987ec2a",
+      "bytes": 6675,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/puzzle/references/board-and-resolution.md",
+      "source": "awesome:skills/genres/puzzle/references/board-and-resolution.md",
+      "sha256": "92d09fce733b6860db4c3f1b50ab9004a3abaff5ca7e5312b0de8e34ae388359",
+      "bytes": 6149,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/pygame-core/SKILL.md",
+      "source": "awesome:skills/other-engines/pygame-core/SKILL.md",
+      "sha256": "b8cd9d74ff2578ae5a7e0c947bff72387ae2b8c6cd1a2e17222542475b586a3f",
+      "bytes": 8866,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/pygame-core/references/sprites-and-collision.md",
+      "source": "awesome:skills/other-engines/pygame-core/references/sprites-and-collision.md",
+      "sha256": "f0c2e2c39b01abc3f3a1e265f0801f939e4736a2a526ab9d24d3f8365f2da27d",
+      "bytes": 4633,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/qa-plan/SKILL.md",
       "source": ".claude/skills/qa-plan/SKILL.md",
       "sha256": "91052ea73213b438197b90dbf2aabbb9ec000380c3cec81b96584db1f361b724",
@@ -5606,6 +7264,294 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/roblox-characters/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-characters/SKILL.md",
+      "sha256": "b6d930e8cff2468a524c6c55a4efcc3fb0ec4b948ffafc6a9c7aa853ddb9c14c",
+      "bytes": 10169,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-characters/references/lifecycle-and-animation.md",
+      "source": "awesome:skills/other-engines/roblox-characters/references/lifecycle-and-animation.md",
+      "sha256": "ecee2fe0dc55245ef94861d68852bbdb5c7de09eb2cb2c60e5e37295c3cfbed0",
+      "bytes": 2623,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-datastores/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-datastores/SKILL.md",
+      "sha256": "f2ccd4055db56435bb5ef3efa5f5c8709552eda305d40bb15a02d080b89f0502",
+      "bytes": 11624,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-datastores/references/sessions-and-limits.md",
+      "source": "awesome:skills/other-engines/roblox-datastores/references/sessions-and-limits.md",
+      "sha256": "d1511f7a8a66a676164f2a992a1e4499ed50d47d6099d6c55852aed1bedb19f0",
+      "bytes": 8435,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-luau/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-luau/SKILL.md",
+      "sha256": "22dff4c86bca93554135e4c7f57430b73d787c7f27398e3b089635481d4dab03",
+      "bytes": 10092,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-luau/references/client-server.md",
+      "source": "awesome:skills/other-engines/roblox-luau/references/client-server.md",
+      "sha256": "9b7058aba25b0a1a80deb5d7b70416807e3911f4613bc53890cc311c04ebfe98",
+      "bytes": 3962,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-networking/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-networking/SKILL.md",
+      "sha256": "8fdf3144a591ea9974730ba80b6cf19375e82bb87067b88f35cf60c6d26bf38f",
+      "bytes": 14458,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-networking/references/validation-and-testing.md",
+      "source": "awesome:skills/other-engines/roblox-networking/references/validation-and-testing.md",
+      "sha256": "4c4b3de8de48e95a6a3f692302c04dd7d4154e29c225eb585944afa5a88f22ac",
+      "bytes": 4361,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-physics/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-physics/SKILL.md",
+      "sha256": "46a2e29071ebda63cc73100c35a664b8a1552fd79c86d37c095a746b1ef971f1",
+      "bytes": 9488,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-physics/references/queries-and-ownership.md",
+      "source": "awesome:skills/other-engines/roblox-physics/references/queries-and-ownership.md",
+      "sha256": "361179537ba69f08ad795859516041a67660ae658bd84ff4b137e09d0a25e36c",
+      "bytes": 3759,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-simulator-economy/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-simulator-economy/SKILL.md",
+      "sha256": "608af7ed71c7518f7ef2080b5bd0c49568eb8a2a60c3fea7702e58ed626baae0",
+      "bytes": 13815,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-simulator-economy/references/formulas.md",
+      "source": "awesome:skills/other-engines/roblox-simulator-economy/references/formulas.md",
+      "sha256": "be436eb57b90255464d1569f19688234977e0794b8b52d3c62cb5057b3a8e3b7",
+      "bytes": 4787,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-simulator-economy/references/server-patterns.md",
+      "source": "awesome:skills/other-engines/roblox-simulator-economy/references/server-patterns.md",
+      "sha256": "0f5e051b23cc0b468be714af6442b49d25aa5861769a9f7e02ef5aaa50544e53",
+      "bytes": 9768,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-simulator-economy/scripts/balance.luau",
+      "source": "awesome:skills/other-engines/roblox-simulator-economy/scripts/balance.luau",
+      "sha256": "e8ec84664e9a168d23ff4d254eb8cf7b42360ced173e261a1cab377d5df53976",
+      "bytes": 7249,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/roblox-simulator-economy/scripts/economy_math.luau",
+      "source": "awesome:skills/other-engines/roblox-simulator-economy/scripts/economy_math.luau",
+      "sha256": "9e2dd83e1852a896b7bfd8d6d6d71f342afa860e924d30a54e6c253a4f1b50b8",
+      "bytes": 7267,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/roblox-simulator-economy/scripts/test_economy_math.luau",
+      "source": "awesome:skills/other-engines/roblox-simulator-economy/scripts/test_economy_math.luau",
+      "sha256": "0cec72e142254bd7737bdc29331fdaa12fa1f8bba218a194761ff1eea82af108",
+      "bytes": 8007,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/roblox-studio-workflow/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-studio-workflow/SKILL.md",
+      "sha256": "9299409cc8ee2880a94a384b9bc5b6fe78450de5770778437b0552acca28954c",
+      "bytes": 10497,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-studio-workflow/references/studio-mcp.md",
+      "source": "awesome:skills/other-engines/roblox-studio-workflow/references/studio-mcp.md",
+      "sha256": "db219eb5bcb32c5d3dd73daa1d3054bd825ae9e6a0d1865aef4be11af8a9f3b2",
+      "bytes": 4574,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-studio-workflow/references/studio-verification.md",
+      "source": "awesome:skills/other-engines/roblox-studio-workflow/references/studio-verification.md",
+      "sha256": "8204464d7e4c8e53c8a0c2bab21fc9dcc31709d4b5512a4ad93aba618843b1c6",
+      "bytes": 5717,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-ui/SKILL.md",
+      "source": "awesome:skills/other-engines/roblox-ui/SKILL.md",
+      "sha256": "897e674f265c1a614b8af7224a6862b6131d379cf6e7c12c1a78b91f29444a8f",
+      "bytes": 13257,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-ui/assets/inventory-quality-test.model.json",
+      "source": "awesome:skills/other-engines/roblox-ui/assets/inventory-quality-test.model.json",
+      "sha256": "cf9b4953a17bf85709aff48ff0da8acfb3a4ed2760c79e30534878820fb06d38",
+      "bytes": 12115,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/roblox-ui/assets/inventory-quality-test.project.json",
+      "source": "awesome:skills/other-engines/roblox-ui/assets/inventory-quality-test.project.json",
+      "sha256": "ab2388eefb502d3e9e165aadc55aba09841940c757ad6d06048e4a8fcdfa0348",
+      "bytes": 229,
+      "kind": "skill-asset",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/roblox-ui/references/input-navigation.md",
+      "source": "awesome:skills/other-engines/roblox-ui/references/input-navigation.md",
+      "sha256": "ffeeef81c5c86fa3e8c2cd73fe1e6f00891c845cdf55936c58b0a7e9b4d9c4b5",
+      "bytes": 4842,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roblox-ui/references/responsive-layout.md",
+      "source": "awesome:skills/other-engines/roblox-ui/references/responsive-layout.md",
+      "sha256": "e0616c2609ef51c446e836f0c5e2bb023c4249bb448b0a7dac13fb9d98b6419e",
+      "bytes": 7135,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roguelike/SKILL.md",
+      "source": "awesome:skills/genres/roguelike/SKILL.md",
+      "sha256": "b17423693168f763527dd9e909f73ac8f0a265ae260f61eedf3c31282403ee60",
+      "bytes": 7284,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/roguelike/references/run-seeds-fov.md",
+      "source": "awesome:skills/genres/roguelike/references/run-seeds-fov.md",
+      "sha256": "ade37c52c286bd685fd9a7226a96884189138438f698610fde16874ac96f668f",
+      "bytes": 6933,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/router/SKILL.md",
+      "source": "awesome:router/SKILL.md",
+      "sha256": "fe074908c2f30392a3c7aef4616b5d87a9970e29b11055df3540fc4920fc9de9",
+      "bytes": 10647,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/router/references/custom-engines.md",
+      "source": "awesome:router/references/custom-engines.md",
+      "sha256": "ef345f0b6a21ed87a8805838a1c76c210fb90e9101478d2f91720a2e42ce81b6",
+      "bytes": 4142,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/router/references/engine-detection.md",
+      "source": "awesome:router/references/engine-detection.md",
+      "sha256": "e985c0dde01204f741a188712f3a22d017c6d2fd63df810ce966f2e756280819",
+      "bytes": 7377,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/router/references/routing-table.md",
+      "source": "awesome:router/references/routing-table.md",
+      "sha256": "c20147883894197df098a95ddd8769585d3014cb932157bbf10b03d247fd105c",
+      "bytes": 24378,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/rpg/SKILL.md",
+      "source": "awesome:skills/genres/rpg/SKILL.md",
+      "sha256": "962bf4258199dcb5e4273a4288aa2b4ab87be39abfef630188bb9c1708258c50",
+      "bytes": 7472,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/rpg/references/stats-combat-quests.md",
+      "source": "awesome:skills/genres/rpg/references/stats-combat-quests.md",
+      "sha256": "70046613fef9a3e7715eb28027293e6922c6a74517a5b3e280bef491cbf55200",
+      "bytes": 5382,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/save-systems/SKILL.md",
+      "source": "awesome:skills/disciplines/save-systems/SKILL.md",
+      "sha256": "1c45aa5a289040bf3a3c3c652ca24707969a7e5ba36f9c3074ad608e94b69044",
+      "bytes": 12441,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/save-systems/references/online-state.md",
+      "source": "awesome:skills/disciplines/save-systems/references/online-state.md",
+      "sha256": "aa6baa4e28c381577d49aa0668f078b16ce8017a78289b078db499a0ab9f200a",
+      "bytes": 5679,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/save-systems/references/versioning-and-migration.md",
+      "source": "awesome:skills/disciplines/save-systems/references/versioning-and-migration.md",
+      "sha256": "b05d10de2330701ec89ed8190e114819d3e03f173e0823ea39e343a5f0e86c00",
+      "bytes": 7205,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/save-systems/scripts/check_online_state.py",
+      "source": "awesome:skills/disciplines/save-systems/scripts/check_online_state.py",
+      "sha256": "273e14809d8cbf46ba802aa8ec754b313977a640f10ffb6f6cb9daf0181dd578",
+      "bytes": 9089,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
       "path": "studio/skills/scope-check/SKILL.md",
       "source": ".claude/skills/scope-check/SKILL.md",
       "sha256": "a0082e06c53c14906a4b41e764258609e647f0305eb4a69a3a10f99fcfdd1d1e",
@@ -5624,8 +7570,8 @@
     {
       "path": "studio/skills/settings/SKILL.md",
       "source": ".claude/skills/settings/SKILL.md",
-      "sha256": "a23f9fbd0e9578e7e02855331f224a01ecc4ce15d2c0a85b1ce49202c6620e25",
-      "bytes": 704,
+      "sha256": "1615138837bf64a7ebc7e63ccf23d38ae80698685da88cf36db631dcf7cff980",
+      "bytes": 688,
       "kind": "skill",
       "origin": "upstream"
     },
@@ -5742,6 +7688,22 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/shader-programming/SKILL.md",
+      "source": "awesome:skills/disciplines/shader-programming/SKILL.md",
+      "sha256": "490101f2abbe5cc3de8a4df5ab87ebcee5e8ecd7d28f700a0bea6f29024c5553",
+      "bytes": 10028,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/shader-programming/references/effects.md",
+      "source": "awesome:skills/disciplines/shader-programming/references/effects.md",
+      "sha256": "1e4f5d9a4ac8f195341a4dd7b2d739588a1f1c1ed1849de0b497a6284847aa50",
+      "bytes": 8050,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/skill-improve/SKILL.md",
       "source": ".claude/skills/skill-improve/SKILL.md",
       "sha256": "8814c7f066d1aeb96fb21caf3ca6a0f007e34bc0bb0511c1e586b759705d4b68",
@@ -5840,9 +7802,33 @@
     {
       "path": "studio/skills/start/SKILL.md",
       "source": ".claude/skills/start/SKILL.md",
-      "sha256": "5bd4e7b36b191b40fc883ce3c0764b263b310ea8e6210ffb5276148266f41f2e",
-      "bytes": 19401,
+      "sha256": "19fadc3ff5438b0aff355c049bd97d7cb0d4ba75446c1b45a671e0883a649837",
+      "bytes": 19010,
       "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/steam-publish/SKILL.md",
+      "source": "awesome:skills/workflows/steam-publish/SKILL.md",
+      "sha256": "58b23bf25fe8f9711b2a92d6c79b9cc185399a6b116097b537e1a88fae77d25e",
+      "bytes": 15695,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/steam-publish/references/steampipe-build-scripts.md",
+      "source": "awesome:skills/workflows/steam-publish/references/steampipe-build-scripts.md",
+      "sha256": "63c45c15e677c022ae742e71ec700594c2589c67f78b1e0a45799bfb835fc107",
+      "bytes": 11744,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/steam-publish/scripts/check_steam_build.py",
+      "source": "awesome:skills/workflows/steam-publish/scripts/check_steam_build.py",
+      "sha256": "56c6e8a7b17bf35181fce3424c663c91a65720b8dd34f3115e6f5cc3a21f3e90",
+      "bytes": 45851,
+      "kind": "script",
       "origin": "upstream"
     },
     {
@@ -5908,6 +7894,22 @@
       "bytes": 1643,
       "kind": "skill",
       "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/survival-crafting/SKILL.md",
+      "source": "awesome:skills/genres/survival-crafting/SKILL.md",
+      "sha256": "4d3e5493ee909fd676734caddb259dd091acf91dc81882057670faa45f7dfc6d",
+      "bytes": 7250,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/survival-crafting/references/needs-and-crafting.md",
+      "source": "awesome:skills/genres/survival-crafting/references/needs-and-crafting.md",
+      "sha256": "e05334fab40276fdd5978cbeb432d145211393a8796364dec976575441d00333",
+      "bytes": 5267,
+      "kind": "skill",
+      "origin": "adapted"
     },
     {
       "path": "studio/skills/team-audio/SKILL.md",
@@ -6070,6 +8072,366 @@
       "origin": "upstream"
     },
     {
+      "path": "studio/skills/threejs-gltf-loading/SKILL.md",
+      "source": "awesome:skills/web-engines/threejs-gltf-loading/SKILL.md",
+      "sha256": "9c9c24f26ffc9c4c0930831ef7310021c5858099bc685cbe35447d0defaf8fd3",
+      "bytes": 10830,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/threejs-gltf-loading/references/loaders-and-animation.md",
+      "source": "awesome:skills/web-engines/threejs-gltf-loading/references/loaders-and-animation.md",
+      "sha256": "e7ece454113f0398edad60fd4d1ae3820fe61c57b83692fa303742f8435267df",
+      "bytes": 4910,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/threejs-materials-lighting/SKILL.md",
+      "source": "awesome:skills/web-engines/threejs-materials-lighting/SKILL.md",
+      "sha256": "d62e7acb5bb1820a0bbc0397c2fcf4740650eb76952ee4410dccf554b3f55b95",
+      "bytes": 10949,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/threejs-materials-lighting/references/materials-lights-table.md",
+      "source": "awesome:skills/web-engines/threejs-materials-lighting/references/materials-lights-table.md",
+      "sha256": "4fe5cdac71c2fc0bc5ab559974c840c221bbdf737fccaa74d9afb810675da198",
+      "bytes": 6675,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/threejs-scene-setup/SKILL.md",
+      "source": "awesome:skills/web-engines/threejs-scene-setup/SKILL.md",
+      "sha256": "7500bfc4efbfb6619bd61438ff3d68067855158032273921523da919912f6aca",
+      "bytes": 13327,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/threejs-scene-setup/references/scene-graph.md",
+      "source": "awesome:skills/web-engines/threejs-scene-setup/references/scene-graph.md",
+      "sha256": "5fe5c2d797d3cb221c46adc811c13e47a5fd814544d25eac89dc1e0b9f59e85f",
+      "bytes": 5917,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/tower-defense/SKILL.md",
+      "source": "awesome:skills/genres/tower-defense/SKILL.md",
+      "sha256": "22442a7cd7cc465e7e6d2df98bc4028b1a0b6aa9ec90e51e717d8955d91fb0ac",
+      "bytes": 7129,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/tower-defense/references/balancing.md",
+      "source": "awesome:skills/genres/tower-defense/references/balancing.md",
+      "sha256": "01721d259d834e2d71795625c09e17212514f7ba12d87bb1968f0d257c85bd68",
+      "bytes": 6615,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/tower-defense/scripts/td_curve_check.py",
+      "source": "awesome:skills/genres/tower-defense/scripts/td_curve_check.py",
+      "sha256": "bfbd29bb01c528a00988ff2cc703278f6940a1ad8a3b95d1ef6d867dc35add8d",
+      "bytes": 11925,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/unity-animation/SKILL.md",
+      "source": "awesome:skills/unity/unity-animation/SKILL.md",
+      "sha256": "0301c9783ebf5393619586cffc2a3efbd73a0c425287cde741693e287c74ba9e",
+      "bytes": 9416,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-animation/references/blend-trees-and-ik.md",
+      "source": "awesome:skills/unity/unity-animation/references/blend-trees-and-ik.md",
+      "sha256": "e45e1ba05e51c6bbd9e7edbd0d04ae0f33c554443b54b81c139d4e707094c87b",
+      "bytes": 3456,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-pipeline/SKILL.md",
+      "source": "awesome:skills/unity/unity-build-pipeline/SKILL.md",
+      "sha256": "087253b061e2a040039393fe7398fe4e8a07e7740ecb1e152daa20025e5c7ba1",
+      "bytes": 9339,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-pipeline/references/ci-build-script.md",
+      "source": "awesome:skills/unity/unity-build-pipeline/references/ci-build-script.md",
+      "sha256": "8bdf5a4c46e192c80015d9e4c314028b0c019d6eb5c5c982a29b1941e1807466",
+      "bytes": 7045,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/SKILL.md",
+      "source": "awesome:skills/unity/unity-build-size/SKILL.md",
+      "sha256": "6d4b30fe873cf26248129a96c9f4faaf245c7213ff4c52f916ff854e16e67cb6",
+      "bytes": 13230,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/references/gltf-textures.md",
+      "source": "awesome:skills/unity/unity-build-size/references/gltf-textures.md",
+      "sha256": "51ecaa101005ca37f8a4222e5e4abfca58afd500cb2f23084d3bfde0e8155281",
+      "bytes": 6643,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/references/platform-android.md",
+      "source": "awesome:skills/unity/unity-build-size/references/platform-android.md",
+      "sha256": "0955e7dab62f3deecb519cd3c59976751a764859354570c9bb5b307e0750bace",
+      "bytes": 5144,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/references/platform-desktop-steam.md",
+      "source": "awesome:skills/unity/unity-build-size/references/platform-desktop-steam.md",
+      "sha256": "c9a7baffe427a042f459430b30d327e660b5bb7620baf5c0b62089921d119ea7",
+      "bytes": 5615,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/references/platform-ios.md",
+      "source": "awesome:skills/unity/unity-build-size/references/platform-ios.md",
+      "sha256": "e2ba526a3916368492f3250536fe4af726c97b5b6ec1e12ac0df48995cdafcfb",
+      "bytes": 3960,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/references/platform-web.md",
+      "source": "awesome:skills/unity/unity-build-size/references/platform-web.md",
+      "sha256": "ee44ec98935f0a5c49fe6a0bf9376092def6d92545e45743b27459def21d7eb0",
+      "bytes": 5834,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-build-size/scripts/build_report.py",
+      "source": "awesome:skills/unity/unity-build-size/scripts/build_report.py",
+      "sha256": "49ddc93f5dddd23f70a1efedf32eb95dab24cdddf343846905425d6bdc9c6e8e",
+      "bytes": 8967,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/unity-build-size/scripts/check_unity_build_size.py",
+      "source": "awesome:skills/unity/unity-build-size/scripts/check_unity_build_size.py",
+      "sha256": "f93956ce6748c8aa9a73a22fc7554f4a0914a3e4c6445d111268c6d27f360bda",
+      "bytes": 34827,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/unity-csharp-scripting/SKILL.md",
+      "source": "awesome:skills/unity/unity-csharp-scripting/SKILL.md",
+      "sha256": "46865b9bca9124405f9c6f088ff538d6a505c76afe08ede3ce0760998e32eb4f",
+      "bytes": 12282,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-csharp-scripting/references/agent-checks.md",
+      "source": "awesome:skills/unity/unity-csharp-scripting/references/agent-checks.md",
+      "sha256": "91116d0d82fa6604dc53e9d35ad03d25f98f7b5adfcca65fda97f1eca84fdce7",
+      "bytes": 8357,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-csharp-scripting/references/lifecycle-and-coroutines.md",
+      "source": "awesome:skills/unity/unity-csharp-scripting/references/lifecycle-and-coroutines.md",
+      "sha256": "d4232f50adb8b0f764e5afa948c916af76afc1d5eb5cc8f29075e0100f30de29",
+      "bytes": 5955,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-csharp-scripting/scripts/check_test_results.py",
+      "source": "awesome:skills/unity/unity-csharp-scripting/scripts/check_test_results.py",
+      "sha256": "295dc39c4150317b353eaba8868fa562b6d2430dca428003c92ef029b7cdf8ed",
+      "bytes": 2826,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/unity-csharp-scripting/scripts/check_unity_project.py",
+      "source": "awesome:skills/unity/unity-csharp-scripting/scripts/check_unity_project.py",
+      "sha256": "ab26d4e5eabd54524a53c12bf1d03cc9fbe496a509acdd5f5de9165c5c30c724",
+      "bytes": 36727,
+      "kind": "script",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/unity-input-system/SKILL.md",
+      "source": "awesome:skills/unity/unity-input-system/SKILL.md",
+      "sha256": "b82f31b12a32daae2cb6c91a05311a6d84ccd8512e8eb8b37ecec4de8e780079",
+      "bytes": 9939,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-input-system/references/rebinding.md",
+      "source": "awesome:skills/unity/unity-input-system/references/rebinding.md",
+      "sha256": "7a178dd4c1b1a7da060fa1cf8cebe2dea17019c41880ab85cb0d6ca8cfbed9f1",
+      "bytes": 3590,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-navmesh/SKILL.md",
+      "source": "awesome:skills/unity/unity-navmesh/SKILL.md",
+      "sha256": "181c918040fc9dd3e63304680d4a2489b54d60f112f19adbbf10e280f3711c6e",
+      "bytes": 11838,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-physics/SKILL.md",
+      "source": "awesome:skills/unity/unity-physics/SKILL.md",
+      "sha256": "c2078628b3335b53c47fa8484a5220ddd5d7289dbcb2860fa9614234ba0a6268",
+      "bytes": 13306,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-physics/references/physics-2d.md",
+      "source": "awesome:skills/unity/unity-physics/references/physics-2d.md",
+      "sha256": "7e938bdfb1404fccb9fc320644c64c257bf7bc90e11e8f8adfab3b10bacf9328",
+      "bytes": 5068,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-physics/references/raycasting-and-joints.md",
+      "source": "awesome:skills/unity/unity-physics/references/raycasting-and-joints.md",
+      "sha256": "2cc5b17ec7abef4646576e1accb5f1fc5edd25d3a82601ded8fc8412f67032ec",
+      "bytes": 3502,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-scriptableobjects/SKILL.md",
+      "source": "awesome:skills/unity/unity-scriptableobjects/SKILL.md",
+      "sha256": "88901d53b31a658093e82a369faf8b25e9119c45c3610a3396eb9133feed2894",
+      "bytes": 8432,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-scriptableobjects/references/event-channels.md",
+      "source": "awesome:skills/unity/unity-scriptableobjects/references/event-channels.md",
+      "sha256": "dfeed9f8d29b95efb049bb5a3d050db4c47d613ffb305fefaca8b1b572c614a0",
+      "bytes": 4157,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unity-tilemap-2d/SKILL.md",
+      "source": "awesome:skills/unity/unity-tilemap-2d/SKILL.md",
+      "sha256": "853617c7eed6e848f247bf9e31d9ec4079f2d815f8e4fb05e542f861ac325635",
+      "bytes": 9465,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-behavior-trees/SKILL.md",
+      "source": "awesome:skills/unreal/unreal-behavior-trees/SKILL.md",
+      "sha256": "b0364f50f9adda626e66f5b25e3104d95c2a861f29150c9b4e0fd81d0ec88d80",
+      "bytes": 10612,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-behavior-trees/references/custom-bttask.md",
+      "source": "awesome:skills/unreal/unreal-behavior-trees/references/custom-bttask.md",
+      "sha256": "fb8f52b63609242ee6d0540a43f8c13225369d370d0df10b33370ceff2fdf433",
+      "bytes": 6761,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-blueprints/SKILL.md",
+      "source": "awesome:skills/unreal/unreal-blueprints/SKILL.md",
+      "sha256": "a025c8f78e545adb5d5f3228f9209d4f8d7c0f9189cfc001509274f873884a12",
+      "bytes": 7570,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-blueprints/references/communication.md",
+      "source": "awesome:skills/unreal/unreal-blueprints/references/communication.md",
+      "sha256": "bc6f6eb3f82a173430645d8522e536f68765e937216f5c93a9bf646ad257c808",
+      "bytes": 3975,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-cpp-gameplay/SKILL.md",
+      "source": "awesome:skills/unreal/unreal-cpp-gameplay/SKILL.md",
+      "sha256": "ded0e5ae3043109c5dc7cc63a296b5ed1c4a8198cc7bf46a28b2dbea8ddf3d5b",
+      "bytes": 9513,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-cpp-gameplay/references/components-and-gc.md",
+      "source": "awesome:skills/unreal/unreal-cpp-gameplay/references/components-and-gc.md",
+      "sha256": "1c985862230b60282683e0cef88514e927a5f4230425587d03f68446d770347c",
+      "bytes": 4699,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-enhanced-input/SKILL.md",
+      "source": "awesome:skills/unreal/unreal-enhanced-input/SKILL.md",
+      "sha256": "2b66beaaa2b3c0537baca166ede19b7e8e0b16d8173ece71b9cd8c098a6a7e14",
+      "bytes": 8651,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-enhanced-input/references/cpp-setup.md",
+      "source": "awesome:skills/unreal/unreal-enhanced-input/references/cpp-setup.md",
+      "sha256": "86a5c11d7309257d234ca8fec440fe19a8678702bb5c7d47c601a51bb3c060e2",
+      "bytes": 5118,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-niagara/SKILL.md",
+      "source": "awesome:skills/unreal/unreal-niagara/SKILL.md",
+      "sha256": "491adc18760afa7f1be2d0edc77cbac2ee106c4ad31c3be835a42ce532405571",
+      "bytes": 8695,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/unreal-packaging/SKILL.md",
+      "source": "awesome:skills/unreal/unreal-packaging/SKILL.md",
+      "sha256": "3a8163dd7a6eb10fc7506f8892f1ea274d80c6dcee944d9f0ba76e7483a0cbb7",
+      "bytes": 8317,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
       "path": "studio/skills/ux-design/SKILL.md",
       "source": ".claude/skills/ux-design/SKILL.md",
       "sha256": "38ae9ac0cde50452c5feba463ce4810716f6cd10a080b470e0a14ac5be875d27",
@@ -6147,6 +8509,46 @@
       "sha256": "5c3768c5d3b1115f14d5f8ed8ecd873aa7f1125688d920e00666d3b761c8f1a5",
       "bytes": 21652,
       "kind": "skill",
+      "origin": "upstream"
+    },
+    {
+      "path": "studio/skills/visual-novel/SKILL.md",
+      "source": "awesome:skills/genres/visual-novel/SKILL.md",
+      "sha256": "1b4f7e3aaa2d3ba93f601f31b07c4ef0696db9dcabb80c73b078ad653859656b",
+      "bytes": 8174,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/visual-novel/references/script-and-flow.md",
+      "source": "awesome:skills/genres/visual-novel/references/script-and-flow.md",
+      "sha256": "41f25cf2f080828d6de25f815a19720c03352f688f82906ff99c5415b1923bb8",
+      "bytes": 5576,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/web-game-playtest/SKILL.md",
+      "source": "awesome:skills/web-engines/web-game-playtest/SKILL.md",
+      "sha256": "cf534521905a24d49b1d75fb624b58e20933b223e79452652201c46ac354857d",
+      "bytes": 5978,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/web-game-playtest/references/browser-plans.md",
+      "source": "awesome:skills/web-engines/web-game-playtest/references/browser-plans.md",
+      "sha256": "199e7c3075b4df528b9f79400e23c2e492fde0fb4d864191277c4a5c4bc8ba56",
+      "bytes": 5674,
+      "kind": "skill",
+      "origin": "adapted"
+    },
+    {
+      "path": "studio/skills/web-game-playtest/scripts/playtest.mjs",
+      "source": "awesome:skills/web-engines/web-game-playtest/scripts/playtest.mjs",
+      "sha256": "feae01bc8d3fcd748f202d4ecade561c5b6149c2a737df994e0a2870bab41c7f",
+      "bytes": 15536,
+      "kind": "script",
       "origin": "upstream"
     },
     {

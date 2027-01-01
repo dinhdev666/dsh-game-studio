@@ -38,6 +38,7 @@ import {
 import { CliUsageError, parseCliArguments, type ParsedCliArguments } from './config/cli-args.js'
 import { doctorWorkspace, initializeWorkspace, studioStatus } from './workspace/init.js'
 import { runQaCli } from './qa/index.js'
+import { runGameCli } from './game/cli.js'
 
 function usage(): string {
   return [
@@ -60,6 +61,9 @@ function usage(): string {
     '  dsh-game-studio qa record <static|spec|category> <name> --verdict <value> [--report <file|->] [--date YYYY-MM-DD] [--allow-missing] [--root DIR]',
     '  dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]',
     '  dsh-game-studio qa validate [--json]',
+    '  dsh-game-studio qa triggers [--json]',
+    '  dsh-game-studio game check [DIR] [--strict] [--json]',
+    '  dsh-game-studio game provenance [DIR] [--write] [--json]',
     '',
     'init copies the studio runtime into <target>/.dsh and adds project.yaml only when missing.',
     'Existing files are preserved unless --refresh is given.',
@@ -254,6 +258,7 @@ export function runCli(argv: readonly string[], options: { packageRoot?: string 
     if (command === 'doctor' || command === 'verify') return runDoctor(rest, packageRoot)
     if (command === 'config') return runConfig(rest)
     if (command === 'qa') return runQaCli(rest, { packageRoot })
+    if (command === 'game') return runGameCli(rest)
     throw new CliUsageError(`unknown command: ${command}`)
   } catch (error) {
     if (error instanceof CliUsageError) {

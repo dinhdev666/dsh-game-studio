@@ -11,6 +11,7 @@ import { QA_LIMITS } from './limits.js';
 import { formatRecordResult, recordQaResult } from './record.js';
 import { formatStaticReport, runQaStatic } from './static.js';
 import { formatValidationReport, validateQaAssets } from './validate.js';
+import { validateTriggerEvals } from './triggers.js';
 class QaUsageError extends CliUsageError {
 }
 const QA_USAGE = [
@@ -23,6 +24,7 @@ const QA_USAGE = [
     '  dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--root DIR] [--json]',
     '  dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]',
     '  dsh-game-studio qa validate [--scope workspace|package] [--root DIR] [--json]',
+    '  dsh-game-studio qa triggers [--scope workspace|package] [--root DIR] [--json]',
     '',
     'Workspace scope reads .dsh/skills, .dsh/agents, .dsh/qa and writes history only under .dsh/qa-state.',
     'Package scope reads the installed studio/ tree and is read-only.',
@@ -190,6 +192,28 @@ export function runQaCli(argv, options = {}) {
             else
                 out(formatValidationReport(report));
             return report.valid ? 0 : 1;
+        }
+        if (command === 'triggers') {
+            const parsed = parseCliArguments(rest, new Set(['scope', 'root']), new Set(['json', 'help']));
+            if (parsed.switches.has('help')) {
+                out(`${QA_USAGE}\n`);
+                return 0;
+            }
+            if (parsed.positionals.length > 0)
+                throw new QaUsageError('triggers takes no positional arguments');
+            const env = environmentOf(parsed, options);
+            const base = dirname(env.skillsDir);
+            const layout = base.endsWith('.dsh') ? 'dsh' : 'studio';
+            const report = validateTriggerEvals(dirname(base), layout);
+            if (parsed.switches.has('json'))
+                writeJson(out, report);
+            else {
+                out(`Trigger evals: ${report.ok ? 'PASS' : 'FAIL'} (${report.total} prompts, ${report.skills} skills)\n`);
+                out(`Counts: should ${report.counts.should}, near-miss ${report.counts['near-miss']}, combo ${report.counts.combo}, none ${report.counts.none}\n`);
+                for (const issue of report.issues)
+                    out(`  ${issue}\n`);
+            }
+            return report.ok ? 0 : 1;
         }
         if (command === 'compare') {
             const parsed = parseCliArguments(rest, new Set(['scope', 'root', 'baseline']), new Set(['json', 'help']));

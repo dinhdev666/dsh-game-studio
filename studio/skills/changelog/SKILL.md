@@ -14,7 +14,6 @@ Several AI tools keep `/changelog` for a command of their own, so this skill is 
 
    /changelog is now /write-changelog. Running /write-changelog.
 
-2. Run the `write-changelog` skill with DSH's skill tool (or the user can run its slash command), passing these arguments unchanged
-   (none, if this is empty): the text supplied with the command
+2. Read `.dsh/skills/write-changelog/SKILL.md` and follow it as the active instructions for this turn, using the user's arguments unchanged (none when no arguments were supplied).
 
 Do nothing else here: `/write-changelog` does the work.

@@ -3,7 +3,7 @@
 > **How to go from zero to a shipped game using the studio workflows.**
 >
 > This guide walks you through every phase of game development with DSH Game
-> Studio's 49 role cards, 78 skills and native studio guardrails. It assumes DSH
+> Studio's 49 role cards, 163 skills and native studio guardrails. It assumes DSH
 > Game Studio is installed and the project has been initialized, and that you
 > work from the project root.
 >

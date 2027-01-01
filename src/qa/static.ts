@@ -2,7 +2,7 @@
 
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { loadQaCatalog, resolveInside, type QaEnvironment } from './assets.js'
+import { loadQaCatalog, referenceSkillNames, resolveInside, type QaEnvironment } from './assets.js'
 import { frontmatterValue, listAgentNames, listSkillDirectoryNames, parseFrontmatter, readAgentTarget, readSkillTarget } from './targets.js'
 import type { QaCheck, QaCheckStatus, QaStaticAgentResult, QaStaticAliasResolution, QaStaticReport, QaStaticSkillResult, QaStaticVerdict } from './types.js'
 
@@ -350,7 +350,8 @@ export function runQaStatic(env: QaEnvironment, target = 'all'): QaStaticReport 
   if (target === 'all') {
     let aliases = new Set<string>()
     try { aliases = new Set(loadQaCatalog(env.assetsDir).aliases.map((alias) => alias.name)) } catch { /* static still works without a catalog */ }
-    skillNames = allSkills.filter((name) => !aliases.has(name))
+    const references = referenceSkillNames(env)
+    skillNames = allSkills.filter((name) => !aliases.has(name) && !references.has(name))
     agentNames = allAgents
   } else if (target.startsWith('agent:')) {
     agentNames = [normalized]

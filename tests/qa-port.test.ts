@@ -32,6 +32,8 @@ function generatedPackage(): { root: string; outputs: Map<string, string> } {
   }
   cpSync(join(REPO, 'studio/skills'), join(root, 'studio/skills'), { recursive: true })
   cpSync(join(REPO, 'studio/agents'), join(root, 'studio/agents'), { recursive: true })
+  cpSync(join(REPO, 'studio/awesome'), join(root, 'studio/awesome'), { recursive: true })
+  cpSync(join(REPO, 'studio/opengame'), join(root, 'studio/opengame'), { recursive: true })
   return { root, outputs }
 }
 

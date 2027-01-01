@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadPackageManifest, loadUpstreamLock, upstreamLicenseText } from './lib/upstream-meta.js'
+import { loadPackageManifest, loadUpstreamLock, REFERENCE_METADATA, upstreamLicenseText } from './lib/upstream-meta.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const FORBIDDEN = new RegExp(['deepseek', 'harness', 'game', 'studios'].join('-'), 'iu')
@@ -69,10 +69,10 @@ check(
   !Object.keys(scripts ?? {}).some((name) => installLifecycle.includes(name)),
 )
 
-for (const required of ['dist/index.js', 'dist/cli.js', 'dist/index.d.ts', 'dist/qa/index.js', 'studio/skills', 'studio/runtime-manifest.json', 'studio/qa/ATTRIBUTION.md', 'studio/qa/catalog.json', 'studio/scaffold/docs/WORKFLOW-GUIDE.md', 'cordis.patch.yml', 'icon.svg', ...SUPPORTED_LOCALES.map((locale) => `locale/${locale}.json`), 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'upstream.lock.json']) {
+for (const required of ['dist/index.js', 'dist/cli.js', 'dist/index.d.ts', 'dist/qa/index.js', 'dist/game/check.js', 'studio/skills', 'studio/runtime-manifest.json', 'studio/qa/ATTRIBUTION.md', 'studio/qa/catalog.json', 'studio/awesome/catalog.json', 'studio/awesome/triggers.json', 'studio/opengame/catalog.json', 'studio/scaffold/docs/WORKFLOW-GUIDE.md', 'cordis.patch.yml', 'icon.svg', 'LICENSES/Apache-2.0.txt', ...SUPPORTED_LOCALES.map((locale) => `locale/${locale}.json`), 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'upstream.lock.json']) {
   check(`required packaged path exists: ${required}`, existsSync(join(ROOT, required)))
 }
-for (const declared of ['dist', 'studio', 'locale', 'icon.svg', 'cordis.patch.yml', 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'upstream.lock.json']) {
+for (const declared of ['dist', 'studio', 'locale', 'icon.svg', 'cordis.patch.yml', 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'LICENSES', 'THIRD_PARTY_NOTICES.md', 'upstream.lock.json']) {
   check(`files list includes ${declared}`, files?.includes(declared) === true)
 }
 check('files list excludes references', !files?.includes('refers') && !files?.includes('refers/'))
@@ -82,6 +82,11 @@ const notice = read('THIRD_PARTY_NOTICES.md')
 check('third-party notice identifies the upstream project', notice.includes(UPSTREAM.name) && notice.includes(UPSTREAM.repository) && notice.includes(UPSTREAM.version) && notice.includes(UPSTREAM.commit))
 check('third-party notice reproduces the full upstream MIT block', notice.includes(upstreamLicenseText(UPSTREAM)) && notice.includes(UPSTREAM.copyright))
 check('third-party notice covers every adapted asset class', /skills, role cards, rules, templates, helper scripts, QA harness and project scaffold/iu.test(notice))
+for (const reference of REFERENCE_METADATA) {
+  check(`third-party notice identifies ${reference.name}`, notice.includes(reference.name) && notice.includes(reference.repository) && notice.includes(reference.version) && notice.includes(reference.commit) && notice.includes(reference.license))
+}
+check('third-party notice includes Apache-2.0 attribution', notice.includes('Apache License') && notice.includes('LICENSES/Apache-2.0.txt'))
+check('Apache-2.0 license text is shipped', read('LICENSES/Apache-2.0.txt').includes('Apache License') && read('LICENSES/Apache-2.0.txt').includes('Version 2.0'))
 const packed = spawnSync('pnpm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
 if (packed.status === 0) {
   try {

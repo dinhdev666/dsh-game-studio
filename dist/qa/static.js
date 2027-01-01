@@ -1,7 +1,7 @@
 /** Deterministic DSH-native structural review for skills and role cards. */
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadQaCatalog, resolveInside } from './assets.js';
+import { loadQaCatalog, referenceSkillNames, resolveInside } from './assets.js';
 import { frontmatterValue, listAgentNames, listSkillDirectoryNames, parseFrontmatter, readAgentTarget, readSkillTarget } from './targets.js';
 const ALLOWED_SKILL_KEYS = new Set(['name', 'description', 'whenToUse', 'user-invocable', 'disable-model-invocation', 'metadata']);
 const UPSTREAM_ONLY_KEYS = new Set(['argument-hint', 'allowed-tools', 'model', 'context', 'license', 'compatibility']);
@@ -376,7 +376,8 @@ export function runQaStatic(env, target = 'all') {
             aliases = new Set(loadQaCatalog(env.assetsDir).aliases.map((alias) => alias.name));
         }
         catch { /* static still works without a catalog */ }
-        skillNames = allSkills.filter((name) => !aliases.has(name));
+        const references = referenceSkillNames(env);
+        skillNames = allSkills.filter((name) => !aliases.has(name) && !references.has(name));
         agentNames = allAgents;
     }
     else if (target.startsWith('agent:')) {

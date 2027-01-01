@@ -126,6 +126,7 @@ const KEY_ALIASES: Readonly<Record<string, string>> = {
   'modes.workflow': 'workflow',
   'modes.story_granularity': 'story_granularity',
   'platform.cert_tier': 'cert_tier',
+  goal: 'project.goal',
 }
 const GATE_LEVEL_DEFAULTS: Readonly<Record<string, string>> = {
   logic: 'blocking',
@@ -145,6 +146,7 @@ const CONFIG_LABELS: ReadonlyArray<readonly [string, string]> = [
   ['qa.level', 'qa.level'],
   ['team.size', 'team.size'],
   ['project.stage', 'project.stage'],
+  ['project.goal', 'project.goal'],
 ]
 
 const DERIVED_CONFIG_LABELS: readonly string[] = [
