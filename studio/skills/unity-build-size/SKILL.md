@@ -11,7 +11,7 @@ assets and settings that dominate it, rebuild, and prove the result runs. Target
 (6000.7)** and **6.3 LTS (6000.3)**; the scripts were exercised against glTFast 6.20.0 projects. Keep an existing project's
 version from `ProjectSettings/ProjectVersion.txt`.
 
-Script paths below are relative to this skill's folder. Both scripts are read-only, standard-library
+Script paths below are relative to the project root. Both scripts are read-only, standard-library
 Python 3.10+.
 
 ## 1. Pin what is limited

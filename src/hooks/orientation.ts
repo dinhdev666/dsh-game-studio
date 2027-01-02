@@ -195,7 +195,7 @@ function gapObservations(workspace: StudioWorkspace, config: StudioProjectConfig
   let anySource = false
   for (const dir of ['src', 'Assets', 'Source']) {
     if (!existsSync(join(root, dir))) continue
-    if (walk(root, join(root, dir), { limit: 1 }).some((entry) => isSourceFile(entry.relative))) {
+    if (walk(root, join(root, dir)).some((entry) => isSourceFile(entry.relative))) {
       anySource = true
       break
     }

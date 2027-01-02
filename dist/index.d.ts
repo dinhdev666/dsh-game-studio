@@ -20,7 +20,7 @@ export { writeGameProvenance } from './game/provenance.js';
 export type { GameCheckIssue, GameCheckReport, GameProvenanceFile, GameProvenanceReport } from './game/types.js';
 export { validateTriggerEvals, type TriggerKind, type TriggerPrompt, type TriggerValidationReport } from './qa/triggers.js';
 export { doctorWorkspace, initializeWorkspace, inspectStudioMarker, isInitializedStudio, readStudioMarker, studioStatus, STUDIO_MARKER, STUDIO_SCHEMA_VERSION, type InitOptions, type InitResult, type StudioMarker, type StudioMarkerInspection, type StudioMarkerStatus, type WorkspaceDoctorIssue, type WorkspaceDoctorReport, type WorkspaceFilePlan, type WorkspaceMigrationPlan, } from './workspace/init.js';
-export { explainSetting, loadStudioConfig, renderResolvedConfig, resolveConfigJson, resolveSetting, unknownConfigKeys, validateStudioConfig, type ConfigCandidate, type ConfigDiagnostic, type ConfigExplanation, type ConfigResolveJson, type ConfigValidationReport, } from './config/studio-config.js';
+export { configJsonSchema, explainSetting, loadStudioConfig, renderResolvedConfig, resolveConfigJson, resolveSetting, unknownConfigKeys, validateStudioConfig, type ConfigCandidate, type ConfigDiagnostic, type ConfigExplanation, type ConfigResolveJson, type ConfigValidationReport, } from './config/studio-config.js';
 export { CliUsageError, parseCliArguments, type ParsedCliArguments, } from './config/cli-args.js';
 declare const plugin: {
     name: string;

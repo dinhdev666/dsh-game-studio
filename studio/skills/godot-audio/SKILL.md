@@ -21,12 +21,12 @@ the bus wiring with a headless check. Targets **Godot 4.8**; check `config/featu
    `AudioServer.set_bus_volume_linear()`, which convert for you.
 5. **Loops are an import setting.** Set loop on the `.ogg`/`.mp3`/`.wav` import (or
    `AudioStreamWAV.loop_mode`), not on the player.
-6. **Verify before you finish** (paths are relative to this skill's folder):
+6. **Verify before you finish** (paths are relative to the project root):
    - Run `godot --headless --path <project> --script <this skill>/assets/check_audio_buses.gd`.
      It compares single-line literal `bus = "..."` and `get_bus_index("...")` uses with
      the loaded bus layout. It skips comments and unrelated quoted strings. Check computed
      names, multi-line strings and buses created during play separately.
-   - If `godot-nodes-scenes` is installed, run `python3 ../godot-nodes-scenes/scripts/check_godot_project.py <project>`
+   - If `godot-nodes-scenes` is installed, run `python3 .dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py <project>`
      to catch missing stream files.
    - Playback logic can be tested headless: the Dummy driver plays in real time, so
      `playing`, `get_playback_position()` and `finished` behave (see

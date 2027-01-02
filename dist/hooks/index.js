@@ -30,7 +30,7 @@ export { buildOrientation } from './orientation.js';
 export { appendCompactionLog, archiveSessionState } from './session-state.js';
 export { isNewerVersion, readUpdateCache, refreshUpdateCache, resetUpdateRefreshState, updateNotice, updatesEnabled, UPDATE_REPOSITORY } from './updates.js';
 export { cachedStudioConfig, clearHookConfigCache, preferenceSources } from './config-cache.js';
-export { GUARD_AUDIT_ENV, GUARD_AUDIT_MAX_BYTES, GUARD_AUDIT_RELATIVE, guardAuditDigest, guardAuditSettings, recordGuardDecision } from './guard-audit.js';
+export { GUARD_AUDIT_ENV, GUARD_AUDIT_MAX_BYTES, GUARD_AUDIT_RELATIVE, formatGuardAuditSummary, guardAuditDigest, guardAuditSettings, recordGuardDecision, summarizeGuardAudit } from './guard-audit.js';
 /** Machine-readable description of every native hook this module installs. */
 export const STUDIO_HOOK_CAPABILITIES = [
     {

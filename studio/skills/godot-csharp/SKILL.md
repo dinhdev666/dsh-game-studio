@@ -32,7 +32,7 @@ the .NET framework. Keep an older project's toolchain unless migration is reques
      then `grep -nE "SCRIPT ERROR|^ERROR:" run.log`. An unhandled exception in a callback is
      logged as an `ERROR:` with its stack trace and the game keeps running, so the exit code
      stays 0.
-   - If `godot-nodes-scenes` is installed, `python3 ../godot-nodes-scenes/scripts/check_godot_project.py <project>`
+   - If `godot-nodes-scenes` is installed, `python3 .dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py <project>`
      catches broken script and scene paths in `.tscn` files and in `GD.Load()`-style calls.
    - For behaviour tests in CI, follow `godot-gdscript-headless-testing`; build before the
      test step.

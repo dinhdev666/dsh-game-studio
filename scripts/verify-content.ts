@@ -433,6 +433,12 @@ function checkRuntimeInstructions(): void {
 
   // All concrete script references in skills must resolve.
   const scriptRoot = join(STUDIO, 'scripts')
+  const bundledScripts = new Map<string, string>()
+  for (const file of walk(join(STUDIO, 'skills'))) {
+    const match = /^([^/]+)\/scripts\/(.+)$/u.exec(file)
+    if (match?.[1] !== undefined && match[2] !== undefined) bundledScripts.set(match[2], match[1])
+  }
+  const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
   for (const file of skillFiles) {
     const text = readText(join(STUDIO, file), `studio/${file}`)
     if (text === undefined) continue
@@ -440,6 +446,22 @@ function checkRuntimeInstructions(): void {
       const name = match[1] ?? ''
       if (name === 'game-studio.mjs') continue // installed by workspace initialization
       if (!existsSync(join(scriptRoot, name))) fail(`studio/${file}: references missing helper .dsh/scripts/${name}`)
+    }
+    for (const match of text.matchAll(/\.dsh\/skills\/([a-z0-9-]+)\/scripts\/([A-Za-z0-9._/-]+)/gu)) {
+      const skill = match[1] ?? ''
+      const script = match[2] ?? ''
+      if (!existsSync(join(STUDIO, 'skills', skill, 'scripts', script))) {
+        fail(`studio/${file}: references missing bundled helper .dsh/skills/${skill}/scripts/${script}`)
+      }
+    }
+    const bodyWithoutAbsolute = stripFenced(text).replace(/\.dsh\/skills\/[a-z0-9-]+\/scripts\/[A-Za-z0-9_.\/-]+/gu, '')
+    for (const [script, owner] of bundledScripts) {
+      const escaped = escapeRegExp(script)
+      const sibling = new RegExp(`(?:\\.\\.\\/)+${escapeRegExp(owner)}\\/scripts\\/${escaped}`, 'u')
+      const bare = new RegExp(`(?:^|[^A-Za-z0-9_./-])(?:\\.\\/)?scripts\\/${escaped}`, 'u')
+      if (sibling.test(bodyWithoutAbsolute) || bare.test(bodyWithoutAbsolute)) {
+        fail(`studio/${file}: unresolved relative script reference to ${script}; use .dsh/skills/${owner}/scripts/${script}`)
+      }
     }
   }
 

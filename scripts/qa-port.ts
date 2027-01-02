@@ -1037,5 +1037,5 @@ export function buildQaAssets(upstreamRootInput?: string): QaOutput[] {
     kind: 'qa-catalog',
     origin: 'adapted',
   })
-  return outputs.sort((left, right) => left.path.localeCompare(right.path))
+  return outputs.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))
 }

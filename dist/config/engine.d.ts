@@ -31,6 +31,7 @@ export interface EngineNameResolution {
 export interface TechnicalPreferences {
     readonly fields: Readonly<Record<string, string>>;
     readonly source: string;
+    readonly fieldSources: Readonly<Record<string, string>>;
 }
 export declare const ENGINE_TABLE_RELATIVE = ".dsh/engines/engines.tsv";
 /** Built-in fallback mirrors the packaged engine table for hosts without a workspace copy. */
@@ -46,7 +47,7 @@ export declare function normalizedScalarAt(data: YamlMap, dottedPath: string): s
 /** A list of usable string entries, dropping empty and null placeholders. */
 export declare function stringListAt(data: YamlMap, dottedPath: string): string[] | undefined;
 export declare function engineRowFor(rows: readonly EngineRow[], name: string | undefined): EngineRow | undefined;
-/** Read the legacy technical-preferences fields and report which file supplied them. */
+/** Read the legacy technical-preferences fields and report which file supplied each field. */
 export declare function readTechnicalPreferences(root: string): TechnicalPreferences;
 /** Resolve the configured engine name from project.yaml, then the legacy preferences record. */
 export declare function resolveEngineName(config: StudioProjectConfig, preferences?: TechnicalPreferences): EngineNameResolution;
@@ -62,14 +63,14 @@ export declare function validateRootOverride(root: string, raw: string | undefin
     reason?: string;
 } | undefined;
 /** Resolve the engine-specific game code root. */
-export declare function resolveCodeRoot(config: StudioProjectConfig, rows?: readonly EngineRow[]): RootResolution;
+export declare function resolveCodeRoot(config: StudioProjectConfig, rows?: readonly EngineRow[], preferences?: TechnicalPreferences): RootResolution;
 /** Resolve the engine-specific test root. Unset never guesses a folder. */
-export declare function resolveTestRoot(config: StudioProjectConfig, rows?: readonly EngineRow[]): RootResolution;
+export declare function resolveTestRoot(config: StudioProjectConfig, rows?: readonly EngineRow[], preferences?: TechnicalPreferences): RootResolution;
 /** Render the CLI line for `config resolve-code-root` and `config resolve-test-root`. */
 export declare function formatRootResolution(resolution: RootResolution): string;
 /** The `engine_row` derived line. */
-export declare function renderEngineRow(config: StudioProjectConfig, rows: readonly EngineRow[]): string;
+export declare function renderEngineRow(config: StudioProjectConfig, rows: readonly EngineRow[], preferences?: TechnicalPreferences): string;
 /** The `input_methods` derived line. */
-export declare function renderInputMethods(config: StudioProjectConfig): string;
+export declare function renderInputMethods(config: StudioProjectConfig, preferences?: TechnicalPreferences): string;
 /** Locate the engine table inside a project or plugin root. */
 export declare function engineTablePath(root: string, relative?: string): string | undefined;

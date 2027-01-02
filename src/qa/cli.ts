@@ -7,6 +7,7 @@ import { CliUsageError, parseCliArguments } from '../config/cli-args.js'
 import { resolveQaEnvironment, type QaEnvironment } from './assets.js'
 import { runQaAudit, formatAuditReport } from './audit.js'
 import { formatQaCompareReport, runQaCompare } from './compare.js'
+import { formatQaBaselineReport, writeQaBaseline } from './baseline.js'
 import { buildQaContext, formatContextReport, type QaEvaluation } from './context.js'
 import { QA_LIMITS } from './limits.js'
 import { formatRecordResult, recordQaResult } from './record.js'
@@ -38,6 +39,7 @@ const QA_USAGE = [
   '  dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--root DIR] [--json]',
   '  dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--root DIR] [--json]',
   '  dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]',
+  '  dsh-game-studio qa baseline <FILE> [--root DIR] [--json]',
   '  dsh-game-studio qa validate [--scope workspace|package] [--root DIR] [--json]',
   '  dsh-game-studio qa triggers [--scope workspace|package] [--root DIR] [--json]',
   '',
@@ -188,6 +190,17 @@ export function runQaCli(argv: readonly string[], options: QaCliOptions = {}): n
       const report = runQaCompare(environmentOf(parsed, options), { baselinePath })
       if (parsed.switches.has('json')) writeJson(out, report); else out(formatQaCompareReport(report))
       return report.regressed ? 1 : 0
+    }
+    if (command === 'baseline') {
+      const parsed = parseCliArguments(rest, new Set(['scope', 'root']), new Set(['json', 'help']))
+      if (parsed.switches.has('help')) { out(`${QA_USAGE}\n`); return 0 }
+      if (parsed.positionals.length !== 1) throw new QaUsageError('baseline needs exactly one output FILE')
+      const baselineValue = parsed.positionals[0]
+      if (baselineValue === undefined) throw new QaUsageError('baseline needs an output FILE')
+      const baselinePath = resolve(options.cwd ?? process.cwd(), baselineValue)
+      const report = writeQaBaseline(environmentOf(parsed, options), { baselinePath })
+      if (parsed.switches.has('json')) writeJson(out, report); else out(formatQaBaselineReport(report))
+      return 0
     }
     throw new QaUsageError(`unknown QA command: ${command}`)
   } catch (error) {

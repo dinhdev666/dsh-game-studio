@@ -19,7 +19,7 @@ function validateHistoryVerdicts(label, history, path) {
             const record = entry[dimension];
             if (record === undefined)
                 continue;
-            if (!(record.result in VERDICT_RANK[dimension])) {
+            if (!Object.hasOwn(VERDICT_RANK[dimension], record.result)) {
                 throw new Error(`${label} history at ${path} has unknown ${dimension} verdict ${JSON.stringify(record.result)} for ${key}`);
             }
         }
@@ -36,8 +36,8 @@ function splitKey(key) {
     return { kind, name };
 }
 function compareStatus(baseline, current, dimension) {
-    const baselineRank = VERDICT_RANK[dimension][baseline];
-    const currentRank = VERDICT_RANK[dimension][current];
+    const baselineRank = Object.hasOwn(VERDICT_RANK[dimension], baseline) ? VERDICT_RANK[dimension][baseline] : undefined;
+    const currentRank = Object.hasOwn(VERDICT_RANK[dimension], current) ? VERDICT_RANK[dimension][current] : undefined;
     if (baselineRank === undefined || currentRank === undefined)
         throw new Error(`unknown ${dimension} verdict in comparison`);
     if (currentRank < baselineRank)

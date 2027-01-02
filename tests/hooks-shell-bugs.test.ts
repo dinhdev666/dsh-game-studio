@@ -129,3 +129,37 @@ describe('shell false positives and symbolic permissions', () => {
     }
   })
 })
+
+describe('ANSI-C quoted shell words', () => {
+  it('decodes ANSI-C words before command and option checks', () => {
+    const root = workspace()
+    for (const command of [
+      "$'git' commit --no-verify -m x",
+      "git commit $'--no-verify' -m x",
+      "git commit $'\\x2d\\x2dno-verify' -m x",
+      "git commit $'\\u2d\\u2dno-verify' -m x",
+      "$'\\u67it' commit --no-verify -m x",
+      "$'\\x67it' reset --hard",
+    ]) {
+      assert.notEqual(findGitSafetyViolation(command, 'bash', { workspaceRoot: root }), undefined, command)
+    }
+    assert.equal(findGitSafetyViolation("git commit -m $'normal message'", 'bash', { workspaceRoot: root }), undefined)
+  })
+})
+
+describe('shell heredoc script analysis', () => {
+  it('analyzes heredocs passed to shells with option values', () => {
+    const root = workspace()
+    for (const command of [
+      "bash <<'EOF'\ngit commit --no-verify -m x\nEOF",
+      "bash -o pipefail <<'EOF'\ngit commit --no-verify -m x\nEOF",
+      "bash +e <<'EOF'\ngit commit --no-verify -m x\nEOF",
+      "bash -eo pipefail <<'EOF'\ngit commit --no-verify -m x\nEOF",
+      "bash -euo pipefail <<'EOF'\ngit commit --no-verify -m x\nEOF",
+      "sh -s <<'EOF'\ngit reset --hard\nEOF",
+    ]) {
+      assert.notEqual(findGitSafetyViolation(command, 'bash', { workspaceRoot: root }), undefined, command)
+    }
+    assert.equal(findGitSafetyViolation("cat <<'EOF'\ngit commit --no-verify -m x\nEOF", 'bash', { workspaceRoot: root }), undefined)
+  })
+})

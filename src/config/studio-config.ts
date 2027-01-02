@@ -239,8 +239,17 @@ export interface ConfigResolveJson {
 }
 
 function enumValid(path: string, value: string): boolean {
+  return enumMatches(path, value)
+}
+
+function enumMatches(path: string, value: string): boolean {
   const allowed = STUDIO_ENUMS[path]
-  return allowed === undefined || allowed.includes(value)
+  if (allowed === undefined) return true
+  if (path === 'engine.name') {
+    const lower = value.trim().toLowerCase()
+    return allowed.some((entry) => lower === entry.toLowerCase() || (entry === 'Unreal' && lower.startsWith('unreal')))
+  }
+  return allowed.includes(value)
 }
 
 function stripYamlComment(raw: string): string {
@@ -325,7 +334,7 @@ function invalidEnumNotes(data: YamlMap, local: boolean): string[] {
   }
   for (const [path, allowed] of Object.entries(STUDIO_ENUMS)) {
     const value = scalarAt(data, path)
-    if (value !== undefined && !allowed.includes(value)) add(path, value, allowed)
+    if (value !== undefined && !enumMatches(path, value)) add(path, value, allowed)
   }
   // The legacy scalar shorthand shares the two boolean values of each leaf.
   const shorthand = scalarAt(data, 'testing.strict')
@@ -344,12 +353,7 @@ export function loadStudioConfig(root: string): StudioProjectConfig {
   else if (base.empty) notes.push('project.yaml is EMPTY — defaults in use')
   if (base.notes.length > 0) notes.push(`project.yaml: ${base.notes.join(', ')}`)
   if (base.exists) {
-    let raw = ''
-    try {
-      raw = readFileSync(join(root, 'project.yaml'), 'utf8')
-    } catch {
-      raw = ''
-    }
+    const raw = base.text ?? ''
     notes.push(...duplicateKeyNotes(raw), ...invalidEnumNotes(base.data, false))
   }
   if (local.exists && !base.exists) notes.push('project.local.yaml has no project.yaml base — local overrides ignored')
@@ -360,12 +364,7 @@ export function loadStudioConfig(root: string): StudioProjectConfig {
       }
     }
     if (local.notes.length > 0) notes.push(`project.local.yaml: ${local.notes.join(', ')}`)
-    let raw = ''
-    try {
-      raw = readFileSync(join(root, 'project.local.yaml'), 'utf8')
-    } catch {
-      raw = ''
-    }
+    const raw = local.text ?? ''
     notes.push(...duplicateKeyNotes(raw).map((note) => `local: ${note}`), ...invalidEnumNotes(local.data, true))
   }
   return { root, base, ...(local.exists ? { local } : {}), notes }
@@ -479,6 +478,82 @@ function knownConfigPath(path: string): boolean {
     || path.startsWith('workflow_overrides.system_overrides.')
 }
 
+type JsonSchemaNode = Record<string, unknown>
+
+/** Derive a JSON Schema document for project.yaml from the validator metadata. */
+export function configJsonSchema(): Record<string, unknown> {
+  const root: JsonSchemaNode = {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    title: 'DSH Game Studio project.yaml',
+    type: 'object',
+    properties: {},
+    additionalProperties: false,
+  }
+  const objectAt = (segments: readonly string[]): JsonSchemaNode => {
+    let node = root
+    for (const segment of segments) {
+      const properties = node.properties as Record<string, JsonSchemaNode>
+      let child = properties[segment]
+      if (child === undefined) {
+        child = { type: 'object', properties: {}, additionalProperties: false }
+        properties[segment] = child
+      } else if (child.type !== 'object') {
+        const branches = Array.isArray(child.anyOf) ? child.anyOf as JsonSchemaNode[] : [child]
+        let objectBranch = branches.find((branch) => branch.type === 'object')
+        if (objectBranch === undefined) {
+          objectBranch = { type: 'object', properties: {}, additionalProperties: false }
+          branches.push(objectBranch)
+        }
+        child = { anyOf: branches }
+        properties[segment] = child
+      }
+      node = child.type === 'object'
+        ? child
+        : (child.anyOf as JsonSchemaNode[]).find((branch) => branch.type === 'object') as JsonSchemaNode
+    }
+    return node
+  }
+  const setPath = (path: string, leaf: JsonSchemaNode): void => {
+    const segments = path.split('.')
+    const name = segments.pop()
+    if (name === undefined) return
+    const parent = objectAt(segments)
+    const properties = parent.properties as Record<string, JsonSchemaNode>
+    const existing = properties[name]
+    if (existing !== undefined && existing.type === 'object') {
+      const branches = Array.isArray(existing.anyOf) ? existing.anyOf as JsonSchemaNode[] : [existing]
+      properties[name] = { anyOf: [...branches, leaf] }
+    } else properties[name] = leaf
+  }
+  for (const path of KNOWN_CONTAINER_PATHS) {
+    if (KNOWN_SCALAR_PATHS.has(path) || KNOWN_LIST_PATHS.has(path)) continue
+    objectAt(path.split('.'))
+  }
+  for (const path of KNOWN_SCALAR_PATHS) {
+    const node: JsonSchemaNode = { type: NUMERIC_RULES[path] === undefined ? 'string' : 'number' }
+    const allowed = STUDIO_ENUMS[path]
+    if (path === 'engine.name') {
+      node.pattern = '^\\s*(?:[Gg][Oo][Dd][Oo][Tt]|[Uu][Nn][Ii][Tt][Yy]|[Ww][Ee][Bb]|[Uu][Nn][Rr][Ee][Aa][Ll].*)\\s*$'
+    } else if (allowed !== undefined) node.enum = [...allowed]
+    const numeric = NUMERIC_RULES[path]
+    if (numeric !== undefined) {
+      node.minimum = numeric.min
+      if (numeric.max !== undefined) node.maximum = numeric.max
+      if (numeric.integer === true) node.multipleOf = 1
+    }
+    if (path === 'testing.strict') node.enum = ['true', 'false']
+    setPath(path, node)
+  }
+  for (const path of KNOWN_LIST_PATHS) {
+    setPath(path, { type: 'array', items: { type: 'string' } })
+  }
+  const commands = objectAt(['commands'])
+  commands.additionalProperties = { type: 'string' }
+  const systemOverrides = objectAt(['workflow_overrides', 'system_overrides'])
+  systemOverrides.additionalProperties = { type: 'string' }
+  return root
+}
+
 function mappingColon(text: string): number {
   let quote: '"' | "'" | undefined
   for (let index = 0; index < text.length; index += 1) {
@@ -566,7 +641,7 @@ function fileDiagnostics(data: YamlMap, file: string, raw: string): ConfigDiagno
       continue
     }
     if (KNOWN_LIST_PATHS.has(path)) {
-      if (nullableNumeric(value)) continue
+      if (typeof value === 'string' && ['~', 'null', 'Null', 'NULL'].includes(value)) continue
       if (!Array.isArray(value)) {
         add('wrong-shape', path, `\`${path}\` must be a YAML list`)
       } else if (value.some((entry) => typeof entry !== 'string')) {
@@ -594,7 +669,7 @@ function fileDiagnostics(data: YamlMap, file: string, raw: string): ConfigDiagno
       continue
     }
     const allowed = STUDIO_ENUMS[path]
-    if (allowed !== undefined && value.length > 0 && !allowed.includes(value)) {
+    if (allowed !== undefined && value.length > 0 && !enumMatches(path, value)) {
       add('invalid-enum', path, `\`${path}\` must be one of ${allowed.join('|')}, got '${value}'`)
     } else if (path === 'testing.strict' && value.length > 0 && value !== 'true' && value !== 'false') {
       add('invalid-enum', path, `\`${path}\` must be true|false, got '${value}'`)
@@ -607,22 +682,10 @@ function fileDiagnostics(data: YamlMap, file: string, raw: string): ConfigDiagno
 export function validateStudioConfig(config: StudioProjectConfig): ConfigValidationReport {
   const diagnostics: ConfigDiagnostic[] = []
   if (config.base.exists) {
-    let raw = ''
-    try {
-      raw = readFileSync(join(config.root, 'project.yaml'), 'utf8')
-    } catch {
-      raw = ''
-    }
-    diagnostics.push(...fileDiagnostics(config.base.data, 'project.yaml', raw))
+    diagnostics.push(...fileDiagnostics(config.base.data, 'project.yaml', config.base.text ?? ''))
   }
   if (config.local?.exists === true) {
-    let raw = ''
-    try {
-      raw = readFileSync(join(config.root, 'project.local.yaml'), 'utf8')
-    } catch {
-      raw = ''
-    }
-    diagnostics.push(...fileDiagnostics(config.local.data, 'project.local.yaml', raw))
+    diagnostics.push(...fileDiagnostics(config.local.data, 'project.local.yaml', config.local.text ?? ''))
   }
   diagnostics.sort((left, right) => {
     if (left.file !== right.file) return left.file.localeCompare(right.file)
@@ -852,8 +915,10 @@ function projectEngineValue(config: StudioProjectConfig, field: string): EngineV
   return { value, source: value === undefined ? undefined : 'project.yaml' }
 }
 
-function resolvedEngineValues(config: StudioProjectConfig): EngineValues {
-  const preferences = readTechnicalPreferences(config.root)
+function resolvedEngineValues(
+  config: StudioProjectConfig,
+  preferences: TechnicalPreferences = readTechnicalPreferences(config.root),
+): EngineValues {
   let name = projectEngineValue(config, 'name')
   let version = projectEngineValue(config, 'version')
   let language = projectEngineValue(config, 'language')
@@ -861,18 +926,21 @@ function resolvedEngineValues(config: StudioProjectConfig): EngineValues {
   // "Unreal Engine 5.4"). Its last word is the version when it starts with a digit.
   const legacyLine = preferences.fields.Engine
   if ((name.value === undefined || version.value === undefined) && legacyLine !== undefined) {
+    const legacySource = preferences.fieldSources.Engine ?? preferences.source
     const split = legacyLine.lastIndexOf(' ')
     const last = split < 0 ? legacyLine : legacyLine.slice(split + 1)
     if (/^[0-9]/u.test(last)) {
-      if (version.value === undefined) version = { value: last, source: preferences.source }
-      if (name.value === undefined && split > 0) name = { value: legacyLine.slice(0, split).trimEnd(), source: preferences.source }
+      if (version.value === undefined) version = { value: last, source: legacySource }
+      if (name.value === undefined && split > 0) name = { value: legacyLine.slice(0, split).trimEnd(), source: legacySource }
     } else if (name.value === undefined) {
-      name = { value: legacyLine, source: preferences.source }
+      name = { value: legacyLine, source: legacySource }
     }
   }
   if (language.value === undefined) {
     const legacyLanguage = normalizeNull(preferences.fields.Language)
-    if (legacyLanguage !== undefined) language = { value: legacyLanguage, source: preferences.source }
+    if (legacyLanguage !== undefined) {
+      language = { value: legacyLanguage, source: preferences.fieldSources.Language ?? preferences.source }
+    }
   }
   return { name, version, language, preferences }
 }
@@ -881,8 +949,8 @@ function taggedEngineValue(value: EngineValue): string {
   return value.value === undefined ? 'unset' : `${value.value}(${value.source ?? 'unset'})`
 }
 
-function engineValues(config: StudioProjectConfig): string {
-  const values = resolvedEngineValues(config)
+function engineValues(config: StudioProjectConfig, preferences?: TechnicalPreferences): string {
+  const values = resolvedEngineValues(config, preferences)
   return `name=${taggedEngineValue(values.name)} version=${taggedEngineValue(values.version)} language=${taggedEngineValue(values.language)}`
 }
 
@@ -891,9 +959,9 @@ function perfBudgets(config: StudioProjectConfig): string {
   return `${keys.map((key) => `${key}=${normalizedScalarAt(config.base.data, `performance.${key}`) ?? 'unset'}`).join(' ')} (project.yaml)`
 }
 
-function specialists(config: StudioProjectConfig): string {
-  const values = resolvedEngineValues(config)
-  const preferences = values.preferences
+function specialists(config: StudioProjectConfig, preferences?: TechnicalPreferences): string {
+  const values = resolvedEngineValues(config, preferences)
+  const legacyPreferences = values.preferences
   const engine = (values.name.value ?? '').toLowerCase()
   let primary: string | undefined
   let primarySource = 'engine.name'
@@ -902,26 +970,42 @@ function specialists(config: StudioProjectConfig): string {
   else if (engine.startsWith('unreal')) primary = 'unreal-specialist'
   else if (engine === 'web') primary = 'lead-programmer'
   if (primary === undefined) {
-    primary = normalizeNull(preferences.fields.Primary)
-    primarySource = preferences.source
+    primary = normalizeNull(legacyPreferences.fields.Primary)
+    primarySource = legacyPreferences.fieldSources.Primary ?? legacyPreferences.source
   }
-  let source = 'project.yaml'
+  const sources: string[] = []
   let code: string | undefined
   let shader: string | undefined
   let ui: string | undefined
   let additional: string | undefined
+  let source = 'project.yaml'
   if (childKeysAt(config.base.data, 'specialists').length > 0) {
     code = normalizedScalarAt(config.base.data, 'specialists.code')
     shader = normalizedScalarAt(config.base.data, 'specialists.shader')
     ui = normalizedScalarAt(config.base.data, 'specialists.ui')
     additional = stringListAt(config.base.data, 'specialists.additional')?.join(', ')
   } else {
-    source = preferences.source
-    code = normalizeNull(preferences.fields['Language/Code Specialist'])
-    shader = normalizeNull(preferences.fields['Shader Specialist'])
-    ui = normalizeNull(preferences.fields['UI Specialist'])
-    additional = normalizeNull(preferences.fields['Additional Specialists'])
-    if (code === undefined && shader === undefined && ui === undefined && additional === undefined) source = 'no specialists block'
+    const legacyField = (key: string): string | undefined => {
+      const value = normalizeNull(legacyPreferences.fields[key])
+      if (value !== undefined) sources.push(legacyPreferences.fieldSources[key] ?? legacyPreferences.source)
+      return value
+    }
+    code = legacyField('Language/Code Specialist')
+    shader = legacyField('Shader Specialist')
+    ui = legacyField('UI Specialist')
+    additional = legacyField('Additional Specialists')
+    const uniqueSources = [...new Set(sources)]
+    source = uniqueSources.length === 0
+      ? 'no specialists block'
+      : uniqueSources.length === 1 ? uniqueSources[0] as string : 'mixed'
+    if (uniqueSources.length > 1) {
+      const tagged = (value: string | undefined, key: string): string | undefined =>
+        value === undefined ? undefined : `${value}(${legacyPreferences.fieldSources[key] ?? legacyPreferences.source})`
+      code = tagged(code, 'Language/Code Specialist')
+      shader = tagged(shader, 'Shader Specialist')
+      ui = tagged(ui, 'UI Specialist')
+      additional = tagged(additional, 'Additional Specialists')
+    }
   }
   const primaryText = primary === undefined ? 'unset' : `${primary}(${primarySource})`
   return `primary=${primaryText} code=${code ?? 'unset'} shader=${shader ?? 'unset'} ui=${ui ?? 'unset'} additional=${additional ?? 'none'} (${source}; unset = skip that specialist)`
@@ -969,6 +1053,7 @@ export function renderResolvedConfig(
   const named = (label: string): boolean => !all && wanted.has(label)
   const bare = !all && wanted.size <= 2
   const engineRows = options.engineRows ?? loadEngineRows()
+  const preferences = readTechnicalPreferences(config.root)
   const lines: string[] = []
   if (!bare) lines.push('=== DSH Game Studio Config (resolved: local -> yaml -> legacy -> default; use as-is) ===')
   for (const [path, label] of CONFIG_LABELS) {
@@ -992,11 +1077,11 @@ export function renderResolvedConfig(
   }
   if (want('system_overrides')) lines.push(`system_overrides: ${systemOverrides(config)}`)
   if (named('gate_level')) lines.push(`gate_level: ${gateLevel(config)}`)
-  if (named('engine_values')) lines.push(`engine_values: ${engineValues(config)}`)
-  if (named('specialists')) lines.push(`specialists: ${specialists(config)}`)
-  if (named('engine_row')) lines.push(renderEngineRow(config, engineRows))
+  if (named('engine_values')) lines.push(`engine_values: ${engineValues(config, preferences)}`)
+  if (named('specialists')) lines.push(`specialists: ${specialists(config, preferences)}`)
+  if (named('engine_row')) lines.push(renderEngineRow(config, engineRows, preferences))
   if (named('review_gate')) lines.push(`review_gate: ${reviewGate(config)}`)
-  if (named('input_methods')) lines.push(renderInputMethods(config))
+  if (named('input_methods')) lines.push(renderInputMethods(config, preferences))
   if (named('perf_budgets')) lines.push(`perf_budgets: ${perfBudgets(config)}`)
   if (options.system !== undefined && options.system.length > 0) {
     const override = scalarAt(config.base.data, `workflow_overrides.system_overrides.${options.system}`)

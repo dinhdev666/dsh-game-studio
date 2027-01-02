@@ -70,6 +70,7 @@ export {
   type WorkspaceMigrationPlan,
 } from './workspace/init.js'
 export {
+  configJsonSchema,
   explainSetting,
   loadStudioConfig,
   renderResolvedConfig,

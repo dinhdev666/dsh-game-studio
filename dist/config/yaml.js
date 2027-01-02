@@ -268,7 +268,15 @@ class Parser {
             let value;
             const next = this.tokens[this.index];
             if (rest.length === 0) {
-                value = next !== undefined && next.indent > indent ? this.node(next.indent) : '';
+                if (next !== undefined && next.indent > indent) {
+                    value = this.node(next.indent);
+                }
+                else if (next !== undefined && next.indent === indent && (next.text === '-' || next.text.startsWith('- '))) {
+                    value = this.sequence(next.indent);
+                }
+                else {
+                    value = '';
+                }
             }
             else if (/^[|>][+-]?$/u.test(rest)) {
                 value = '';
@@ -381,7 +389,7 @@ export function readYaml(file) {
     if (text.trim().length === 0)
         return { exists: true, empty: true, data: {}, notes: [] };
     const parsed = parseYaml(text);
-    return { exists: true, empty: false, data: parsed.data, notes: parsed.notes };
+    return { exists: true, empty: false, data: parsed.data, notes: parsed.notes, text };
 }
 export function lookup(data, dottedPath) {
     if (dottedPath.length === 0)

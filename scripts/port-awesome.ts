@@ -9,7 +9,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { walkFiles } from './lib/fs-tree.js'
+import { compareCodepoint, walkFiles } from './lib/fs-tree.js'
 import { normalizeReferenceText, parseReferenceFrontmatter, renderReferenceSkill, rewriteBundledScriptPaths, rewriteReferenceDshTokens, type ReferenceOutFile } from './lib/reference-content.js'
 
 const SOURCE_ROOT = 'refers/awesome-gamedev-agent-skills'
@@ -38,22 +38,40 @@ function skillDirs(repoRoot: string): SkillInfo[] {
   }
   const routerRoot = join(root, 'router')
   skills.push({ name: 'router', category: 'router', sourceDir: 'router', files: walkFiles(routerRoot).sort() })
-  return skills.sort((left, right) => left.name.localeCompare(right.name))
+  return skills.sort((left, right) => compareCodepoint(left.name, right.name))
 }
 
-function rewriteSkillBody(text: string, skillName: string, scripts: readonly string[], hasScripts: boolean): string {
+function rewriteSkillBody(
+  text: string,
+  skillName: string,
+  scripts: readonly string[],
+  hasScripts: boolean,
+  scriptOwners: ReadonlyMap<string, string>,
+): string {
   let out = rewriteReferenceDshTokens(text)
-  out = rewriteBundledScriptPaths(out, skillName, scripts)
+  out = rewriteBundledScriptPaths(out, skillName, scripts, scriptOwners)
   if (skillName === 'game-loop') {
     out = out.replace(/python3? scripts\/game_loop\.py/gu, 'node .dsh/skills/game-loop/scripts/game_loop.mjs')
     out = out.replace(/scripts\/game_loop\.py/gu, 'scripts/game_loop.mjs')
     out = out.replace(/Python 3\.10\+/gu, 'Node.js 22+')
     out = out.replace(/Node\.js 22\+ \(`python3` where appropriate\)\./gu, 'Node.js 22+.')
     out = out.replace(/python3? /gu, 'node ')
+    out = out.replace(/\b(start|keep|discard|finish|export|status)\s+run-(\d+)/gu, '$1 .game-loop/runs/run-$2')
+    out = out.replace(
+      "Choose a new private folder in persistent local scratch space, outside the game's build, exports\nand source control. Its parent must exist.",
+      "Choose a new private folder inside the self-ignored `.game-loop/runs/` directory, outside the game's build, exports\nand source control. Run `mkdir -p .game-loop/runs` once first; the run folder's parent must exist.",
+    )
+    out = out.replace(
+      /(```bash\n)(node \.dsh\/skills\/game-loop\/scripts\/game_loop\.mjs start \.game-loop\/runs\/run-01)/u,
+      '$1mkdir -p .game-loop/runs\n$2',
+    )
   }
   if (skillName === 'router') {
     out = out.replace(/In a flat install look for `<name>\/SKILL\.md`\./gu, 'In DSH, find the skill under `.dsh/skills/<name>/SKILL.md`; the installed catalog is served by the native skill provider.')
   }
+  out = out.replace(/relative to this skill's folder/gu, 'relative to the project root')
+  out = out.replace(/relative to this skill folder/gu, 'relative to the project root')
+  out = out.replace(/relative to this skill directory/gu, 'relative to the project root')
   const notes: string[] = []
   if (hasScripts || skillName === 'router' || skillName === 'game-loop' || skillName === 'web-game-playtest') {
     const extra = skillName === 'game-loop' ? ' The journal helper is a native Node port.' : scripts.some((script) => script.endsWith('.py')) ? ' Python helpers require Python 3.10+.' : ''
@@ -68,7 +86,14 @@ export function buildAwesomeAssets(repoRoot: string): ReferenceOutFile[] {
   if (!existsSync(join(root, 'skills'))) throw new Error(`port-awesome: reference checkout not found at ${SOURCE_ROOT}`)
   const out: ReferenceOutFile[] = []
   const catalog: Array<{ name: string; category: string; source: string }> = []
-  for (const skill of skillDirs(repoRoot)) {
+  const skills = skillDirs(repoRoot)
+  const scriptOwners = new Map<string, string>()
+  for (const skill of skills) {
+    for (const file of skill.files) {
+      if (file.startsWith('scripts/') && !file.endsWith('/')) scriptOwners.set(file.slice('scripts/'.length), skill.name)
+    }
+  }
+  for (const skill of skills) {
     catalog.push({ name: skill.name, category: skill.category, source: `${skill.sourceDir}/SKILL.md` })
     const scripts = skill.files.filter((file) => file.startsWith('scripts/') && !file.endsWith('/')).map((file) => file.slice('scripts/'.length))
     for (const rel of skill.files) {
@@ -79,13 +104,13 @@ export function buildAwesomeAssets(repoRoot: string): ReferenceOutFile[] {
       const targetRel = `skills/${skill.name}/${rel}`
       if (rel === 'SKILL.md') {
         const parsed = parseReferenceFrontmatter(raw.toString('utf8'))
-        const body = rewriteSkillBody(parsed.body, skill.name, scripts, scripts.length > 0)
+        const body = rewriteSkillBody(parsed.body, skill.name, scripts, scripts.length > 0, scriptOwners)
         const rendered = renderReferenceSkill(parsed.fields, body, skill.name)
         out.push({ path: targetRel, content: Buffer.from(normalizeReferenceText(rendered), 'utf8'), mode: 0o644, source: `awesome:${sourceRel}`, kind: 'skill', origin: 'adapted' })
         continue
       }
       if (rel.endsWith('.md')) {
-        let body = rewriteSkillBody(raw.toString('utf8'), skill.name, scripts, scripts.length > 0)
+        let body = rewriteSkillBody(raw.toString('utf8'), skill.name, scripts, scripts.length > 0, scriptOwners)
         out.push({ path: targetRel, content: Buffer.from(normalizeReferenceText(body), 'utf8'), mode: 0o644, source: `awesome:${sourceRel}`, kind: 'skill', origin: 'adapted' })
         continue
       }
@@ -153,7 +178,7 @@ export function buildAwesomeAssets(repoRoot: string): ReferenceOutFile[] {
     '',
     'The adapted skills live in `.dsh/skills/<name>/` after workspace initialization.',
     'The trigger prompts in `triggers.json` validate description-based selection coverage',
-    'offline with `node .dsh/scripts/game-studio.mjs qa triggers --check` and can be scored',
+    'offline with `node .dsh/scripts/game-studio.mjs qa triggers` and can be scored',
     'against a host judge. Upstream install commands, Claude plugin manifests and Codex',
     'UI metadata are intentionally not shipped; DSH serves the skills through its native',
     'skill provider.',

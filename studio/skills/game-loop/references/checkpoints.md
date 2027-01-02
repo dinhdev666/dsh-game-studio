@@ -10,13 +10,14 @@ script by its absolute path; the examples shorten it to `.dsh/skills/game-loop/s
 
 ## Start
 
-Choose a new private folder in persistent local scratch space, outside the game's build, exports
-and source control. Its parent must exist. `start` writes the journal's absolute path to
+Choose a new private folder inside the self-ignored `.game-loop/runs/` directory, outside the game's build, exports
+and source control. Run `mkdir -p .game-loop/runs` once first; the run folder's parent must exist. `start` writes the journal's absolute path to
 `.game-loop/journal` in the game's folder, so a new chat can find it. That folder ignores
 itself in Git. Leave it out of anything you ship.
 
 ```bash
-node .dsh/skills/game-loop/scripts/game_loop.mjs start run-01 --effort arcade --brief "Lantern boat, phone. Spend light to see a shortcut. Reach the dock and replay." --evidence "Build A. Reached dock. Thumb hides channel marker at 390x844."
+mkdir -p .game-loop/runs
+node .dsh/skills/game-loop/scripts/game_loop.mjs start .game-loop/runs/run-01 --effort arcade --brief "Lantern boat, phone. Spend light to see a shortcut. Reach the dock and replay." --evidence "Build A. Reached dock. Thumb hides channel marker at 390x844."
 ```
 
 `--effort quick` allows 3 passes, `arcade` 8, `overdrive` 16, `insane` 32 and `ultra` has
@@ -38,9 +39,9 @@ Record one pass after **each tested change**. A discarded pass still counts. Bef
 build you keep.
 
 ```bash
-node .dsh/skills/game-loop/scripts/game_loop.mjs keep run-01 --change "Ring above the touch" --evidence "Build B. Ring visible in both lower corners. Dock reached." --next "Check the fork with an empty lantern."
-node .dsh/skills/game-loop/scripts/game_loop.mjs discard run-01 --change "Brighter river" --evidence "Hid the fork. Restored B and replayed both routes." --next "Rim the fork buoys."
-node .dsh/skills/game-loop/scripts/game_loop.mjs status run-01
+node .dsh/skills/game-loop/scripts/game_loop.mjs keep .game-loop/runs/run-01 --change "Ring above the touch" --evidence "Build B. Ring visible in both lower corners. Dock reached." --next "Check the fork with an empty lantern."
+node .dsh/skills/game-loop/scripts/game_loop.mjs discard .game-loop/runs/run-01 --change "Brighter river" --evidence "Hid the fork. Restored B and replayed both routes." --next "Rim the fork buoys."
+node .dsh/skills/game-loop/scripts/game_loop.mjs status .game-loop/runs/run-01
 ```
 
 ## Recover a single-file game
@@ -52,9 +53,9 @@ current work, keep newer user edits and test it again. `export` doesn't spend a 
 `--pass N` picks pass 0 or an earlier keep from `status --history`.
 
 ```bash
-node .dsh/skills/game-loop/scripts/game_loop.mjs start run-02 --effort ultra --hours 48 --snapshot --artifact "game.html" --brief "One-file puzzle" --evidence "Solved board 1 by touch"
-node .dsh/skills/game-loop/scripts/game_loop.mjs export run-02 --out "recovered.html"
-node .dsh/skills/game-loop/scripts/game_loop.mjs discard run-02 --artifact "recovered.html" --change "Tighter stars" --evidence "Targets overlapped. Recovered build replayed" --next "Try outlines"
+node .dsh/skills/game-loop/scripts/game_loop.mjs start .game-loop/runs/run-02 --effort ultra --hours 48 --snapshot --artifact "game.html" --brief "One-file puzzle" --evidence "Solved board 1 by touch"
+node .dsh/skills/game-loop/scripts/game_loop.mjs export .game-loop/runs/run-02 --out "recovered.html"
+node .dsh/skills/game-loop/scripts/game_loop.mjs discard .game-loop/runs/run-02 --artifact "recovered.html" --change "Tighter stars" --evidence "Targets overlapped. Recovered build replayed" --next "Try outlines"
 ```
 
 ## Resume or finish
@@ -74,7 +75,7 @@ node .dsh/skills/game-loop/scripts/game_loop.mjs discard run-02 --artifact "reco
   which one.
 
 ```bash
-node .dsh/skills/game-loop/scripts/game_loop.mjs finish run-01 --play "Steered through the fork to the dock." --replay "Retried twice, light refilled." --presentation "Buoys clear at 390x844. Mute works." --challenge "Seed 37 without a shortcut." --health "Build and tests passed. No console errors."
+node .dsh/skills/game-loop/scripts/game_loop.mjs finish .game-loop/runs/run-01 --play "Steered through the fork to the dock." --replay "Retried twice, light refilled." --presentation "Buoys clear at 390x844. Mute works." --challenge "Seed 37 without a shortcut." --health "Build and tests passed. No console errors."
 ```
 
 The helper never runs a model, calls a network service or reverts your edits.

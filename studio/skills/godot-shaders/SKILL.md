@@ -57,7 +57,7 @@ node properties (as opposed to a `particles` shader) are outside this skill.
      or Compatibility), compare frames in the same lighting and inspect the renderer log.
      Label visual checks that still need hardware.
    - If you wired a material in a `.tscn`, also run the `godot-nodes-scenes` skill's
-     `scripts/check_godot_project.py <project-dir>` to confirm the `ext_resource` path.
+     `.dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py <project-dir>` to confirm the `ext_resource` path.
    - If the engine is unavailable, verify resource references and identify the
      uncompiled materials. Include the command above for reproduction.
 

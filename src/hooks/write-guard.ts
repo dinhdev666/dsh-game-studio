@@ -7,7 +7,7 @@
  */
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { basename, resolve } from 'node:path'
+import { basename, posix, resolve } from 'node:path'
 import { resolveCodeRoot } from '../config/engine.js'
 import { LOCALLY_OVERRIDABLE, STUDIO_ENUMS, type StudioProjectConfig } from '../config/studio-config.js'
 import { cachedStudioConfig } from './config-cache.js'
@@ -30,6 +30,8 @@ interface YamlLeaf {
 
 const COMMENTABLE_EXTENSIONS = new Set(['gd', 'py', 'cs', 'cpp', 'cc', 'cxx', 'h', 'hpp', 'js', 'mjs', 'ts', 'tsx', 'lua', 'html', 'htm', 'md', 'gdshader', 'shader', 'hlsl', 'glsl', 'sh'])
 const SOURCE_EXTENSIONS = new Set(['gd', 'py', 'cs', 'cpp', 'cc', 'cxx', 'h', 'hpp', 'js', 'mjs', 'ts', 'tsx', 'lua', 'java', 'kt', 'rs'])
+const ROOT_FRAMEWORK_FOLDERS = new Set(['.dsh', '.git', 'production', 'design', 'docs', 'tests', 'tools', 'prototypes', 'studio-tests', 'node_modules', 'dist'])
+const CONTENT_SNAPSHOT_FILES = new Set(['project.yaml', 'project.local.yaml', 'design/registry/entities.yaml', 'docs/architecture/tr-registry.yaml'])
 
 function readOptional(path: string): string | undefined {
   try {
@@ -54,7 +56,9 @@ export function snapshotMutationTargets(workspace: StudioWorkspace, exec: { read
     } catch {
       existed = false
     }
-    const content = existed ? readOptional(absolute) : undefined
+    // Only YAML config and registries need the previous text; other mutations
+    // keep metadata only so large assets are never read twice.
+    const content = existed && CONTENT_SNAPSHOT_FILES.has(relative) ? readOptional(absolute) : undefined
     snapshots.push({ absolute, relative, existed, ...(content === undefined ? {} : { content }) })
   }
   return snapshots
@@ -147,7 +151,11 @@ function configWarnings(snapshot: FileSnapshot, current: string): string[] {
   for (const leaf of yamlLeaves(current)) {
     const changed = !oldByPath.has(leaf.path) || oldByPath.get(leaf.path) !== leaf.value
     const allowed = STUDIO_ENUMS[leaf.path] ?? (leaf.path === 'testing.strict' ? ['true', 'false'] : undefined)
-    if (allowed !== undefined && changed && !allowed.includes(leaf.value)) {
+    const lower = leaf.value.trim().toLowerCase()
+    const valid = allowed !== undefined && (leaf.path === 'engine.name'
+      ? allowed.some((entry) => lower === entry.toLowerCase() || (entry === 'Unreal' && lower.startsWith('unreal')))
+      : allowed.includes(leaf.value))
+    if (allowed !== undefined && changed && !valid) {
       warnings.push(`${relative} line ${leaf.line}: ${leaf.path} is ${leaf.value}, not one of ${allowed.join('|')}.`)
     }
     if (relative === 'project.local.yaml' && !LOCALLY_OVERRIDABLE.has(leaf.path) && leaf.path !== 'schema_version' && !leaf.path.startsWith('framework.') && !oldByPath.has(leaf.path)) {
@@ -193,9 +201,27 @@ function prototypeWarnings(config: StudioProjectConfig, snapshot: FileSnapshot, 
       }
     }
   }
-  if (roots.length === 0 && !(codeRoot.root === '.' && !inPrototypes)) return warnings
-  const alternative = roots.join('|')
+  if (roots.length === 0 && codeRoot.root !== '.') return warnings
   const lines = current.split(/\r?\n/u)
+  if (codeRoot.root === '.' && inPrototypes) {
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = (lines[index] ?? '').replace(/\r$/u, '')
+      const specifiers = line.matchAll(/(?:res:\/\/|\.\.\/)[^\s"'`()]+/gu)
+      for (const match of specifiers) {
+        const specifier = match[0]
+        const target = specifier.startsWith('res://')
+          ? posix.normalize(specifier.slice('res://'.length))
+          : posix.normalize(posix.join(posix.dirname(relative), specifier))
+        if (target.startsWith('../') || target.startsWith('prototypes/') || target === '..') continue
+        const top = target.split('/')[0] ?? ''
+        if (ROOT_FRAMEWORK_FOLDERS.has(top)) continue
+        warnings.push(`${relative} line ${index + 1} reaches from prototypes/ into the code root: ${line.trim()}`)
+        break
+      }
+    }
+    return warnings
+  }
+  const alternative = roots.join('|')
   for (let index = 0; index < lines.length; index += 1) {
     const line = (lines[index] ?? '').replace(/\r$/u, '')
     const pattern = inPrototypes

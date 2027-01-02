@@ -2,6 +2,7 @@
  * Native DSH skill provider for the packaged DSH Game Studio catalog.
  */
 import { open, readFile, readdir } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { STUDIO_ID, STUDIO_LAUNCHER, STUDIO_MARKER, toPosixPath } from '../paths.js';
 import { parseSkillDocument, parseSkillFrontmatter, readFrontmatterPrefix } from './frontmatter.js';
@@ -71,6 +72,27 @@ export function createStudioSkillProvider(options) {
     const providerName = options.providerName ?? STUDIO_PROVIDER_NAME;
     const rank = options.rank ?? STUDIO_SKILL_RANK;
     const logger = options.logger;
+    const canonicalRoot = (() => {
+        try {
+            return realpathSync(root);
+        }
+        catch {
+            return root;
+        }
+    })();
+    const isContained = (candidate) => {
+        if (!isInside(root, candidate))
+            return false;
+        let real;
+        try {
+            real = realpathSync(candidate);
+        }
+        catch {
+            // Missing entries stay lexical; their existing parent was checked.
+            return true;
+        }
+        return isInside(canonicalRoot, real);
+    };
     function candidateOf(frontmatter, path, directory) {
         return {
             name: frontmatter.name,
@@ -90,7 +112,7 @@ export function createStudioSkillProvider(options) {
     }
     async function readCandidate(directory) {
         const path = join(directory, SKILL_FILE);
-        if (!isInside(root, directory) || !isInside(root, path))
+        if (!isContained(directory) || !isContained(path))
             return { ok: false, incomplete: false };
         let raw;
         try {
@@ -111,7 +133,7 @@ export function createStudioSkillProvider(options) {
     }
     async function readCandidateHeader(directory) {
         const path = join(directory, SKILL_FILE);
-        if (!isInside(root, directory) || !isInside(root, path))
+        if (!isContained(directory) || !isContained(path))
             return { ok: false, incomplete: false };
         let raw;
         let hasContent = true;

@@ -9,10 +9,11 @@
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { scalarAt } from '../config/yaml.js'
 import { cachedStudioConfig, preferenceSources } from './config-cache.js'
+import { safeAppendUnder, safeWriteUnder } from './safe-fs.js'
 import { formatAuditTimestamp, type StudioWorkspace } from './workspace.js'
 
 function enabled(workspace: StudioWorkspace): boolean {
@@ -30,11 +31,6 @@ function enabled(workspace: StudioWorkspace): boolean {
   }
 }
 
-function writePrivate(path: string, content: string): void {
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, content, 'utf8')
-}
-
 function git(root: string, args: readonly string[]): string {
   try {
     const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', timeout: 2500, maxBuffer: 1024 * 1024 })
@@ -47,9 +43,7 @@ function git(root: string, args: readonly string[]): string {
 /** Append a compaction marker when DSH reports a session resumed from compaction. */
 export function appendCompactionLog(workspace: StudioWorkspace, date: Date): void {
   if (!enabled(workspace)) return
-  const directory = join(workspace.root, 'production/session-logs')
-  mkdirSync(directory, { recursive: true })
-  appendFileSync(join(directory, 'compaction-log.txt'), `Context compaction occurred at ${date.toISOString()}.\n`, 'utf8')
+  safeAppendUnder(workspace.root, 'production/session-logs/compaction-log.txt', `Context compaction occurred at ${date.toISOString()}.\n`)
 }
 
 /** Archive changed session state and recent git activity at the end of a turn. */
@@ -59,7 +53,6 @@ export function archiveSessionState(workspace: StudioWorkspace, date: Date): voi
   const statePath = join(workspace.root, 'production/session-state/active.md')
   const timestamp = formatAuditTimestamp(date)
   try {
-    mkdirSync(logs, { recursive: true })
     if (existsSync(statePath)) {
       const state = readFileSync(statePath)
       const hash = createHash('sha256').update(state).digest('hex')
@@ -71,8 +64,8 @@ export function archiveSessionState(workspace: StudioWorkspace, date: Date): voi
         previous = ''
       }
       if (previous !== hash) {
-        appendFileSync(join(logs, 'session-log.md'), `## Archived Session State: ${timestamp}\n${state.toString('utf8').replace(/\r\n?/gu, '\n')}---\n\n`, 'utf8')
-        writePrivate(hashPath, `${hash}\n`)
+        safeAppendUnder(workspace.root, 'production/session-logs/session-log.md', `## Archived Session State: ${timestamp}\n${state.toString('utf8').replace(/\r\n?/gu, '\n')}---\n\n`)
+        safeWriteUnder(workspace.root, 'production/session-logs/.active-state.hash', `${hash}\n`)
       }
     }
   } catch {
@@ -96,8 +89,8 @@ export function archiveSessionState(workspace: StudioWorkspace, date: Date): voi
     if (recentCommits.length > 0) lines.push('### Commits', recentCommits)
     if (modifiedFiles.length > 0) lines.push('### Uncommitted Changes', modifiedFiles)
     lines.push('---', '')
-    appendFileSync(join(logs, 'session-log.md'), `${lines.join('\n')}\n`, 'utf8')
-    writePrivate(hashPath, `${hash}\n`)
+    safeAppendUnder(workspace.root, 'production/session-logs/session-log.md', `${lines.join('\n')}\n`)
+    safeWriteUnder(workspace.root, 'production/session-logs/.session-end.hash', `${hash}\n`)
   } catch {
     // Git activity is optional outside a repository.
   }

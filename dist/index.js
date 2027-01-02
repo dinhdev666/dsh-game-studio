@@ -40,7 +40,7 @@ export { checkGameDirectory } from './game/check.js';
 export { writeGameProvenance } from './game/provenance.js';
 export { validateTriggerEvals } from './qa/triggers.js';
 export { doctorWorkspace, initializeWorkspace, inspectStudioMarker, isInitializedStudio, readStudioMarker, studioStatus, STUDIO_MARKER, STUDIO_SCHEMA_VERSION, } from './workspace/init.js';
-export { explainSetting, loadStudioConfig, renderResolvedConfig, resolveConfigJson, resolveSetting, unknownConfigKeys, validateStudioConfig, } from './config/studio-config.js';
+export { configJsonSchema, explainSetting, loadStudioConfig, renderResolvedConfig, resolveConfigJson, resolveSetting, unknownConfigKeys, validateStudioConfig, } from './config/studio-config.js';
 export { CliUsageError, parseCliArguments, } from './config/cli-args.js';
 const plugin = { name, inject, apply };
 export default plugin;

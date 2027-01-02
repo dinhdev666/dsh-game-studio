@@ -466,8 +466,8 @@
     {
       "path": "studio/awesome/README.md",
       "source": null,
-      "sha256": "dee939b82dfcefb89cb4669d962a1ae0b1b2791c5a2711d4e250b326bfa5db22",
-      "bytes": 769,
+      "sha256": "5abbd6feb3fa7808c02f1111106c8777fe935b1b843fc7b73fe1c8eb52675c11",
+      "bytes": 761,
       "kind": "reference-guide",
       "origin": "generated"
     },
@@ -5250,8 +5250,8 @@
     {
       "path": "studio/skills/create-game-assets/SKILL.md",
       "source": "awesome:skills/disciplines/create-game-assets/SKILL.md",
-      "sha256": "9b16ab013c38a713fbffb4242e8847fe7797c0d5640101c9028373ce3f66173c",
-      "bytes": 14251,
+      "sha256": "6f955f7236619dd19374845128217fb8a24e6b9069d04b8e158612afd2789519",
+      "bytes": 14247,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -5370,8 +5370,8 @@
     {
       "path": "studio/skills/defold-core/SKILL.md",
       "source": "awesome:skills/other-engines/defold-core/SKILL.md",
-      "sha256": "cbfc19b6841b2910e88d5aa352ff4f4f3a8663570807dddb315e7dfc088892a4",
-      "bytes": 15959,
+      "sha256": "f0faf2354f5bcfc649cb2a0172988da9886ef9499c1eb5686e77810470878e24",
+      "bytes": 15958,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -5834,8 +5834,8 @@
     {
       "path": "studio/skills/game-docs/SKILL.md",
       "source": "awesome:skills/workflows/game-docs/SKILL.md",
-      "sha256": "088b17242f4e4a90581f7c698c9dbee158f2049f2630679e15443e2be49158b0",
-      "bytes": 9824,
+      "sha256": "ffd09c82602576ca4ddadb21178f347a73cf378a9d4a72bc9958f400d3bd932b",
+      "bytes": 9821,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -5922,8 +5922,8 @@
     {
       "path": "studio/skills/game-loop/references/checkpoints.md",
       "source": "awesome:skills/workflows/game-loop/references/checkpoints.md",
-      "sha256": "265c893d1d4dc968a769af318f0fcc5bed418e1d8427bfd166d092977c263edb",
-      "bytes": 5312,
+      "sha256": "0e894ed1b93591caa7c10cb910a31706a2052095d300ec16e6078ca9f43c7fed",
+      "bytes": 5540,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6114,8 +6114,8 @@
     {
       "path": "studio/skills/godot-2d-movement/SKILL.md",
       "source": "awesome:skills/godot/godot-2d-movement/SKILL.md",
-      "sha256": "61c85b5d82df903b0a4ee6a2a879eceb0e0a3f6469af5d11093cc0779b2e736a",
-      "bytes": 8129,
+      "sha256": "f4316e034d71b16e4f7fe33dfa2ef6e06f871b2d19a24b57483d919462879c37",
+      "bytes": 8135,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6138,8 +6138,8 @@
     {
       "path": "studio/skills/godot-3d-essentials/SKILL.md",
       "source": "awesome:skills/godot/godot-3d-essentials/SKILL.md",
-      "sha256": "bb8da6b0204bdf216e159036db4b4dc598d9329ca4466c54f39401cd35414a6e",
-      "bytes": 8716,
+      "sha256": "939b3b5f43fdb5f37394f7e94b780c8b02a3636f5298343ccb850ec9a6b4a5ee",
+      "bytes": 8722,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6162,8 +6162,8 @@
     {
       "path": "studio/skills/godot-animation/SKILL.md",
       "source": "awesome:skills/godot/godot-animation/SKILL.md",
-      "sha256": "ec0f3eca3d73b06674a8a7abe48f1589e67635f95c3a427faf22fa6e443ab923",
-      "bytes": 8773,
+      "sha256": "e88a5de4844dcc46849e93c17add7d1fccdea0f4eb74d4d3cb7f8d8c309ecdab",
+      "bytes": 8779,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6186,8 +6186,8 @@
     {
       "path": "studio/skills/godot-audio/SKILL.md",
       "source": "awesome:skills/godot/godot-audio/SKILL.md",
-      "sha256": "421073a2f3d1a56b8812b84acc55df6cb7def4f903e6b1efa89247a9aef4f695",
-      "bytes": 7548,
+      "sha256": "66d93e40aaec62744d19a4578cf6536760d352413e90976bf72b2afa1070bd05",
+      "bytes": 7554,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6210,8 +6210,8 @@
     {
       "path": "studio/skills/godot-csharp/SKILL.md",
       "source": "awesome:skills/godot/godot-csharp/SKILL.md",
-      "sha256": "b2641b12f9efe330060d5c33d700f30655a0cbd7d471a735f2ff81b581be13ea",
-      "bytes": 9558,
+      "sha256": "a3d7c5ff6abd7fae8e8715f17cadd09837a39545dbf1107eeaa6f808a7423f48",
+      "bytes": 9567,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6250,8 +6250,8 @@
     {
       "path": "studio/skills/godot-gdscript/SKILL.md",
       "source": "awesome:skills/godot/godot-gdscript/SKILL.md",
-      "sha256": "df2bad592870e2f0e725bae9335c915b4c3ba363cbbcd340143da31c4e4a7f3b",
-      "bytes": 7665,
+      "sha256": "a19134446b21c176ec2359392d5a32520d4f592f487a7dfb070a5041aefafcf5",
+      "bytes": 7671,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6314,8 +6314,8 @@
     {
       "path": "studio/skills/godot-physics/SKILL.md",
       "source": "awesome:skills/godot/godot-physics/SKILL.md",
-      "sha256": "cbe4beebb3334260675d362a7cf28b84691acf7be5094332d4c68189f305cac3",
-      "bytes": 11040,
+      "sha256": "06984c4f3b011660263a332ca9965f5f979aec0a6dc6a680c017bba262249a20",
+      "bytes": 11071,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6330,8 +6330,8 @@
     {
       "path": "studio/skills/godot-resources/SKILL.md",
       "source": "awesome:skills/godot/godot-resources/SKILL.md",
-      "sha256": "345fd3358832242b5330ec8b701b43c7a8dd60d20c96ed0de50f7125e90c17f2",
-      "bytes": 8321,
+      "sha256": "fcde2685e480bc760e7d6ebdaa5a0f3c4ffc7db48d71df47e9cb7e7c608fda36",
+      "bytes": 8352,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6346,8 +6346,8 @@
     {
       "path": "studio/skills/godot-shaders/SKILL.md",
       "source": "awesome:skills/godot/godot-shaders/SKILL.md",
-      "sha256": "59b583025c169f27ce6d098434b5400ed3f9b32c7a3ca8af1fd45e12741bc90a",
-      "bytes": 9573,
+      "sha256": "0e5f8077ae06ab470efa4b1f6b43becc6bfe97c52081a163723e59cca6a98657",
+      "bytes": 9604,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6362,8 +6362,8 @@
     {
       "path": "studio/skills/godot-signals-groups/SKILL.md",
       "source": "awesome:skills/godot/godot-signals-groups/SKILL.md",
-      "sha256": "ccc9e2a3bb29532f6c16129620ee8e4f68e001a3f0ecd4fc91be5ee70e523e8d",
-      "bytes": 8630,
+      "sha256": "2db1e63244d67b3c8fdfcc7eb98ba489b78f62ab25d0059bdc8168e8cac308e4",
+      "bytes": 8661,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6378,8 +6378,8 @@
     {
       "path": "studio/skills/godot-tilemap/SKILL.md",
       "source": "awesome:skills/godot/godot-tilemap/SKILL.md",
-      "sha256": "7cf4b6b10c3d74c0902c5ad81655ab796f9f60d7f510de38d58492e9635a1004",
-      "bytes": 9309,
+      "sha256": "c5401a19b3761c86b2f99ac3df4caf119d2859bc15887500877e0345cc6b6c20",
+      "bytes": 9340,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6394,8 +6394,8 @@
     {
       "path": "studio/skills/godot-ui-control/SKILL.md",
       "source": "awesome:skills/godot/godot-ui-control/SKILL.md",
-      "sha256": "10824240676a2c7e50e5a0a31e6c8d5d1a8a51996228fbb0a7ee502f45a80b9d",
-      "bytes": 11101,
+      "sha256": "2eeb79eed5ce30cdb1aca95593f3fcb544b41cceb0133c39aaeeef2452a04c06",
+      "bytes": 11132,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -6874,8 +6874,8 @@
     {
       "path": "studio/skills/platformer/SKILL.md",
       "source": "awesome:skills/genres/platformer/SKILL.md",
-      "sha256": "ed61d05114f7f27f25f434f09cbb9f101a3fa5773c976c7995bacf199cd6d4d1",
-      "bytes": 11915,
+      "sha256": "98f47330af70ac91e45acc37168a9cedc99d83701ba1f9d0058d3caef4b6fee0",
+      "bytes": 11914,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -7810,8 +7810,8 @@
     {
       "path": "studio/skills/steam-publish/SKILL.md",
       "source": "awesome:skills/workflows/steam-publish/SKILL.md",
-      "sha256": "58b23bf25fe8f9711b2a92d6c79b9cc185399a6b116097b537e1a88fae77d25e",
-      "bytes": 15695,
+      "sha256": "b809e23f1f80229aa3fab6a9ee79af72584e08b3f2b19d6fe070b28bf2592e12",
+      "bytes": 15691,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -8122,8 +8122,8 @@
     {
       "path": "studio/skills/tower-defense/SKILL.md",
       "source": "awesome:skills/genres/tower-defense/SKILL.md",
-      "sha256": "22442a7cd7cc465e7e6d2df98bc4028b1a0b6aa9ec90e51e717d8955d91fb0ac",
-      "bytes": 7129,
+      "sha256": "10beabedc23256f1d7dbb5c52c31a30950731318f1e851c8277a5689c07a6c18",
+      "bytes": 7128,
       "kind": "skill",
       "origin": "adapted"
     },
@@ -8178,8 +8178,8 @@
     {
       "path": "studio/skills/unity-build-size/SKILL.md",
       "source": "awesome:skills/unity/unity-build-size/SKILL.md",
-      "sha256": "6d4b30fe873cf26248129a96c9f4faaf245c7213ff4c52f916ff854e16e67cb6",
-      "bytes": 13230,
+      "sha256": "774d13d42341cb2d0390c9bb4a2534ae9e98117919992057a252c9961284599a",
+      "bytes": 13227,
       "kind": "skill",
       "origin": "adapted"
     },

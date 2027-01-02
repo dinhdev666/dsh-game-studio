@@ -146,6 +146,18 @@ project-facing file installed at the root (`docs/**`, `design/**`, `src/**`,
 before refreshing. Personal QA history under `.dsh/qa-state/` is not part of the
 installed runtime and survives a refresh.
 
+Add `--backup` to snapshot managed files and the marker before a refresh:
+
+```sh
+node dist/cli.js init --target /path/to/game --refresh --backup
+node dist/cli.js init --target /path/to/game --refresh --backup ./studio-backup
+```
+
+`--backup` requires `--refresh`, copies the previous managed files and marker
+into `.dsh-backup/<timestamp>/` by default (or the given directory), and
+refuses to overwrite an existing backup path. Dry runs report the planned
+backup path without creating it, and `init --json` includes `backup`.
+
 To check an initialized workspace without writing anything:
 
 ```sh
@@ -233,6 +245,10 @@ resolution; invalid values still fall through. The validator recognizes the
 documented studio keys, including `features.read_guard`, `features.read_guard_kb`,
 `features.session_state`, `features.guard_audit`, `updates.check` and
 `testing.strict`, as well as the documented list and numeric shapes and ranges.
+Same-indent YAML block lists are parsed as lists, and a scalar in a list field
+is reported as `wrong-shape`. `engine.name` matching is case-insensitive across
+validation, `config get`, and root resolution, so `godot` and `Godot` resolve
+the same way.
 
 `config explain PATH [--root DIR] [--json]` shows the full precedence chain for
 one dotted setting. The result contains `path`, the winning `value` and
@@ -242,9 +258,13 @@ mirror, the `modes.rigor` expansion and the default. Each candidate reports
 orphan local override, locked local key or invalid enum is visible. An unknown
 path falls through with an `unset` source; use `config validate` to catch typos.
 
+`config schema [--json]` prints a JSON Schema document for `project.yaml`
+derived from the same key, enum, list and numeric rules as `config validate`,
+for editor validation and autocomplete.
+
 Machine-readable output is available with `--json` on `config resolve`,
 `config get`, `config validate`, `config explain`, `config rigor`,
-`config resolve-code-root` and `config resolve-test-root`. `config resolve --json`
+`config schema`, `config resolve-code-root` and `config resolve-test-root`. `config resolve --json`
 returns `root`, `keys`, `output` and `notes`; `config get --json` returns `path`,
 `value` and `source`; `config rigor --json` returns `path`, `value` and `source`;
 and each root-resolution command returns `status` (`ok`, `invalid` or `unset`)
@@ -293,6 +313,11 @@ entries per dimension, with the baseline and current history paths. It exits
 otherwise. Current history is read from `.dsh/qa-state/records.json`; package
 scope has no mutable history, so use the workspace scope (the default in an
 initialized workspace) for a meaningful comparison.
+
+`qa baseline <FILE> [--root DIR] [--json]` validates the current workspace QA
+history and writes an atomic comparison snapshot to `FILE` without modifying
+workspace history. It refuses package scope, absent history, and corrupt or
+unsupported history. Use the snapshot with `qa compare --baseline FILE`.
 
 All `qa` commands accept `--scope workspace|package`, `--root DIR` and `--json`.
 Workspace scope reads `.dsh/**` and writes history only after an approved
@@ -345,10 +370,14 @@ node .dsh/scripts/game-studio.mjs game provenance prototypes/my-game --write --j
 `game check` validates a browser-game directory offline (missing `index.html`,
 external dependencies, missing local assets, direct ad-channel SDK calls,
 unrewarded ad flows, lifecycle pairing, `window.__omGame.runSelfTests`, cover,
-`game.json` and `tuning.json`). It returns `0` when no error remains, `1` on
-findings, and `2` for usage errors. `game provenance` hashes regular files into
+`game.json` and `tuning.json`). Remote imports are checked in inline scripts,
+local script files and CSS. The report includes `scanComplete` and
+`skippedFiles`; hitting the file or text budget emits a `SCAN001` error instead
+of reporting a false OK. It returns `0` when no error remains, `1` on findings,
+and `2` for usage errors. `game provenance` hashes regular files into
 `provenance.json`; `--write` updates it atomically, and without `--write` it
-verifies an existing manifest.
+verifies an existing manifest, including its schema, `sha256` algorithm, entry
+types and duplicate-path rejection.
 
 ## Native DSH guardrails
 
@@ -387,6 +416,16 @@ wins when both are set. `config validate` recognizes the key and its values.
 Audit records are project-local and stay under `production/session-logs/`,
 which the shipped `.gitignore` excludes from Git.
 
+Inspect the log without exposing raw commands:
+
+```sh
+node .dsh/scripts/game-studio.mjs audit summary --root /path/to/game
+node .dsh/scripts/game-studio.mjs audit summary --root /path/to/game --limit 20 --json
+```
+
+`audit summary` is read-only, counts valid and malformed JSON Lines records by
+decision and code, and lists recent entries with their command digests only.
+
 Advisory findings never roll back an action and are never described as blocks.
 The update notice reads a per-user cache (`~/.cache/dsh-game-studio/latest-release.json`
 or `$XDG_CACHE_HOME`) and refreshes it at most once per day in the background;
@@ -403,7 +442,7 @@ The package installs a `dsh-game-studio` binary and ships the same runtime as
 `.dsh/scripts/game-studio.mjs` inside initialized projects.
 
 ```text
-dsh-game-studio init [--target DIR] [--dry-run] [--refresh] [--json]
+dsh-game-studio init [--target DIR] [--dry-run] [--refresh] [--backup [DIR]] [--json]
 dsh-game-studio status [--target DIR] [--json]
 dsh-game-studio doctor|verify [--target DIR] [--json]
 dsh-game-studio config resolve [--keys a,b] [--root DIR] [--json] [SYSTEM]
@@ -413,15 +452,18 @@ dsh-game-studio config explain PATH [--root DIR] [--json]
 dsh-game-studio config resolve-code-root [--root DIR] [--json]
 dsh-game-studio config resolve-test-root [--root DIR] [--json]
 dsh-game-studio config rigor [--root DIR] [--json]
+dsh-game-studio config schema [--json]
 dsh-game-studio qa static [name|all|agent <name>] [--scope workspace|package] [--root DIR] [--json]
 dsh-game-studio qa audit [--scope workspace|package] [--root DIR] [--json]
 dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--root DIR] [--json]
 dsh-game-studio qa record <static|spec|category> <name> --verdict V [--date YYYY-MM-DD] [--report FILE|-] [--root DIR] [--json] [--allow-missing]
 dsh-game-studio qa compare --baseline FILE [--scope workspace|package] [--root DIR] [--json]
+dsh-game-studio qa baseline <FILE> [--root DIR] [--json]
 dsh-game-studio qa validate [--scope workspace|package] [--root DIR] [--json]
 dsh-game-studio qa triggers [--scope workspace|package] [--root DIR] [--json]
 dsh-game-studio game check [DIR] [--strict] [--json]
 dsh-game-studio game provenance [DIR] [--write] [--json]
+dsh-game-studio audit summary [--root DIR] [--limit N] [--json]
 ```
 
 Examples:
@@ -436,10 +478,13 @@ node dist/cli.js config get modes.rigor --root /path/to/game
 node dist/cli.js config validate --root /path/to/game
 node dist/cli.js config explain modes.rigor --root /path/to/game --json
 node dist/cli.js config rigor --root /path/to/game --json
+node dist/cli.js config schema --json
 node dist/cli.js config resolve-code-root --root /path/to/game --json
 node dist/cli.js qa compare --root /path/to/game --baseline baseline-records.json --json
+node dist/cli.js qa baseline --root /path/to/game baseline-records.json --json
 node dist/cli.js game check /path/to/game/prototypes/my-game --json
 node dist/cli.js game provenance /path/to/game/prototypes/my-game --write --json
+node dist/cli.js audit summary --root /path/to/game --limit 20 --json
 ```
 
 `init` exits `0` on success, `2` for usage errors, and `1` for runtime or
@@ -455,14 +500,17 @@ such as `--keys modes.rigor,modes.automation` resolve to the same labels as
 `config validate` exits `1` when the configuration has error diagnostics and
 `0` otherwise; `config explain` exits `0` with the winning value and candidates,
 even when the path is `unset`. All configuration read commands accept `--json`
-as described under Configuration.
+as described under Configuration. Config commands also accept `--target` as an
+alias for `--root`. `config schema` prints the derived `project.yaml` JSON
+Schema document for editor integration.
 
 The `qa` commands return `0` on a completed report, `1` for a failing
 `validate`, explicit unknown `static` target, or `compare` with regressions or
 missing entries, and `2` for usage errors. `qa record --allow-missing` bypasses
 only the live-target existence check; corrupt or unsupported history is still
 refused. The copied project launcher reports the version from its
-initialization marker when no package manifest is present.
+initialization marker when no package manifest is present. `qa baseline`
+returns `0` when it writes a snapshot and `1` when it refuses history.
 
 ## DSH adaptations
 
@@ -615,9 +663,12 @@ title edits), and on manual dispatch:
   `pnpm run upstream:checkout`, runs `pnpm run check:generated`, and asserts
   that `studio/` and `upstream.lock.json` are unchanged by the check.
 - `smoke` runs on macOS and Windows with Node.js 22: source type check,
-  scripts/tests type check, `pnpm run build`, and the committed-runtime check.
+  scripts/tests type check, `pnpm run build`, unit tests (full suite on macOS,
+  portable non-POSIX suite on Windows), and the committed-runtime check.
 - `commit-messages` checks out full history, validates every commit in the
   push or pull-request range, and validates the pull request squash title.
+  Branch-deletion events skip validation, and checkouts do not persist
+  `GITHUB_TOKEN` credentials.
 
 All third-party actions are pinned to full reviewed commit SHAs, and package
 verification rejects floating tags. The workflow takes its pnpm and Node

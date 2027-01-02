@@ -11,6 +11,8 @@ export interface GameCheckReport {
   target: string
   ok: boolean
   checkedFiles: number
+  scanComplete: boolean
+  skippedFiles: number
   issues: GameCheckIssue[]
 }
 

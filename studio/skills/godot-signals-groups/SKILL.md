@@ -41,7 +41,7 @@ autoload registration → `godot-nodes-scenes`.
 6. **For cross-scene events, put signals on an autoload** (event bus, see the reference).
 7. **Check before you finish.**
    - If you edited `.tscn` connections, run the `godot-nodes-scenes` skill's
-     `scripts/check_godot_project.py <project-dir>`; it reports `[connection]` entries
+     `.dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py <project-dir>`; it reports `[connection]` entries
      whose `from`/`to` node does not exist. It does not check method names, and Godot does
      not report a missing one either (see Gotchas).
    - Prove the wiring at runtime with a headless test (Pattern 4), or smoke-run the scene

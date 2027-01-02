@@ -154,8 +154,17 @@ export function unknownConfigKeys(keys) {
     return unknown;
 }
 function enumValid(path, value) {
+    return enumMatches(path, value);
+}
+function enumMatches(path, value) {
     const allowed = STUDIO_ENUMS[path];
-    return allowed === undefined || allowed.includes(value);
+    if (allowed === undefined)
+        return true;
+    if (path === 'engine.name') {
+        const lower = value.trim().toLowerCase();
+        return allowed.some((entry) => lower === entry.toLowerCase() || (entry === 'Unreal' && lower.startsWith('unreal')));
+    }
+    return allowed.includes(value);
 }
 function stripYamlComment(raw) {
     let quote;
@@ -250,7 +259,7 @@ function invalidEnumNotes(data, local) {
     };
     for (const [path, allowed] of Object.entries(STUDIO_ENUMS)) {
         const value = scalarAt(data, path);
-        if (value !== undefined && !allowed.includes(value))
+        if (value !== undefined && !enumMatches(path, value))
             add(path, value, allowed);
     }
     // The legacy scalar shorthand shares the two boolean values of each leaf.
@@ -272,13 +281,7 @@ export function loadStudioConfig(root) {
     if (base.notes.length > 0)
         notes.push(`project.yaml: ${base.notes.join(', ')}`);
     if (base.exists) {
-        let raw = '';
-        try {
-            raw = readFileSync(join(root, 'project.yaml'), 'utf8');
-        }
-        catch {
-            raw = '';
-        }
+        const raw = base.text ?? '';
         notes.push(...duplicateKeyNotes(raw), ...invalidEnumNotes(base.data, false));
     }
     if (local.exists && !base.exists)
@@ -291,13 +294,7 @@ export function loadStudioConfig(root) {
         }
         if (local.notes.length > 0)
             notes.push(`project.local.yaml: ${local.notes.join(', ')}`);
-        let raw = '';
-        try {
-            raw = readFileSync(join(root, 'project.local.yaml'), 'utf8');
-        }
-        catch {
-            raw = '';
-        }
+        const raw = local.text ?? '';
         notes.push(...duplicateKeyNotes(raw).map((note) => `local: ${note}`), ...invalidEnumNotes(local.data, true));
     }
     return { root, base, ...(local.exists ? { local } : {}), notes };
@@ -400,6 +397,89 @@ function knownConfigPath(path) {
         || path.startsWith('commands.')
         || path.startsWith('workflow_overrides.system_overrides.');
 }
+/** Derive a JSON Schema document for project.yaml from the validator metadata. */
+export function configJsonSchema() {
+    const root = {
+        $schema: 'https://json-schema.org/draft/2020-12/schema',
+        title: 'DSH Game Studio project.yaml',
+        type: 'object',
+        properties: {},
+        additionalProperties: false,
+    };
+    const objectAt = (segments) => {
+        let node = root;
+        for (const segment of segments) {
+            const properties = node.properties;
+            let child = properties[segment];
+            if (child === undefined) {
+                child = { type: 'object', properties: {}, additionalProperties: false };
+                properties[segment] = child;
+            }
+            else if (child.type !== 'object') {
+                const branches = Array.isArray(child.anyOf) ? child.anyOf : [child];
+                let objectBranch = branches.find((branch) => branch.type === 'object');
+                if (objectBranch === undefined) {
+                    objectBranch = { type: 'object', properties: {}, additionalProperties: false };
+                    branches.push(objectBranch);
+                }
+                child = { anyOf: branches };
+                properties[segment] = child;
+            }
+            node = child.type === 'object'
+                ? child
+                : child.anyOf.find((branch) => branch.type === 'object');
+        }
+        return node;
+    };
+    const setPath = (path, leaf) => {
+        const segments = path.split('.');
+        const name = segments.pop();
+        if (name === undefined)
+            return;
+        const parent = objectAt(segments);
+        const properties = parent.properties;
+        const existing = properties[name];
+        if (existing !== undefined && existing.type === 'object') {
+            const branches = Array.isArray(existing.anyOf) ? existing.anyOf : [existing];
+            properties[name] = { anyOf: [...branches, leaf] };
+        }
+        else
+            properties[name] = leaf;
+    };
+    for (const path of KNOWN_CONTAINER_PATHS) {
+        if (KNOWN_SCALAR_PATHS.has(path) || KNOWN_LIST_PATHS.has(path))
+            continue;
+        objectAt(path.split('.'));
+    }
+    for (const path of KNOWN_SCALAR_PATHS) {
+        const node = { type: NUMERIC_RULES[path] === undefined ? 'string' : 'number' };
+        const allowed = STUDIO_ENUMS[path];
+        if (path === 'engine.name') {
+            node.pattern = '^\\s*(?:[Gg][Oo][Dd][Oo][Tt]|[Uu][Nn][Ii][Tt][Yy]|[Ww][Ee][Bb]|[Uu][Nn][Rr][Ee][Aa][Ll].*)\\s*$';
+        }
+        else if (allowed !== undefined)
+            node.enum = [...allowed];
+        const numeric = NUMERIC_RULES[path];
+        if (numeric !== undefined) {
+            node.minimum = numeric.min;
+            if (numeric.max !== undefined)
+                node.maximum = numeric.max;
+            if (numeric.integer === true)
+                node.multipleOf = 1;
+        }
+        if (path === 'testing.strict')
+            node.enum = ['true', 'false'];
+        setPath(path, node);
+    }
+    for (const path of KNOWN_LIST_PATHS) {
+        setPath(path, { type: 'array', items: { type: 'string' } });
+    }
+    const commands = objectAt(['commands']);
+    commands.additionalProperties = { type: 'string' };
+    const systemOverrides = objectAt(['workflow_overrides', 'system_overrides']);
+    systemOverrides.additionalProperties = { type: 'string' };
+    return root;
+}
 function mappingColon(text) {
     let quote;
     for (let index = 0; index < text.length; index += 1) {
@@ -497,7 +577,7 @@ function fileDiagnostics(data, file, raw) {
             continue;
         }
         if (KNOWN_LIST_PATHS.has(path)) {
-            if (nullableNumeric(value))
+            if (typeof value === 'string' && ['~', 'null', 'Null', 'NULL'].includes(value))
                 continue;
             if (!Array.isArray(value)) {
                 add('wrong-shape', path, `\`${path}\` must be a YAML list`);
@@ -528,7 +608,7 @@ function fileDiagnostics(data, file, raw) {
             continue;
         }
         const allowed = STUDIO_ENUMS[path];
-        if (allowed !== undefined && value.length > 0 && !allowed.includes(value)) {
+        if (allowed !== undefined && value.length > 0 && !enumMatches(path, value)) {
             add('invalid-enum', path, `\`${path}\` must be one of ${allowed.join('|')}, got '${value}'`);
         }
         else if (path === 'testing.strict' && value.length > 0 && value !== 'true' && value !== 'false') {
@@ -541,24 +621,10 @@ function fileDiagnostics(data, file, raw) {
 export function validateStudioConfig(config) {
     const diagnostics = [];
     if (config.base.exists) {
-        let raw = '';
-        try {
-            raw = readFileSync(join(config.root, 'project.yaml'), 'utf8');
-        }
-        catch {
-            raw = '';
-        }
-        diagnostics.push(...fileDiagnostics(config.base.data, 'project.yaml', raw));
+        diagnostics.push(...fileDiagnostics(config.base.data, 'project.yaml', config.base.text ?? ''));
     }
     if (config.local?.exists === true) {
-        let raw = '';
-        try {
-            raw = readFileSync(join(config.root, 'project.local.yaml'), 'utf8');
-        }
-        catch {
-            raw = '';
-        }
-        diagnostics.push(...fileDiagnostics(config.local.data, 'project.local.yaml', raw));
+        diagnostics.push(...fileDiagnostics(config.local.data, 'project.local.yaml', config.local.text ?? ''));
     }
     diagnostics.sort((left, right) => {
         if (left.file !== right.file)
@@ -777,8 +843,7 @@ function projectEngineValue(config, field) {
     const value = normalizedScalarAt(config.base.data, `engine.${field}`);
     return { value, source: value === undefined ? undefined : 'project.yaml' };
 }
-function resolvedEngineValues(config) {
-    const preferences = readTechnicalPreferences(config.root);
+function resolvedEngineValues(config, preferences = readTechnicalPreferences(config.root)) {
     let name = projectEngineValue(config, 'name');
     let version = projectEngineValue(config, 'version');
     let language = projectEngineValue(config, 'language');
@@ -786,39 +851,41 @@ function resolvedEngineValues(config) {
     // "Unreal Engine 5.4"). Its last word is the version when it starts with a digit.
     const legacyLine = preferences.fields.Engine;
     if ((name.value === undefined || version.value === undefined) && legacyLine !== undefined) {
+        const legacySource = preferences.fieldSources.Engine ?? preferences.source;
         const split = legacyLine.lastIndexOf(' ');
         const last = split < 0 ? legacyLine : legacyLine.slice(split + 1);
         if (/^[0-9]/u.test(last)) {
             if (version.value === undefined)
-                version = { value: last, source: preferences.source };
+                version = { value: last, source: legacySource };
             if (name.value === undefined && split > 0)
-                name = { value: legacyLine.slice(0, split).trimEnd(), source: preferences.source };
+                name = { value: legacyLine.slice(0, split).trimEnd(), source: legacySource };
         }
         else if (name.value === undefined) {
-            name = { value: legacyLine, source: preferences.source };
+            name = { value: legacyLine, source: legacySource };
         }
     }
     if (language.value === undefined) {
         const legacyLanguage = normalizeNull(preferences.fields.Language);
-        if (legacyLanguage !== undefined)
-            language = { value: legacyLanguage, source: preferences.source };
+        if (legacyLanguage !== undefined) {
+            language = { value: legacyLanguage, source: preferences.fieldSources.Language ?? preferences.source };
+        }
     }
     return { name, version, language, preferences };
 }
 function taggedEngineValue(value) {
     return value.value === undefined ? 'unset' : `${value.value}(${value.source ?? 'unset'})`;
 }
-function engineValues(config) {
-    const values = resolvedEngineValues(config);
+function engineValues(config, preferences) {
+    const values = resolvedEngineValues(config, preferences);
     return `name=${taggedEngineValue(values.name)} version=${taggedEngineValue(values.version)} language=${taggedEngineValue(values.language)}`;
 }
 function perfBudgets(config) {
     const keys = ['target_framerate', 'frame_budget_ms', 'draw_call_limit', 'memory_ceiling_mb'];
     return `${keys.map((key) => `${key}=${normalizedScalarAt(config.base.data, `performance.${key}`) ?? 'unset'}`).join(' ')} (project.yaml)`;
 }
-function specialists(config) {
-    const values = resolvedEngineValues(config);
-    const preferences = values.preferences;
+function specialists(config, preferences) {
+    const values = resolvedEngineValues(config, preferences);
+    const legacyPreferences = values.preferences;
     const engine = (values.name.value ?? '').toLowerCase();
     let primary;
     let primarySource = 'engine.name';
@@ -831,14 +898,15 @@ function specialists(config) {
     else if (engine === 'web')
         primary = 'lead-programmer';
     if (primary === undefined) {
-        primary = normalizeNull(preferences.fields.Primary);
-        primarySource = preferences.source;
+        primary = normalizeNull(legacyPreferences.fields.Primary);
+        primarySource = legacyPreferences.fieldSources.Primary ?? legacyPreferences.source;
     }
-    let source = 'project.yaml';
+    const sources = [];
     let code;
     let shader;
     let ui;
     let additional;
+    let source = 'project.yaml';
     if (childKeysAt(config.base.data, 'specialists').length > 0) {
         code = normalizedScalarAt(config.base.data, 'specialists.code');
         shader = normalizedScalarAt(config.base.data, 'specialists.shader');
@@ -846,13 +914,27 @@ function specialists(config) {
         additional = stringListAt(config.base.data, 'specialists.additional')?.join(', ');
     }
     else {
-        source = preferences.source;
-        code = normalizeNull(preferences.fields['Language/Code Specialist']);
-        shader = normalizeNull(preferences.fields['Shader Specialist']);
-        ui = normalizeNull(preferences.fields['UI Specialist']);
-        additional = normalizeNull(preferences.fields['Additional Specialists']);
-        if (code === undefined && shader === undefined && ui === undefined && additional === undefined)
-            source = 'no specialists block';
+        const legacyField = (key) => {
+            const value = normalizeNull(legacyPreferences.fields[key]);
+            if (value !== undefined)
+                sources.push(legacyPreferences.fieldSources[key] ?? legacyPreferences.source);
+            return value;
+        };
+        code = legacyField('Language/Code Specialist');
+        shader = legacyField('Shader Specialist');
+        ui = legacyField('UI Specialist');
+        additional = legacyField('Additional Specialists');
+        const uniqueSources = [...new Set(sources)];
+        source = uniqueSources.length === 0
+            ? 'no specialists block'
+            : uniqueSources.length === 1 ? uniqueSources[0] : 'mixed';
+        if (uniqueSources.length > 1) {
+            const tagged = (value, key) => value === undefined ? undefined : `${value}(${legacyPreferences.fieldSources[key] ?? legacyPreferences.source})`;
+            code = tagged(code, 'Language/Code Specialist');
+            shader = tagged(shader, 'Shader Specialist');
+            ui = tagged(ui, 'UI Specialist');
+            additional = tagged(additional, 'Additional Specialists');
+        }
     }
     const primaryText = primary === undefined ? 'unset' : `${primary}(${primarySource})`;
     return `primary=${primaryText} code=${code ?? 'unset'} shader=${shader ?? 'unset'} ui=${ui ?? 'unset'} additional=${additional ?? 'none'} (${source}; unset = skip that specialist)`;
@@ -895,6 +977,7 @@ export function renderResolvedConfig(config, options = {}) {
     const named = (label) => !all && wanted.has(label);
     const bare = !all && wanted.size <= 2;
     const engineRows = options.engineRows ?? loadEngineRows();
+    const preferences = readTechnicalPreferences(config.root);
     const lines = [];
     if (!bare)
         lines.push('=== DSH Game Studio Config (resolved: local -> yaml -> legacy -> default; use as-is) ===');
@@ -925,15 +1008,15 @@ export function renderResolvedConfig(config, options = {}) {
     if (named('gate_level'))
         lines.push(`gate_level: ${gateLevel(config)}`);
     if (named('engine_values'))
-        lines.push(`engine_values: ${engineValues(config)}`);
+        lines.push(`engine_values: ${engineValues(config, preferences)}`);
     if (named('specialists'))
-        lines.push(`specialists: ${specialists(config)}`);
+        lines.push(`specialists: ${specialists(config, preferences)}`);
     if (named('engine_row'))
-        lines.push(renderEngineRow(config, engineRows));
+        lines.push(renderEngineRow(config, engineRows, preferences));
     if (named('review_gate'))
         lines.push(`review_gate: ${reviewGate(config)}`);
     if (named('input_methods'))
-        lines.push(renderInputMethods(config));
+        lines.push(renderInputMethods(config, preferences));
     if (named('perf_budgets'))
         lines.push(`perf_budgets: ${perfBudgets(config)}`);
     if (options.system !== undefined && options.system.length > 0) {

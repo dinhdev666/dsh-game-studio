@@ -10,7 +10,8 @@ const MAX_TOTAL_TEXT_BYTES = 16 * 1024 * 1024
 const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage'])
 const HTML_EXTENSIONS = new Set(['.html', '.htm'])
 const SCRIPT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx'])
-const TEXT_EXTENSIONS = new Set([...HTML_EXTENSIONS, ...SCRIPT_EXTENSIONS])
+const STYLE_EXTENSIONS = new Set(['.css'])
+const TEXT_EXTENSIONS = new Set([...HTML_EXTENSIONS, ...SCRIPT_EXTENSIONS, ...STYLE_EXTENSIONS])
 /** Advisory codes promoted to errors under strict mode. */
 const ADVISORY_CODES = new Set(['SELFTEST001', 'COVER001'])
 const GAME_STATUSES = new Set(['building', 'ready', 'published', 'failed'])
@@ -34,19 +35,42 @@ function resolveTarget(target: string): string {
   return resolve(target)
 }
 
-function scanFiles(root: string): ScannedFile[] {
+function scanFiles(root: string): { files: ScannedFile[]; truncated: boolean } {
   const files: ScannedFile[] = []
+  const seen = new Set<string>()
+  let truncated = false
+  // Required contract files are always scanned before the traversal cap applies.
+  for (const rel of ['index.html', 'game.json', 'tuning.json', COVER_PATH]) {
+    const abs = join(root, ...rel.split('/'))
+    try {
+      const info = lstatSync(abs)
+      if (!info.isFile() || info.isSymbolicLink()) continue
+      files.push({ path: rel, abs, bytes: info.size })
+      seen.add(rel)
+    } catch {
+      // Missing or unreadable contract files are reported by the normal rules.
+    }
+  }
   const walk = (dir: string, relDir: string): void => {
-    if (files.length >= MAX_FILES) return
+    if (files.length >= MAX_FILES) {
+      truncated = true
+      return
+    }
     let entries
     try {
       entries = readdirSync(dir, { withFileTypes: true })
     } catch {
       return
     }
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    entries.sort((a, b) => {
+      const kind = Number(a.isDirectory()) - Number(b.isDirectory())
+      return kind !== 0 ? kind : a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    })
     for (const entry of entries) {
-      if (files.length >= MAX_FILES) return
+      if (files.length >= MAX_FILES) {
+        truncated = true
+        return
+      }
       const rel = relDir === '' ? entry.name : relDir + '/' + entry.name
       const abs = join(dir, entry.name)
       // Symlinks are never followed, so scanning cannot escape the target.
@@ -60,7 +84,9 @@ function scanFiles(root: string): ScannedFile[] {
       try {
         const info = lstatSync(abs)
         if (!info.isFile()) continue
+        if (seen.has(rel)) continue
         files.push({ path: rel, abs, bytes: info.size })
+        seen.add(rel)
       } catch {
         // Unreadable entries are skipped rather than failing the whole check.
       }
@@ -68,26 +94,30 @@ function scanFiles(root: string): ScannedFile[] {
   }
   walk(root, '')
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-  return files
+  return { files, truncated }
 }
 
-function readTextFiles(files: ScannedFile[]): Map<string, string> {
+function readTextFiles(files: ScannedFile[]): { texts: Map<string, string>; skipped: string[] } {
   const texts = new Map<string, string>()
+  const skipped: string[] = []
   let budget = MAX_TOTAL_TEXT_BYTES
   for (const file of files) {
     const extension = extname(file.path).toLowerCase()
     if (!TEXT_EXTENSIONS.has(extension)) continue
-    if (file.bytes > MAX_TEXT_BYTES || file.bytes > budget) continue
+    if (file.bytes > MAX_TEXT_BYTES || file.bytes > budget) {
+      skipped.push(file.path)
+      continue
+    }
     try {
       const buffer = readFileSync(file.abs)
       if (buffer.includes(0)) continue
       texts.set(file.path, buffer.toString('utf8'))
       budget -= buffer.length
     } catch {
-      // Skip unreadable text files.
+      skipped.push(file.path)
     }
   }
-  return texts
+  return { texts, skipped }
 }
 
 /** Remove line and block comments while leaving string literals intact (best effort). */
@@ -138,6 +168,11 @@ function stripHtmlComments(html: string): string {
   return html.replace(/<!--[\s\S]*?-->/g, ' ')
 }
 
+/** Remove raw script/style bodies before tag and attribute extraction. */
+function maskRawTextElements(html: string): string {
+  return html.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, (_match, tag: string, attributes: string) => `<${tag}${attributes}></${tag}>`)
+}
+
 // Tokens are assembled at runtime so this file never matches its own rules.
 const AD_HOSTS = ['wx', 'tt', 'qq', 'ks', 'my']
 const REWARDED_FACTORY = 'create' + 'RewardedVideoAd'
@@ -157,6 +192,24 @@ const OM_MARKER = '__om' + 'Game'
 const SELF_TEST_MARKER = 'runSelf' + 'Tests'
 
 const EXTERNAL_IMPORT_PATTERN = /\b(?:import|export)\b[^;\n]*?\bfrom\s*['"]((?:https?:)?\/\/[^'"\s]+)|\bimport\s*\(\s*['"]((?:https?:)?\/\/[^'"\s]+)|\bimport\s*['"]((?:https?:)?\/\/[^'"\s]+)/
+const CSS_REMOTE_PATTERN = /@import\s+(?:url\(\s*)?['"]?((?:https?:)?\/\/[^'")\s]+)|url\(\s*['"]?((?:https?:)?\/\/[^'")\s]+)/giu
+
+function remoteImportUrls(source: string): string[] {
+  const urls: string[] = []
+  for (const match of source.matchAll(new RegExp(EXTERNAL_IMPORT_PATTERN.source, 'g'))) {
+    urls.push(match[1] ?? match[2] ?? match[3] ?? match[0])
+  }
+  return urls
+}
+
+function remoteCssUrls(source: string): string[] {
+  const urls: string[] = []
+  for (const match of source.matchAll(CSS_REMOTE_PATTERN)) {
+    const url = match[1] ?? match[2]
+    if (url !== undefined) urls.push(url)
+  }
+  return urls
+}
 
 interface Reference {
   kind: 'skip' | 'external' | 'root' | 'local'
@@ -244,12 +297,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function checkGameDirectory(target: string, options?: { strict?: boolean }): GameCheckReport {
   const root = resolveTarget(target)
   const rootReal = realpathSync(root)
-  const files = scanFiles(root)
-  const texts = readTextFiles(files)
+  const scan = scanFiles(root)
+  const files = scan.files
+  const { texts, skipped } = readTextFiles(files)
   const issues: GameCheckIssue[] = []
   const strict = options?.strict === true
   const add = (code: string, severity: 'error' | 'warning', path: string, message: string): void => {
     issues.push({ code, severity: strict && ADVISORY_CODES.has(code) ? 'error' : severity, path, message })
+  }
+  if (scan.truncated) {
+    add('SCAN001', 'error', '.', 'file scan stopped at ' + MAX_FILES + ' files; remaining files were not checked')
+  }
+  if (skipped.length > 0) {
+    add('SCAN001', 'error', '.', 'text scan skipped ' + skipped.length + ' file(s) over the per-file or total size budget: ' + skipped.slice(0, 5).join(', ') + (skipped.length > 5 ? ', ...' : ''))
   }
 
   const indexPresent = files.some((file) => file.path === 'index.html')
@@ -259,7 +319,7 @@ export function checkGameDirectory(target: string, options?: { strict?: boolean 
     const extension = extname(path).toLowerCase()
     if (!HTML_EXTENSIONS.has(extension)) continue
     const visible = stripHtmlComments(content)
-    for (const attribute of extractAttributes(visible)) {
+    for (const attribute of extractAttributes(maskRawTextElements(visible))) {
       const ref = classifyReference(attribute.value)
       if (ref.kind === 'skip') continue
       const isAnchor = attribute.tag === 'a' || attribute.tag === 'area'
@@ -283,9 +343,7 @@ export function checkGameDirectory(target: string, options?: { strict?: boolean 
     }
     for (const script of visible.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
       const inline = script[1] ?? ''
-      const external = EXTERNAL_IMPORT_PATTERN.exec(inline)
-      if (external !== null) {
-        const url = external[1] ?? external[2] ?? external[3] ?? external[0]
+      for (const url of remoteImportUrls(inline)) {
         add('OFFLINE001', 'error', path, 'External module import ' + url.slice(0, 120) + ' blocks offline play; bundle it locally')
       }
     }
@@ -293,6 +351,18 @@ export function checkGameDirectory(target: string, options?: { strict?: boolean 
 
   for (const [path, content] of texts) {
     const extension = extname(path).toLowerCase()
+    if (SCRIPT_EXTENSIONS.has(extension)) {
+      const stripped = stripComments(content)
+      for (const url of remoteImportUrls(stripped)) {
+        add('OFFLINE001', 'error', path, 'External module import ' + url.slice(0, 120) + ' blocks offline play; bundle it locally')
+      }
+    }
+    if (STYLE_EXTENSIONS.has(extension)) {
+      const stripped = content.replace(/\/\*[\s\S]*?\*\//g, ' ')
+      for (const url of remoteCssUrls(stripped)) {
+        add('OFFLINE001', 'warning', path, 'External dependency ' + url.slice(0, 120) + ' may fail offline; bundle it locally')
+      }
+    }
     if (!SCRIPT_EXTENSIONS.has(extension) && !HTML_EXTENSIONS.has(extension)) continue
     const stripped = stripComments(HTML_EXTENSIONS.has(extension) ? stripHtmlComments(content) : content)
     for (const { label, pattern } of AD_PATTERNS) {
@@ -376,6 +446,8 @@ export function checkGameDirectory(target: string, options?: { strict?: boolean 
     target: root,
     ok: !issues.some((issue) => issue.severity === 'error'),
     checkedFiles: files.length,
+    scanComplete: !scan.truncated && skipped.length === 0,
+    skippedFiles: skipped.length,
     issues,
   }
 }

@@ -26,8 +26,8 @@ because Forward+, Mobile and Compatibility differ in what they draw.
 5. **Materials:** `StandardMaterial3D` on `MeshInstance3D.material_override` (all surfaces)
    or `set_surface_override_material(i, mat)`; `ShaderMaterial` for custom looks.
 6. **Block out with `GridMap`** and a `MeshLibrary`.
-7. **Verify before you finish** (paths are relative to this skill's folder):
-   - If `godot-nodes-scenes` is installed, run `python3 ../godot-nodes-scenes/scripts/check_godot_project.py <project>`
+7. **Verify before you finish** (paths are relative to the project root):
+   - If `godot-nodes-scenes` is installed, run `python3 .dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py <project>`
      and fix every `ERROR`.
    - Run `godot --headless --path <project> --script <this skill>/assets/check_3d_scene.gd -- res://level.tscn`
      (no scene argument means the main scene). It needs no GPU and exits 1 when there is no

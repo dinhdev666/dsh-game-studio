@@ -62,6 +62,8 @@ export interface ConfigResolveJson {
 }
 /** Load the two project configuration files and structural diagnostics. */
 export declare function loadStudioConfig(root: string): StudioProjectConfig;
+/** Derive a JSON Schema document for project.yaml from the validator metadata. */
+export declare function configJsonSchema(): Record<string, unknown>;
 /** Validate project.yaml and project.local.yaml without changing resolution behavior. */
 export declare function validateStudioConfig(config: StudioProjectConfig): ConfigValidationReport;
 /** Explain the local -> base -> legacy -> rigor -> default chain for one path. */

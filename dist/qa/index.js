@@ -6,6 +6,7 @@ export { formatStaticReport, runQaStatic } from './static.js';
 export { formatAuditReport, historyKey, runQaAudit } from './audit.js';
 export { buildQaContext, formatContextReport } from './context.js';
 export { formatQaCompareReport, runQaCompare } from './compare.js';
+export { formatQaBaselineReport, writeQaBaseline } from './baseline.js';
 export { QA_LIMITS, trimUtf8, utf8Size } from './limits.js';
 export { formatRecordResult, recordQaResult } from './record.js';
 export { formatValidationReport, QA_EXPECTED, validateQaAssets } from './validate.js';

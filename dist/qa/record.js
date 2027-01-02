@@ -1,7 +1,8 @@
 /** Validated, workspace-local result recording for the QA harness. */
+import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { findCatalogEntry, inspectQaHistory, isValidQaTargetName, loadQaCatalog, QA_CATEGORY_VERDICTS, QA_HISTORY_FILE, QA_SKILL_VERDICTS, QA_SPEC_VERDICTS, resolveInside, } from './assets.js';
+import { findCatalogEntry, inspectQaHistory, isInside, isValidQaTargetName, loadQaCatalog, QA_CATEGORY_VERDICTS, QA_HISTORY_FILE, QA_SKILL_VERDICTS, QA_SPEC_VERDICTS, resolveInside, } from './assets.js';
 import { historyKey } from './audit.js';
 import { QA_LIMITS } from './limits.js';
 const HISTORY_LOCK = '.records.lock';
@@ -41,6 +42,102 @@ function targetExists(env, name, kind) {
 function sleepSync(milliseconds) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
+function lockOwnerAlive(token) {
+    const pid = Number(token.split(':')[0]);
+    if (!Number.isInteger(pid) || pid <= 0)
+        return false;
+    try {
+        process.kill(pid, 0);
+        return true;
+    }
+    catch (error) {
+        return error.code === 'EPERM';
+    }
+}
+function readLockToken(lockPath) {
+    try {
+        return readFileSync(lockPath, 'utf8').trim();
+    }
+    catch {
+        return undefined;
+    }
+}
+/** Serialize stale-lock reclamation so two waiters cannot steal each other's fresh lock. */
+function reclaimStaleLock(lockPath) {
+    const guardPath = `${lockPath}.reclaim`;
+    const guardToken = `${process.pid}:${randomBytes(8).toString('hex')}`;
+    let guardDescriptor;
+    try {
+        guardDescriptor = openSync(guardPath, 'wx', 0o600);
+        writeFileSync(guardDescriptor, `${guardToken}\n`, 'utf8');
+        closeSync(guardDescriptor);
+        guardDescriptor = undefined;
+    }
+    catch (error) {
+        if (guardDescriptor !== undefined) {
+            try {
+                closeSync(guardDescriptor);
+            }
+            catch { /* best effort */ }
+        }
+        const code = error?.code;
+        if (code === 'EEXIST') {
+            try {
+                const info = lstatSync(guardPath);
+                const content = readFileSync(guardPath, 'utf8').trim();
+                if (Date.now() - info.mtimeMs > HISTORY_LOCK_STALE_MS && !lockOwnerAlive(content))
+                    unlinkSync(guardPath);
+            }
+            catch { /* another process finished reclaiming */ }
+            return;
+        }
+        throw error;
+    }
+    try {
+        const token = readLockToken(lockPath);
+        if (token === undefined)
+            return;
+        if (Date.now() - lstatSync(lockPath).mtimeMs > HISTORY_LOCK_STALE_MS && !lockOwnerAlive(token)) {
+            unlinkSync(lockPath);
+        }
+    }
+    catch { /* lock was released or changed while rechecking */ }
+    finally {
+        try {
+            if (readLockToken(guardPath) === guardToken)
+                unlinkSync(guardPath);
+        }
+        catch { /* guard already removed */ }
+    }
+}
+function assertSafeStateDir(env) {
+    if (env.stateDir === undefined)
+        throw new Error('QA history state directory is unavailable');
+    const root = env.root;
+    const stateDir = env.stateDir;
+    if (!isInside(root, stateDir)) {
+        throw new Error(`QA state directory ${stateDir} must stay inside the workspace root ${root}`);
+    }
+    let current = root;
+    const segments = stateDir.slice(root.length).replace(/^[\\/]+/u, '').split(/[\\/]+/u).filter((segment) => segment.length > 0);
+    for (const segment of segments) {
+        current = join(current, segment);
+        let info;
+        try {
+            info = lstatSync(current);
+        }
+        catch (error) {
+            if (error.code === 'ENOENT')
+                break;
+            throw error;
+        }
+        if (info.isSymbolicLink())
+            throw new Error(`refusing to use symlinked QA state path: ${current}`);
+        if (current !== stateDir && !info.isDirectory())
+            throw new Error(`QA state path component is not a directory: ${current}`);
+    }
+    return stateDir;
+}
 /** Serialize read-modify-write cycles across processes with an exclusive lock file. */
 function acquireHistoryLock(stateDir) {
     mkdirSync(stateDir, { recursive: true });
@@ -50,7 +147,8 @@ function acquireHistoryLock(stateDir) {
         let descriptor;
         try {
             descriptor = openSync(lockPath, 'wx', 0o600);
-            writeFileSync(descriptor, `${process.pid}\n`, 'utf8');
+            const token = `${process.pid}:${randomBytes(12).toString('hex')}`;
+            writeFileSync(descriptor, `${token}\n`, 'utf8');
             closeSync(descriptor);
             descriptor = undefined;
             let released = false;
@@ -59,9 +157,11 @@ function acquireHistoryLock(stateDir) {
                     return;
                 released = true;
                 try {
-                    unlinkSync(lockPath);
+                    const current = readFileSync(lockPath, 'utf8').trim();
+                    if (current === token)
+                        unlinkSync(lockPath);
                 }
-                catch { /* another stale-lock holder already removed it */ }
+                catch { /* another holder or stale reclaim already removed it */ }
             };
         }
         catch (error) {
@@ -74,13 +174,23 @@ function acquireHistoryLock(stateDir) {
             const code = error?.code;
             if (code !== 'EEXIST')
                 throw error;
+            let retry = false;
             try {
-                if (Date.now() - lstatSync(lockPath).mtimeMs > HISTORY_LOCK_STALE_MS) {
-                    unlinkSync(lockPath);
-                    continue;
+                const token = readFileSync(lockPath, 'utf8').trim();
+                if (Date.now() - lstatSync(lockPath).mtimeMs > HISTORY_LOCK_STALE_MS && !lockOwnerAlive(token)) {
+                    reclaimStaleLock(lockPath);
+                    retry = true;
                 }
             }
-            catch { /* the holder released the lock between the open and the stat */ }
+            catch (error) {
+                // The holder released the lock between open and read; retry immediately.
+                if (error?.code === 'ENOENT')
+                    retry = true;
+                else
+                    throw error;
+            }
+            if (retry)
+                continue;
             if (Date.now() >= deadline)
                 throw new Error(`timed out waiting for the QA history lock at ${lockPath}`);
             sleepSync(15);
@@ -124,7 +234,8 @@ export function recordQaResult(env, options) {
     const date = options.date ?? localDate((options.now ?? (() => new Date()))());
     if (!validDate(date))
         throw new Error(`invalid date '${date}'; expected YYYY-MM-DD`);
-    const historyPath = resolveInside(env.stateDir, QA_HISTORY_FILE);
+    const stateDir = assertSafeStateDir(env);
+    const historyPath = resolveInside(stateDir, QA_HISTORY_FILE);
     if (historyPath === undefined)
         throw new Error(`invalid QA history path under ${env.stateDir}`);
     let reportRelative;
@@ -138,11 +249,11 @@ export function recordQaResult(env, options) {
         }
         const filename = `skill-test-${dimension}-${options.name}-${date}.md`;
         reportRelative = `results/${filename}`;
-        reportPath = resolveInside(env.stateDir, reportRelative);
+        reportPath = resolveInside(stateDir, reportRelative);
         if (reportPath === undefined)
-            throw new Error(`invalid report path for '${options.name}': escapes ${env.stateDir}`);
+            throw new Error(`invalid report path for '${options.name}': escapes ${stateDir}`);
     }
-    const release = acquireHistoryLock(env.stateDir);
+    const release = acquireHistoryLock(stateDir);
     try {
         const inspection = inspectQaHistory(env);
         if (inspection.status !== 'ok' && inspection.status !== 'absent') {

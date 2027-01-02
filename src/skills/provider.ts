@@ -3,6 +3,7 @@
  */
 
 import { open, readFile, readdir } from 'node:fs/promises'
+import { realpathSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type {
   Logger,
@@ -104,6 +105,24 @@ export function createStudioSkillProvider(options: StudioSkillProviderOptions): 
   const providerName = options.providerName ?? STUDIO_PROVIDER_NAME
   const rank = options.rank ?? STUDIO_SKILL_RANK
   const logger = options.logger
+  const canonicalRoot = (() => {
+    try {
+      return realpathSync(root)
+    } catch {
+      return root
+    }
+  })()
+  const isContained = (candidate: string): boolean => {
+    if (!isInside(root, candidate)) return false
+    let real: string
+    try {
+      real = realpathSync(candidate)
+    } catch {
+      // Missing entries stay lexical; their existing parent was checked.
+      return true
+    }
+    return isInside(canonicalRoot, real)
+  }
 
   function candidateOf(frontmatter: SkillFrontmatter, path: string, directory: string): SkillCandidate {
     return {
@@ -129,7 +148,7 @@ export function createStudioSkillProvider(options: StudioSkillProviderOptions): 
 
   async function readCandidate(directory: string): Promise<Loaded> {
     const path = join(directory, SKILL_FILE)
-    if (!isInside(root, directory) || !isInside(root, path)) return { ok: false, incomplete: false }
+    if (!isContained(directory) || !isContained(path)) return { ok: false, incomplete: false }
     let raw: string
     try {
       raw = await readFile(path, 'utf8')
@@ -148,7 +167,7 @@ export function createStudioSkillProvider(options: StudioSkillProviderOptions): 
 
   async function readCandidateHeader(directory: string): Promise<Loaded> {
     const path = join(directory, SKILL_FILE)
-    if (!isInside(root, directory) || !isInside(root, path)) return { ok: false, incomplete: false }
+    if (!isContained(directory) || !isContained(path)) return { ok: false, incomplete: false }
     let raw: string
     let hasContent = true
     try {

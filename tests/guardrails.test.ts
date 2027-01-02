@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import {
   analyzeCommitCommand,
+  appendCompactionLog,
+  archiveSessionState,
   buildOrientation,
   checkReadGuard,
   isNewerVersion,
@@ -12,7 +14,9 @@ import {
   refreshUpdateCache,
   registerStudioHooks,
   resetUpdateRefreshState,
+  snapshotMutationTargets,
   updateNotice,
+  writeGuardAdvisories,
   type HookAgentLike,
   type HookContentBlock,
   type HookListener,
@@ -141,6 +145,57 @@ describe('native read guard and sensitive paths', () => {
     const asset = await pre(registered, execFor(current, 'edit', { file_path: 'Content/Art/Hero.uasset', old_string: 'a', new_string: 'b' }))
     assert.equal(asset.kind, 'deny')
     assert.equal(asset.kind === 'deny' ? asset.info?.code : '', 'STUDIO_BINARY_ASSET')
+  })
+})
+
+describe('hook hardening and bookkeeping', () => {
+  it('refuses to append or archive session logs through symlinked directories', () => {
+    const root = project()
+    const outside = temporary.temp('dsh-game-studio-outside-logs-')
+    symlinkSync(outside, join(root, 'production'), 'dir')
+    const workspace = { root, realRoot: root }
+    assert.throws(() => appendCompactionLog(workspace, new Date(2026, 11, 20, 11, 2, 3)), /symlink/u)
+    put(root, 'production/session-state/active.md', 'Task: Hidden\n')
+    archiveSessionState(workspace, new Date(2026, 11, 20, 11, 2, 3))
+    assert.equal(existsSync(join(outside, 'session-logs', 'compaction-log.txt')), false)
+    assert.equal(existsSync(join(outside, 'session-logs', 'session-log.md')), false)
+  })
+
+  it('does not report a project as fresh when a non-source file sorts first', () => {
+    const root = project()
+    put(root, 'src/README.md', '# notes\n')
+    put(root, 'src/main.ts', 'export const value = 1\n')
+    const lines = buildOrientation({ root, realRoot: root }, { git: false }).join('\n')
+    assert.doesNotMatch(lines, /fresh project/u)
+  })
+
+  it('warns when a flat project prototype reaches root source files', () => {
+    const root = project()
+    put(root, 'project.yaml', 'engine:\n  name: Web\n  code_root: "."\n')
+    put(root, 'src/main.ts', 'export const value = 1\n')
+    put(root, 'prototypes/demo/game.js', '// PROTOTYPE - NOT FOR PRODUCTION\nimport "../../src/main.ts"\n')
+    const absolute = join(root, 'prototypes/demo/game.js')
+    const warnings = writeGuardAdvisories({ root, realRoot: root }, { name: 'write', arguments: {} }, [
+      { absolute, relative: 'prototypes/demo/game.js', existed: false },
+    ]).join('\n')
+    assert.match(warnings, /reaches from prototypes\/ into the code root/u)
+  })
+
+  it('keeps write snapshots metadata-only for large non-config assets', () => {
+    const root = project()
+    put(root, 'project.yaml', 'modes:\n  rigor: standard\n')
+    put(root, 'assets/big.bin', 'binary-ish content\n')
+    const snapshots = snapshotMutationTargets({ root, realRoot: root }, {
+      name: 'write',
+      arguments: { file_path: join(root, 'assets/big.bin'), content: 'new' },
+    })
+    assert.equal(snapshots.length, 1)
+    assert.equal(snapshots[0]?.content, undefined)
+    const configSnapshots = snapshotMutationTargets({ root, realRoot: root }, {
+      name: 'write',
+      arguments: { file_path: join(root, 'project.yaml'), content: 'modes:\n  rigor: full\n' },
+    })
+    assert.match(configSnapshots[0]?.content ?? '', /rigor: standard/u)
   })
 })
 
