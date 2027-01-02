@@ -146,6 +146,103 @@ function readBacktickSubstitution(input, open) {
     }
     return { script, end: input.length };
 }
+function readAnsiCQuoted(input, quoteIndex) {
+    let value = '';
+    let index = quoteIndex + 2;
+    while (index < input.length) {
+        const char = input[index] ?? '';
+        if (char === "'")
+            return { value, end: index + 1 };
+        if (char !== '\\') {
+            value += char;
+            index += 1;
+            continue;
+        }
+        const code = input[index + 1];
+        if (code === undefined) {
+            index += 1;
+            break;
+        }
+        const simple = {
+            a: '\u0007', b: '\b', e: '\u001b', E: '\u001b', f: '\f', n: '\n',
+            r: '\r', t: '\t', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?',
+        };
+        if (simple[code] !== undefined) {
+            value += simple[code];
+            index += 2;
+            continue;
+        }
+        if (code === 'x' || code === 'u' || code === 'U') {
+            const width = code === 'x' ? 2 : code === 'u' ? 4 : 8;
+            const pattern = new RegExp(`^[0-9a-fA-F]{1,${width}}`, 'u');
+            const digits = input.slice(index + 2, index + 2 + width).match(pattern)?.[0];
+            if (digits !== undefined && digits.length > 0) {
+                const point = Number.parseInt(digits, 16);
+                if (Number.isFinite(point) && point <= 0x10ffff)
+                    value += String.fromCodePoint(point);
+                index += 2 + digits.length;
+                continue;
+            }
+            value += code;
+            index += 2;
+            continue;
+        }
+        if (code === 'c' && input[index + 2] !== undefined) {
+            value += String.fromCharCode(input[index + 2].toUpperCase().charCodeAt(0) & 0x1f);
+            index += 3;
+            continue;
+        }
+        if (/^[0-7]$/u.test(code)) {
+            const digits = input.slice(index + 1, index + 4).match(/^[0-7]{1,3}/u)?.[0] ?? code;
+            value += String.fromCharCode(Number.parseInt(digits, 8) & 0xff);
+            index += 1 + digits.length;
+            continue;
+        }
+        value += code;
+        index += 2;
+    }
+    return { value, end: input.length };
+}
+function isPosixShellName(name) {
+    return ['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash'].includes(name);
+}
+function shellReadsHeredocScript(args) {
+    const optionWithValue = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
+    for (let index = 0; index < args.length; index += 1) {
+        const token = args[index];
+        if (token === undefined)
+            break;
+        if (token.dynamic)
+            return false;
+        const value = token.value;
+        if (value === '--')
+            return args.slice(index + 1).length === 0;
+        if (value === '--command')
+            return false;
+        if (optionWithValue.has(value)) {
+            index += 1;
+            continue;
+        }
+        if (value === '-')
+            continue;
+        if (value.startsWith('-') || value.startsWith('+')) {
+            const flags = value.slice(1);
+            let consumesNext = false;
+            for (let offset = 0; offset < flags.length; offset += 1) {
+                const flag = flags[offset] ?? '';
+                if (flag === 'c' && value.startsWith('-'))
+                    return false;
+                if (flag === 'o' || flag === 'O')
+                    consumesNext = offset === flags.length - 1;
+            }
+            if (consumesNext)
+                index += 1;
+            continue;
+        }
+        return false;
+    }
+    return true;
+}
 function lexBash(input) {
     const tokens = [];
     const heredocs = [];
@@ -183,6 +280,7 @@ function lexBash(input) {
             tokens.push({ kind: 'sep', value: '\n' });
             index += 1;
             for (const heredoc of heredocs) {
+                const body = [];
                 while (index <= input.length) {
                     const lineEnd = input.indexOf('\n', index);
                     const end = lineEnd < 0 ? input.length : lineEnd;
@@ -192,9 +290,13 @@ function lexBash(input) {
                     if (heredoc.stripTabs)
                         line = line.replace(/^\t+/, '');
                     index = lineEnd < 0 ? input.length : lineEnd + 1;
-                    if (line === heredoc.delimiter || lineEnd < 0)
+                    if (line === heredoc.delimiter)
+                        break;
+                    body.push(line);
+                    if (lineEnd < 0)
                         break;
                 }
+                heredoc.token.heredocBody = body.length === 0 ? '' : `${body.join('\n')}\n`;
             }
             heredocs.length = 0;
             continue;
@@ -310,6 +412,15 @@ function lexBash(input) {
                 continue;
             }
         }
+        if (char === '$' && input[index + 1] === "'") {
+            const parsed = readAnsiCQuoted(input, index);
+            for (const decoded of parsed.value)
+                append(decoded);
+            if (parsed.value.length === 0)
+                hasWord = true;
+            index = parsed.end;
+            continue;
+        }
         if (char === '`' || char === '$') {
             dynamic = true;
             append(char);
@@ -355,9 +466,10 @@ function lexBash(input) {
             if (operator === '<<' || operator === '<<-') {
                 const parsed = readHeredocDelimiter(input, index);
                 index = parsed.end;
-                tokens.push({ kind: 'redirect', value: operator, consumesWord: false });
+                const token = { kind: 'redirect', value: operator, consumesWord: false };
+                tokens.push(token);
                 if (parsed.delimiter.length > 0)
-                    heredocs.push({ delimiter: parsed.delimiter, stripTabs: operator === '<<-' });
+                    heredocs.push({ delimiter: parsed.delimiter, stripTabs: operator === '<<-', token });
             }
             else {
                 tokens.push({ kind: 'redirect', value: operator, consumesWord: true });
@@ -547,16 +659,20 @@ function lexPwsh(input) {
 function splitCommands(tokens, flavor) {
     const items = [];
     let words = [];
+    let heredocs = [];
     let skipRedirectTarget = false;
     const finish = () => {
         if (words.length > 0) {
-            items.push({ kind: 'command', words });
+            items.push({ kind: 'command', words, ...(heredocs.length === 0 ? {} : { heredocs }) });
             words = [];
         }
+        heredocs = [];
         skipRedirectTarget = false;
     };
     for (const token of tokens) {
         if (token.kind === 'redirect') {
+            if (token.heredocBody !== undefined)
+                heredocs.push(token.heredocBody);
             skipRedirectTarget = token.consumesWord;
             continue;
         }
@@ -1374,6 +1490,13 @@ function analyzeCommandString(command, flavor, initialCwd, root, depth) {
             if (violation !== undefined)
                 return violation;
         }
+        if (flavor === 'bash' && item.heredocs !== undefined && isPosixShellName(commandName) && shellReadsHeredocScript(argv.slice(1))) {
+            for (const body of item.heredocs) {
+                const violation = analyzeCommandString(body, 'bash', cwd, root, depth + 1);
+                if (violation !== undefined)
+                    return violation;
+            }
+        }
         if (commandName === 'git' || commandName === 'git.exe') {
             const violation = analyzeGit(argv.slice(1), cwd, root);
             if (violation !== undefined)
@@ -1715,6 +1838,10 @@ function collectGitInvocations(tokens, flavor, initialCwd, depth, out) {
         if (nested !== undefined) {
             const nestedTokens = nested.flavor === 'bash' ? lexBash(nested.script) : lexPwsh(nested.script);
             collectGitInvocations(nestedTokens, nested.flavor, cwd, depth + 1, out);
+        }
+        if (flavor === 'bash' && item.heredocs !== undefined && isPosixShellName(commandName) && shellReadsHeredocScript(argv.slice(1))) {
+            for (const body of item.heredocs)
+                collectGitInvocations(lexBash(body), 'bash', cwd, depth + 1, out);
         }
         if (!(commandName === 'git' || commandName === 'git.exe'))
             continue;

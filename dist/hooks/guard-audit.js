@@ -11,11 +11,11 @@
  * once to `guard-audit.jsonl.1`. Logging failures never affect a tool call.
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, lstatSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { scalarAt } from '../config/yaml.js';
 import { cachedStudioConfig } from './config-cache.js';
-import { canonicalTarget, isPathWithin } from './workspace.js';
+import { ensureSafeDirectoryUnder, safeAppendUnder, safePathUnder } from './safe-fs.js';
 export const GUARD_AUDIT_RELATIVE = 'production/session-logs/guard-audit.jsonl';
 export const GUARD_AUDIT_MAX_BYTES = 256 * 1024;
 export const GUARD_AUDIT_ENV = 'DSH_GAME_STUDIO_GUARD_AUDIT';
@@ -58,31 +58,6 @@ export function guardAuditDigest(value) {
 }
 function clean(value, limit = 200) {
     return value.replace(/[\r\n]+/gu, ' ').trim().slice(0, limit);
-}
-function safeAuditPath(workspace) {
-    const segments = GUARD_AUDIT_RELATIVE.split('/');
-    let current = workspace.root;
-    for (const [index, segment] of segments.entries()) {
-        current = join(current, segment);
-        let info;
-        try {
-            info = lstatSync(current);
-        }
-        catch (error) {
-            if (error.code === 'ENOENT')
-                continue;
-            return undefined;
-        }
-        if (info.isSymbolicLink())
-            return undefined;
-        if (index < segments.length - 1 && !info.isDirectory())
-            return undefined;
-        if (index === segments.length - 1 && !info.isFile())
-            return undefined;
-    }
-    const canonicalRoot = canonicalTarget(workspace.root);
-    const canonicalPath = canonicalTarget(current);
-    return isPathWithin(canonicalRoot, canonicalPath) ? current : undefined;
 }
 function rotateIfNeeded(path, lineBytes, maxBytes) {
     let size = 0;
@@ -127,15 +102,106 @@ export function recordGuardDecision(workspace, event, options = {}) {
         }
         const line = `${JSON.stringify(record)}\n`;
         const maxBytes = options.maxBytes ?? settings.maxBytes;
-        const path = safeAuditPath(workspace);
-        if (path === undefined)
-            return;
-        mkdirSync(dirname(path), { recursive: true });
+        const path = safePathUnder(workspace.root, GUARD_AUDIT_RELATIVE, 'file');
+        ensureSafeDirectoryUnder(workspace.root, dirname(GUARD_AUDIT_RELATIVE));
         rotateIfNeeded(path, Buffer.byteLength(line, 'utf8'), maxBytes);
-        appendFileSync(path, line, 'utf8');
+        safeAppendUnder(workspace.root, GUARD_AUDIT_RELATIVE, line);
     }
     catch {
         // Best effort: an unwritable audit path must not change a guarded decision.
     }
+}
+function parseSummaryEntry(value) {
+    if (typeof value !== 'object' || value === null || Array.isArray(value))
+        return undefined;
+    const record = value;
+    if (typeof record.ts !== 'string' || record.ts.length === 0
+        || typeof record.tool !== 'string' || record.tool.length === 0
+        || (record.decision !== 'allow' && record.decision !== 'deny' && record.decision !== 'warn')
+        || typeof record.code !== 'string' || record.code.length === 0
+        || typeof record.summary !== 'string')
+        return undefined;
+    return {
+        ts: record.ts,
+        tool: record.tool,
+        decision: record.decision,
+        code: record.code,
+        summary: record.summary,
+        ...(typeof record.commandDigest === 'string' ? { commandDigest: record.commandDigest } : {}),
+        ...(typeof record.commandLength === 'number' && Number.isFinite(record.commandLength) ? { commandLength: record.commandLength } : {}),
+    };
+}
+/** Read and summarize guard audit JSON Lines without exposing raw commands. */
+export function summarizeGuardAudit(rootInput, options = {}) {
+    const root = rootInput;
+    const path = safePathUnder(root, GUARD_AUDIT_RELATIVE, 'file');
+    const byDecision = { allow: 0, deny: 0, warn: 0 };
+    const byCode = Object.create(null);
+    const entries = [];
+    let raw = '';
+    let exists = false;
+    try {
+        raw = readFileSync(path, 'utf8');
+        exists = true;
+    }
+    catch (error) {
+        if (error.code !== 'ENOENT')
+            throw error;
+    }
+    let total = 0;
+    let malformed = 0;
+    if (exists) {
+        for (const line of raw.split(/\r?\n/u)) {
+            if (line.trim().length === 0)
+                continue;
+            total += 1;
+            let parsed;
+            try {
+                parsed = JSON.parse(line);
+            }
+            catch {
+                malformed += 1;
+                continue;
+            }
+            const entry = parseSummaryEntry(parsed);
+            if (entry === undefined) {
+                malformed += 1;
+                continue;
+            }
+            entries.push(entry);
+            byDecision[entry.decision] += 1;
+            byCode[entry.code] = (byCode[entry.code] ?? 0) + 1;
+        }
+    }
+    const limit = Math.max(0, Math.trunc(options.limit ?? 10));
+    return {
+        root,
+        path,
+        exists,
+        total,
+        valid: entries.length,
+        malformed,
+        byDecision,
+        byCode,
+        recent: entries.slice(Math.max(0, entries.length - limit)),
+    };
+}
+export function formatGuardAuditSummary(report) {
+    if (!report.exists)
+        return `Guard audit: no log at ${report.path}\n`;
+    const lines = [
+        `Guard audit: ${report.valid} valid record(s), ${report.malformed} malformed (${report.total} total)`,
+        `Log: ${report.path}`,
+        `Decisions: allow=${report.byDecision.allow} deny=${report.byDecision.deny} warn=${report.byDecision.warn}`,
+    ];
+    const codes = Object.entries(report.byCode).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+    lines.push(`Codes: ${codes.length === 0 ? 'none' : codes.map(([code, count]) => `${code}=${count}`).join(' ')}`);
+    if (report.recent.length > 0) {
+        lines.push('Recent:');
+        for (const entry of report.recent) {
+            lines.push(`  ${entry.ts} ${entry.tool} ${entry.decision} ${entry.code} ${entry.summary}`);
+        }
+    }
+    return `${lines.join('\n')}\n`;
 }
 //# sourceMappingURL=guard-audit.js.map

@@ -64,6 +64,7 @@ export interface InitOptions {
   readonly packageRoot: string
   readonly dryRun?: boolean
   readonly refresh?: boolean
+  readonly backup?: boolean | string
 }
 
 /** Planned file operations; a dry run reports the same plan it would apply. */
@@ -92,6 +93,7 @@ export interface InitResult {
   readonly copied: readonly string[]
   readonly skippedExisting: readonly string[]
   readonly runtimeRefreshed: boolean
+  readonly backup?: string
   readonly plan: WorkspaceFilePlan
   readonly migration: WorkspaceMigrationPlan
 }
@@ -362,6 +364,7 @@ export function isInitializedStudio(target: string): boolean {
 }
 
 function managedLabel(label: string): boolean {
+  if (label.includes('\\') || label.includes(':')) return false
   const parts = label.split('/')
   return label.startsWith('.dsh/')
     && parts.length > 1
@@ -415,6 +418,8 @@ function destinationOfLabel(target: string, label: string): string {
 function pruneManagedFile(target: string, label: string): void {
   if (!managedLabel(label)) return
   const destination = destinationOfLabel(target, label)
+  const dshDir = join(target, '.dsh')
+  if (!isWithin(dshDir, destination) || destination === dshDir) return
   assertNoSymlinkComponents(target, dirname(destination))
   let info
   try {
@@ -425,7 +430,6 @@ function pruneManagedFile(target: string, label: string): void {
   }
   if (info.isDirectory()) return
   unlinkSync(destination)
-  const dshDir = join(target, '.dsh')
   let parent = dirname(destination)
   while (parent !== dshDir && isWithin(dshDir, parent)) {
     try {
@@ -451,6 +455,42 @@ function migrationPlan(from: number | undefined, removed: readonly string[]): Wo
     required,
     compatible: true,
     actions,
+  }
+}
+
+function backupDestination(target: string, requested: boolean | string): string {
+  if (typeof requested === 'string' && requested.length > 0) return resolve(requested)
+  const stamp = new Date().toISOString().replace(/[-:]/gu, '').replace(/\.\d+Z$/u, 'Z')
+  const base = join(target, '.dsh-backup', stamp)
+  let candidate = base
+  let suffix = 1
+  while (existsLstat(candidate)) {
+    candidate = `${base}-${suffix}`
+    suffix += 1
+  }
+  return candidate
+}
+
+/** Snapshot managed files and the marker before refresh mutates the workspace. */
+function createBackup(target: string, backupPath: string, labels: readonly string[]): void {
+  if (existsLstat(backupPath)) throw new Error(`dsh-game-studio: refusing to overwrite existing backup: ${backupPath}`)
+  if (isWithin(target, backupPath)) ensureSafeDirectory(target, backupPath)
+  else mkdirSync(backupPath, { recursive: true })
+  for (const label of new Set([...labels, STUDIO_MARKER])) {
+    if (!managedLabel(label) && label !== STUDIO_MARKER) continue
+    const source = destinationOfLabel(target, label)
+    let info
+    try {
+      info = lstatSync(source)
+    } catch (error) {
+      if (errorCode(error) === 'ENOENT') continue
+      throw error
+    }
+    if (info.isSymbolicLink()) throw new Error(`dsh-game-studio: refusing to back up symlink ${label}`)
+    if (!info.isFile()) continue
+    const destination = destinationOfLabel(backupPath, label)
+    ensureSafeDirectory(backupPath, dirname(destination))
+    copyFileSync(source, destination, fsConstants.COPYFILE_EXCL)
   }
 }
 
@@ -480,6 +520,14 @@ export function initializeWorkspace(options: InitOptions): InitResult {
   const previousMigratable = inspection.status === 'migratable' ? inspection.marker?.schemaVersion : undefined
   const previousSchemaVersion = inspection.marker?.schemaVersion
   const priorManaged = new Set(effectiveManagedFiles(target, inspection))
+  const backupRequested = options.backup !== undefined && options.backup !== false
+  if (backupRequested && !refresh) throw new Error('dsh-game-studio: backup requires refresh')
+  let backupPath: string | undefined
+  if (backupRequested) {
+    backupPath = backupDestination(target, options.backup ?? true)
+    if (existsLstat(backupPath)) throw new Error(`dsh-game-studio: refusing to overwrite existing backup: ${backupPath}`)
+    if (!dryRun) createBackup(target, backupPath, [...priorManaged])
+  }
   const version = packageVersion(packageRoot)
   const alreadyInitialized = inspection.marker !== undefined
   const copied: string[] = []
@@ -551,7 +599,7 @@ export function initializeWorkspace(options: InitOptions): InitResult {
   assertNoSymlinkComponents(target, markerDestination)
   plannedManaged.add(STUDIO_MARKER)
   const markerExists = existsLstat(markerDestination)
-  const writeMarker = !markerExists || refresh
+  const writeMarker = !markerExists || refresh || inspection.status === 'malformed'
   if (writeMarker) {
     copied.push(STUDIO_MARKER)
     if (markerExists) updated.push(STUDIO_MARKER)
@@ -586,6 +634,7 @@ export function initializeWorkspace(options: InitOptions): InitResult {
     copied,
     skippedExisting,
     runtimeRefreshed: refresh && !dryRun && writtenRuntime > 0,
+    ...(backupPath === undefined ? {} : { backup: backupPath }),
     plan: { added, updated, removed, preserved },
     migration: migrationPlan(previousMigratable ?? previousSchemaVersion, removed),
   }
@@ -658,28 +707,31 @@ interface ManifestEntry {
   readonly bytes?: number
 }
 
-function readManifest(packageRoot: string): { path: string; entries: ManifestEntry[] } | undefined {
+function readManifest(packageRoot: string): { path: string; entries: ManifestEntry[]; error?: string } | undefined {
   const candidates = [join(packageRoot, 'studio', 'runtime-manifest.json'), join(packageRoot, 'runtime-manifest.json')]
   for (const path of candidates) {
     if (!existsSync(path)) continue
+    let parsed: { files?: unknown }
     try {
-      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { files?: unknown }
-      if (!Array.isArray(parsed.files)) return { path, entries: [] }
-      const entries: ManifestEntry[] = []
-      for (const raw of parsed.files) {
-        if (typeof raw !== 'object' || raw === null) continue
-        const record = raw as Record<string, unknown>
-        if (typeof record.path !== 'string' || !record.path.startsWith('studio/')) continue
-        entries.push({
-          path: record.path,
-          ...(typeof record.sha256 === 'string' ? { sha256: record.sha256 } : {}),
-          ...(typeof record.bytes === 'number' && Number.isInteger(record.bytes) ? { bytes: record.bytes } : {}),
-        })
-      }
-      return { path, entries }
+      parsed = JSON.parse(readFileSync(path, 'utf8')) as { files?: unknown }
     } catch {
-      return { path, entries: [] }
+      return { path, entries: [], error: 'packaged runtime-manifest.json is not valid JSON' }
     }
+    if (typeof parsed !== 'object' || parsed === null || !Array.isArray(parsed.files)) {
+      return { path, entries: [], error: 'packaged runtime-manifest.json has an invalid shape' }
+    }
+    const entries: ManifestEntry[] = []
+    for (const raw of parsed.files) {
+      if (typeof raw !== 'object' || raw === null) continue
+      const record = raw as Record<string, unknown>
+      if (typeof record.path !== 'string' || !record.path.startsWith('studio/')) continue
+      entries.push({
+        path: record.path,
+        ...(typeof record.sha256 === 'string' ? { sha256: record.sha256 } : {}),
+        ...(typeof record.bytes === 'number' && Number.isInteger(record.bytes) ? { bytes: record.bytes } : {}),
+      })
+    }
+    return { path, entries }
   }
   return undefined
 }
@@ -711,6 +763,20 @@ export function doctorWorkspace(options: { target: string; packageRoot: string }
       modified: [],
       obsolete: [],
       errors: [issue],
+      warnings: [],
+      suggestions: ['Reinstall DSH Game Studio or run `init --refresh` from a complete package.'],
+    }
+  }
+  if (manifest.error !== undefined) {
+    return {
+      target,
+      status: 'failures',
+      healthy: false,
+      checked: 0,
+      missing: [],
+      modified: [],
+      obsolete: [],
+      errors: [{ path: toPosixPath(relative(packageRoot, manifest.path)), reason: manifest.error }],
       warnings: [],
       suggestions: ['Reinstall DSH Game Studio or run `init --refresh` from a complete package.'],
     }

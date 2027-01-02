@@ -23,6 +23,7 @@ export interface ParsedYaml {
   readonly empty: boolean
   readonly data: YamlMap
   readonly notes: string[]
+  readonly text?: string
 }
 
 function stripComment(raw: string): string {
@@ -267,7 +268,13 @@ class Parser {
       let value: YamlValue
       const next = this.tokens[this.index]
       if (rest.length === 0) {
-        value = next !== undefined && next.indent > indent ? this.node(next.indent) : ''
+        if (next !== undefined && next.indent > indent) {
+          value = this.node(next.indent)
+        } else if (next !== undefined && next.indent === indent && (next.text === '-' || next.text.startsWith('- '))) {
+          value = this.sequence(next.indent)
+        } else {
+          value = ''
+        }
       } else if (/^[|>][+-]?$/u.test(rest)) {
         value = ''
         while (this.index < this.tokens.length) {
@@ -369,7 +376,7 @@ export function readYaml(file: string): ParsedYaml {
   }
   if (text.trim().length === 0) return { exists: true, empty: true, data: {}, notes: [] }
   const parsed = parseYaml(text)
-  return { exists: true, empty: false, data: parsed.data, notes: parsed.notes }
+  return { exists: true, empty: false, data: parsed.data, notes: parsed.notes, text }
 }
 
 export function lookup(data: YamlMap, dottedPath: string): YamlValue | undefined {

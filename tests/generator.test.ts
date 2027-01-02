@@ -214,4 +214,16 @@ describe('generator --check mode', () => {
     else assert.match(result.stderr, /generated output is out of date/u)
     assert.equal(snapshot(), before, '--check modified studio/ or upstream.lock.json')
   })
+
+  it('generates deterministically under a non-English locale', {
+    skip: existsSync(UPSTREAM_SKILLS) ? false : 'ignored upstream checkout is not present',
+  }, () => {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/port-upstream.ts', '--check'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, LANG: 'cs_CZ.UTF-8', LC_ALL: 'cs_CZ.UTF-8' },
+    })
+    assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`)
+  })
 })

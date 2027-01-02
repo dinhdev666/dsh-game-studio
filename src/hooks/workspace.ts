@@ -5,10 +5,11 @@
  * `.dsh/game-studio.json` marker is valid. No directory is ever created here.
  */
 
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { STUDIO_MARKER, STUDIO_RULES_RELATIVE as STUDIO_RULES_DIR } from '../paths.js'
 import { inspectStudioMarker } from '../workspace/init.js'
+import { safeAppendUnder } from './safe-fs.js'
 import type { HookAgentLike, HooksHost, WorkingDirectoryLike } from './types.js'
 
 export const STUDIO_MARKER_RELATIVE = STUDIO_MARKER
@@ -208,10 +209,8 @@ export function formatAuditTimestamp(date: Date): string {
 
 /** Best-effort append; callers contain any failure. */
 export function appendAgentAudit(workspace: StudioWorkspace, date: Date, sessionId: string, event: string): void {
-  const path = join(workspace.root, STUDIO_AUDIT_RELATIVE)
-  mkdirSync(join(workspace.root, 'production', 'session-logs'), { recursive: true })
   const line = `${formatAuditTimestamp(date)} | ${sanitizeLogField(sessionId)} | ${sanitizeLogField(event)}\n`
-  appendFileSync(path, line, 'utf8')
+  safeAppendUnder(workspace.root, STUDIO_AUDIT_RELATIVE, line)
 }
 
 export function sessionFromPayload(payload: unknown): { agent?: HookAgentLike; source?: string } {

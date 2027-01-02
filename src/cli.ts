@@ -21,6 +21,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packageRootFrom, packageVersionFrom, STUDIO_ID } from './paths.js'
 import {
+  configJsonSchema,
   explainSetting,
   loadStudioConfig,
   resolveConfigJson,
@@ -39,13 +40,14 @@ import { CliUsageError, parseCliArguments, type ParsedCliArguments } from './con
 import { doctorWorkspace, initializeWorkspace, studioStatus } from './workspace/init.js'
 import { runQaCli } from './qa/index.js'
 import { runGameCli } from './game/cli.js'
+import { formatGuardAuditSummary, summarizeGuardAudit } from './hooks/guard-audit.js'
 
 function usage(): string {
   return [
     'DSH Game Studio',
     '',
     'Usage:',
-    '  dsh-game-studio init [--target DIR] [--dry-run] [--refresh] [--json]',
+    '  dsh-game-studio init [--target DIR] [--dry-run] [--refresh] [--backup [DIR]] [--json]',
     '  dsh-game-studio status [--target DIR] [--json]',
     '  dsh-game-studio doctor|verify [--target DIR] [--json]',
     '  dsh-game-studio config resolve [--keys a,b] [--root DIR] [--json] [SYSTEM]',
@@ -55,6 +57,7 @@ function usage(): string {
     '  dsh-game-studio config resolve-code-root [--root DIR] [--json]',
     '  dsh-game-studio config resolve-test-root [--root DIR] [--json]',
     '  dsh-game-studio config rigor [--root DIR] [--json]',
+    '  dsh-game-studio config schema [--json]',
     '  dsh-game-studio qa static [name|all|agent name] [--scope workspace|package] [--json]',
     '  dsh-game-studio qa audit [--scope workspace|package] [--json]',
     '  dsh-game-studio qa context <name> --mode spec|category [--scope workspace|package] [--json]',
@@ -64,6 +67,7 @@ function usage(): string {
     '  dsh-game-studio qa triggers [--json]',
     '  dsh-game-studio game check [DIR] [--strict] [--json]',
     '  dsh-game-studio game provenance [DIR] [--write] [--json]',
+    '  dsh-game-studio audit summary [--root DIR] [--limit N] [--json]',
     '',
     'init copies the studio runtime into <target>/.dsh and adds project.yaml only when missing.',
     'Existing files are preserved unless --refresh is given.',
@@ -101,14 +105,22 @@ function studioVersion(packageRoot: string): string {
 }
 
 function runInit(argv: readonly string[], packageRoot: string): number {
-  const parsed = parseCliArguments(argv, new Set(['target']), new Set(['dry-run', 'refresh', 'json']))
+  const parsed = parseCliArguments(argv, new Set(['target']), new Set(['dry-run', 'refresh', 'json']), new Set(['backup']))
   noPositionals(parsed, 'init')
   const target = resolve(parsed.values.get('target') ?? '.')
+  const backupRaw = parsed.values.get('backup')
+  const backup = backupRaw === undefined
+    ? undefined
+    : backupRaw.length === 0 ? true : resolve(backupRaw)
+  if (backup !== undefined && !parsed.switches.has('refresh')) {
+    throw new CliUsageError('--backup requires --refresh')
+  }
   const result = initializeWorkspace({
     target,
     packageRoot,
     dryRun: parsed.switches.has('dry-run'),
     refresh: parsed.switches.has('refresh'),
+    ...(backup === undefined ? {} : { backup }),
   })
   if (parsed.switches.has('json')) {
     writeJson(result)
@@ -117,6 +129,9 @@ function runInit(argv: readonly string[], packageRoot: string): number {
   const action = result.dryRun ? 'Would initialize' : result.alreadyInitialized ? 'Checked' : 'Initialized'
   process.stdout.write(`${action} DSH Game Studio ${result.version} in ${result.target}\n`)
   process.stdout.write(`Files ${result.dryRun ? 'to write' : 'written'}: ${result.copied.length}; preserved: ${result.skippedExisting.length}\n`)
+  if (result.backup !== undefined) {
+    process.stdout.write(`Backup ${result.dryRun ? 'would be written to' : 'written to'}: ${result.backup}\n`)
+  }
   if (result.dryRun) process.stdout.write('Dry run only: no files were changed.\n')
   else process.stdout.write('Next: open a new DSH session in this workspace and run /start.\n')
   return 0
@@ -221,6 +236,12 @@ function runConfig(argv: readonly string[]): number {
     else process.stdout.write(`${rigorLevel(config)}\n`)
     return 0
   }
+  if (subcommand === 'schema') {
+    const parsed = parseCliArguments(rest, new Set(), new Set(['json']))
+    noPositionals(parsed, 'config schema')
+    writeJson(configJsonSchema())
+    return 0
+  }
   throw new CliUsageError(`unknown config subcommand: ${subcommand ?? '(missing)'}`)
 }
 
@@ -238,6 +259,25 @@ function runDoctor(argv: readonly string[], packageRoot: string): number {
     for (const suggestion of report.suggestions) process.stdout.write(`Hint: ${suggestion}\n`)
   }
   return report.status === 'failures' ? 1 : 0
+}
+
+function runAudit(argv: readonly string[]): number {
+  const [subcommand, ...rest] = argv
+  if (subcommand !== 'summary') throw new CliUsageError(`unknown audit subcommand: ${subcommand ?? '(missing)'}`)
+  const parsed = parseCliArguments(rest, new Set(['root', 'limit']), new Set(['json']))
+  noPositionals(parsed, 'audit summary')
+  const limitRaw = parsed.values.get('limit')
+  let limit = 10
+  if (limitRaw !== undefined) {
+    if (!/^\d+$/u.test(limitRaw)) throw new CliUsageError(`--limit must be a non-negative integer, got ${limitRaw}`)
+    limit = Number(limitRaw)
+    if (!Number.isSafeInteger(limit) || limit > 1000) throw new CliUsageError('--limit must be between 0 and 1000')
+  }
+  const root = resolve(parsed.values.get('root') ?? '.')
+  const report = summarizeGuardAudit(root, { limit })
+  if (parsed.switches.has('json')) writeJson(report)
+  else process.stdout.write(formatGuardAuditSummary(report))
+  return 0
 }
 
 /** Execute the CLI and return its process exit code. */
@@ -259,6 +299,7 @@ export function runCli(argv: readonly string[], options: { packageRoot?: string 
     if (command === 'config') return runConfig(rest)
     if (command === 'qa') return runQaCli(rest, { packageRoot })
     if (command === 'game') return runGameCli(rest)
+    if (command === 'audit') return runAudit(rest)
     throw new CliUsageError(`unknown command: ${command}`)
   } catch (error) {
     if (error instanceof CliUsageError) {

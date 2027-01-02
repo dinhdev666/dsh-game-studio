@@ -27,7 +27,7 @@ supplies the body API (`godot-2d-movement`, `unity-physics`, `phaser-arcade-phys
    constants. Infer a target from the game or a reference the user offers. Momentum and
    precise air control call for different targets.
 2. **Pick targets** from the table below, in tiles and seconds.
-3. **Derive the constants** with the calculator (path relative to this skill folder):
+3. **Derive the constants** with the calculator (path relative to the project root):
    `python3 .dsh/skills/platformer/scripts/jump_tuner.py --height 3.5 --apex-time 0.35 --tile 16 --tick 60
    --run-speed 8`. It prints rise and fall gravity and launch velocity, simulates the jump at
    the project's tick, and warns about apex error from the integrator, grace windows that lose

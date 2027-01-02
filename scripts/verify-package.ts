@@ -171,6 +171,8 @@ check('README documents config JSON output', readme.includes('Machine-readable o
 check('README documents init plan and migration JSON', readme.includes('`init --json` returns the full initialization result') && readme.includes('`plan` object') && readme.includes('`migration` object'))
 check('README documents QA record and compare exit behavior', readme.includes('--allow-missing') && readme.includes('It exits\n`1` when any entry regressed or is missing') && readme.includes('corrupt or unsupported history is still\nrefused'))
 check('README documents opt-in guard audit behavior', readme.includes('features.guard_audit') && readme.includes('DSH_GAME_STUDIO_GUARD_AUDIT') && readme.includes('production/session-logs/guard-audit.jsonl') && readme.includes('256 KiB') && readme.includes('`on`, `off`, `true`, `false`,\n`yes`, `no`, `1` or `0`'))
+check('README documents config schema, QA baselines, audit summaries and refresh backups', readme.includes('dsh-game-studio config schema [--json]') && readme.includes('dsh-game-studio qa baseline <FILE>') && readme.includes('dsh-game-studio audit summary [--root DIR] [--limit N] [--json]') && readme.includes('--refresh --backup'))
+check('README documents game check scan completeness', readme.includes('scanComplete') && readme.includes('skippedFiles') && readme.includes('SCAN001'))
 check('README documents development drift checks and CI jobs', readme.includes('pnpm run typecheck:scripts') && readme.includes('pnpm run check:generated') && readme.includes('pnpm run upstream:checkout') && readme.includes('### Continuous integration') && readme.includes('`generated-content`') && readme.includes('`smoke` runs on macOS and Windows'))
 
 const workflow = read('.github/workflows/ci.yml')
@@ -178,6 +180,8 @@ check('CI runs on pushes to every branch, pull requests, and manual dispatch', /
 check('CI runs the full project check', workflow.includes('pnpm run check'))
 check('CI verifies generated studio content and lock drift', workflow.includes('pnpm run upstream:checkout') && workflow.includes('pnpm run check:generated') && workflow.includes('git status --porcelain -- studio upstream.lock.json'))
 check('CI has a macOS and Windows smoke matrix', /matrix:\s*\n\s*os:\s*\[macos-latest,\s*windows-latest\]/u.test(workflow) && /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/u.test(workflow))
+check('CI runs tests on the smoke matrix and skips deleted refs', workflow.includes('Run unit tests (macOS)') && workflow.includes('Run portable unit tests (Windows)') && workflow.includes('if: ${{ !github.event.deleted }}'))
+check('CI checkouts do not persist credentials', (workflow.match(/persist-credentials: false/gu) ?? []).length === 4)
 check('CI has a dedicated commit message job', /^  commit-messages:/mu.test(workflow) && workflow.includes('pnpm run check:commits -- "$range"'))
 check('CI validates pull request titles as squash commit messages', workflow.includes('PR_TITLE:') && workflow.includes('squash_title="${PR_TITLE} (#${PR_NUMBER})"') && workflow.includes('pnpm run check:commits -- --message "$squash_title"'))
 check('CI reruns commit checks when a pull request title is edited', /types:\s*\n\s*- opened\s*\n\s*- synchronize\s*\n\s*- reopened\s*\n\s*- edited/u.test(workflow))

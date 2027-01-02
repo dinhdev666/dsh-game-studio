@@ -47,7 +47,12 @@ describe('shared project metadata', () => {
   })
 
   it('packs the third-party notice with the distributable files', () => {
-    const result = spawnSync('pnpm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
+    const result = spawnSync('pnpm', ['pack', '--dry-run', '--json'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      shell: process.platform === 'win32',
+    })
     assert.equal(result.status, 0, result.stderr)
     const packed = JSON.parse(result.stdout) as { files?: { path?: string }[] }
     assert.ok(packed.files?.some((file) => file.path === 'THIRD_PARTY_NOTICES.md'), 'packed artifact is missing THIRD_PARTY_NOTICES.md')

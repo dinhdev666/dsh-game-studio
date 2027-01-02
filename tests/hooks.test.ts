@@ -628,7 +628,7 @@ describe('shell and git safety guard', () => {
       command: 'bash <<EOF\ngit commit --no-verify -m x\nEOF',
       description: 'run script',
     }))
-    assert.deepEqual(heredocInterpreter.decision, { kind: 'allow' })
+    assert.equal(heredocInterpreter.decision.kind, 'deny')
   })
 
   it('recognizes PowerShell commands, call operator, and pwsh -Command wrappers', async () => {

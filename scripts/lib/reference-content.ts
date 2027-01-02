@@ -126,17 +126,29 @@ export function escapeRegExp(text: string): string {
  * Make bundled helper invocations explicit from a project root while leaving
  * relative Markdown links intact.
  */
-export function rewriteBundledScriptPaths(text: string, skillName: string, scripts: readonly string[]): string {
+export function rewriteBundledScriptPaths(
+  text: string,
+  skillName: string,
+  scripts: readonly string[],
+  allScripts: ReadonlyMap<string, string> = new Map(scripts.map((script) => [script, skillName])),
+): string {
   const protectedLinks: string[] = []
   let out = text.replace(/\]\((?:[^()]|\([^()]*\))*\)/gu, (match) => {
     const token = `\u0000LINK${protectedLinks.length}\u0000`
     protectedLinks.push(match)
     return token
   })
-  for (const script of [...scripts].sort((a, b) => b.length - a.length)) {
+  const owners = new Map(allScripts)
+  for (const script of scripts) if (!owners.has(script)) owners.set(script, skillName)
+  for (const [script, owner] of [...owners.entries()].sort((a, b) => b[0].length - a[0].length)) {
     const rel = escapeRegExp(script)
+    const ownerPattern = escapeRegExp(owner)
+    out = out.replace(
+      new RegExp(`(?<!\\.dsh\\/skills\\/[a-z0-9-]+\\/)(?:\\.\\.\\/)+${ownerPattern}\\/scripts\\/${rel}`, 'gu'),
+      `.dsh/skills/${owner}/scripts/${script}`,
+    )
     const pattern = new RegExp(`(?<!\\.dsh\\/skills\\/[a-z0-9-]+\\/)(?:\\.\\/)?scripts\\/${rel}`, 'gu')
-    out = out.replace(pattern, `.dsh/skills/${skillName}/scripts/${script}`)
+    out = out.replace(pattern, `.dsh/skills/${owner}/scripts/${script}`)
   }
   out = out.replace(/\u0000LINK(\d+)\u0000/gu, (_m, index: string) => protectedLinks[Number(index)] ?? '')
   return out

@@ -39,6 +39,7 @@ export interface EngineNameResolution {
 export interface TechnicalPreferences {
   readonly fields: Readonly<Record<string, string>>
   readonly source: string
+  readonly fieldSources: Readonly<Record<string, string>>
 }
 
 export const ENGINE_TABLE_RELATIVE = '.dsh/engines/engines.tsv'
@@ -140,11 +141,10 @@ export function engineRowFor(rows: readonly EngineRow[], name: string | undefine
   })
 }
 
-/** Read the legacy technical-preferences fields and report which file supplied them. */
+/** Read the legacy technical-preferences fields and report which file supplied each field. */
 export function readTechnicalPreferences(root: string): TechnicalPreferences {
   const preferred: Record<string, string> = {}
   const fallback: Record<string, string> = {}
-  let source = LEGACY_PREFERENCES
   for (const [index, candidate] of [LEGACY_PREFERENCES, FALLBACK_PREFERENCES].entries()) {
     let text = ''
     try {
@@ -164,10 +164,20 @@ export function readTechnicalPreferences(root: string): TechnicalPreferences {
   // The initialized .dsh template contains only placeholders, so a populated
   // legacy docs/technical-preferences.md must still contribute. Fields from
   // the preferred file win when both files are usable.
-  if (Object.keys(preferred).length > 0) source = LEGACY_PREFERENCES
-  else if (Object.keys(fallback).length > 0) source = FALLBACK_PREFERENCES
-  const fields = { ...fallback, ...preferred }
-  return { fields, source }
+  const fields: Record<string, string> = {}
+  const fieldSources: Record<string, string> = {}
+  for (const [key, value] of Object.entries(fallback)) {
+    fields[key] = value
+    fieldSources[key] = FALLBACK_PREFERENCES
+  }
+  for (const [key, value] of Object.entries(preferred)) {
+    fields[key] = value
+    fieldSources[key] = LEGACY_PREFERENCES
+  }
+  const source = Object.keys(preferred).length > 0
+    ? LEGACY_PREFERENCES
+    : Object.keys(fallback).length > 0 ? FALLBACK_PREFERENCES : LEGACY_PREFERENCES
+  return { fields, source, fieldSources }
 }
 
 /** Resolve the configured engine name from project.yaml, then the legacy preferences record. */
@@ -177,7 +187,9 @@ export function resolveEngineName(config: StudioProjectConfig, preferences: Tech
   const legacy = preferences.fields.Engine
   if (legacy === undefined) return {}
   const name = legacy.split(/\s+/u)[0]?.replace(/\*/gu, '')
-  return name === undefined || name.length === 0 ? {} : { name, source: preferences.source }
+  return name === undefined || name.length === 0
+    ? {}
+    : { name, source: preferences.fieldSources.Engine ?? preferences.source }
 }
 
 function directoryExists(path: string): boolean {
@@ -270,11 +282,14 @@ function rowSourceLabel(engine: EngineNameResolution): string {
 }
 
 /** Resolve the engine-specific game code root. */
-export function resolveCodeRoot(config: StudioProjectConfig, rows: readonly EngineRow[] = loadEngineRows()): RootResolution {
+export function resolveCodeRoot(
+  config: StudioProjectConfig,
+  rows: readonly EngineRow[] = loadEngineRows(),
+  preferences: TechnicalPreferences = readTechnicalPreferences(config.root),
+): RootResolution {
   const override = validateRootOverride(config.root, scalarAt(config.base.data, 'engine.code_root'))
   if (override?.root !== undefined) return { status: 'ok', root: override.root, source: 'engine.code_root' }
   if (override?.reason !== undefined) return { status: 'invalid', reason: override.reason }
-  const preferences = readTechnicalPreferences(config.root)
   const engine = resolveEngineName(config, preferences)
   const row = engineRowFor(rows, engine.name)
   if (row !== undefined && row.code_root !== '-') {
@@ -285,11 +300,15 @@ export function resolveCodeRoot(config: StudioProjectConfig, rows: readonly Engi
 }
 
 /** Resolve the engine-specific test root. Unset never guesses a folder. */
-export function resolveTestRoot(config: StudioProjectConfig, rows: readonly EngineRow[] = loadEngineRows()): RootResolution {
+export function resolveTestRoot(
+  config: StudioProjectConfig,
+  rows: readonly EngineRow[] = loadEngineRows(),
+  preferences: TechnicalPreferences = readTechnicalPreferences(config.root),
+): RootResolution {
   const override = validateRootOverride(config.root, scalarAt(config.base.data, 'engine.test_root'), { testRoot: true })
   if (override?.root !== undefined) return { status: 'ok', root: override.root, source: 'engine.test_root' }
   if (override?.reason !== undefined) return { status: 'invalid', reason: override.reason }
-  const engine = resolveEngineName(config)
+  const engine = resolveEngineName(config, preferences)
   const row = engineRowFor(rows, engine.name)
   if (row !== undefined && row.test_root !== '-') {
     return { status: 'ok', root: row.test_root, source: rowSourceLabel(engine) }
@@ -311,8 +330,12 @@ function rootDisplay(resolution: RootResolution): string {
 }
 
 /** The `engine_row` derived line. */
-export function renderEngineRow(config: StudioProjectConfig, rows: readonly EngineRow[]): string {
-  const engine = resolveEngineName(config)
+export function renderEngineRow(
+  config: StudioProjectConfig,
+  rows: readonly EngineRow[],
+  preferences: TechnicalPreferences = readTechnicalPreferences(config.root),
+): string {
+  const engine = resolveEngineName(config, preferences)
   const row = engineRowFor(rows, engine.name)
   const engineSource = engine.source === 'project.yaml' ? 'project.yaml' : engine.source ?? 'unset'
   let engineLabel: string
@@ -321,7 +344,7 @@ export function renderEngineRow(config: StudioProjectConfig, rows: readonly Engi
   else engineLabel = `${engine.name}(${engineSource})`
   const command = (value: string): string => value === '-' || value.length === 0 ? '-' : `"${value}"`
   const assetRoot = row?.asset_root ?? '-'
-  return `engine_row: engine=${engineLabel} code_root=${rootDisplay(resolveCodeRoot(config, rows))} test_root=${rootDisplay(resolveTestRoot(config, rows))} asset_root=${assetRoot} run=${command(row?.run ?? '-')} build=${command(row?.build ?? '-')} test=${command(row?.test ?? '-')} smoke=${command(row?.smoke ?? '-')} (${ENGINE_TABLE_RELATIVE}; - = not in the table)`
+  return `engine_row: engine=${engineLabel} code_root=${rootDisplay(resolveCodeRoot(config, rows, preferences))} test_root=${rootDisplay(resolveTestRoot(config, rows, preferences))} asset_root=${assetRoot} run=${command(row?.run ?? '-')} build=${command(row?.build ?? '-')} test=${command(row?.test ?? '-')} smoke=${command(row?.smoke ?? '-')} (${ENGINE_TABLE_RELATIVE}; - = not in the table)`
 }
 
 function primaryInput(value: string): string {
@@ -334,7 +357,10 @@ function primaryInput(value: string): string {
 }
 
 /** The `input_methods` derived line. */
-export function renderInputMethods(config: StudioProjectConfig): string {
+export function renderInputMethods(
+  config: StudioProjectConfig,
+  preferences: TechnicalPreferences = readTechnicalPreferences(config.root),
+): string {
   const platformKeys = childKeysAt(config.base.data, 'platform')
   const inputKeys = new Set(['targets', 'gamepad_support', 'touch_support', 'primary_input'])
   if (platformKeys.some((key) => inputKeys.has(key))) {
@@ -352,10 +378,15 @@ export function renderInputMethods(config: StudioProjectConfig): string {
     if (primary.length > 0 && !methods.includes(primary)) methods.push(primary)
     return `input_methods: ${methods.length > 0 ? methods.join(', ') : 'none'} (project.yaml platform; primary: ${rawPrimary.length > 0 ? rawPrimary : 'unset'})`
   }
-  const preferences = readTechnicalPreferences(config.root)
   const declared = preferences.fields['Input Methods']
   if (declared !== undefined) {
-    return `input_methods: ${declared} (${preferences.source}; primary: ${preferences.fields['Primary Input'] ?? 'unset'})`
+    const declaredSource = preferences.fieldSources['Input Methods'] ?? preferences.source
+    const primary = preferences.fields['Primary Input']
+    const primarySource = preferences.fieldSources['Primary Input']
+    const primaryText = primary === undefined
+      ? 'unset'
+      : primarySource !== undefined && primarySource !== declaredSource ? `${primary} (${primarySource})` : primary
+    return `input_methods: ${declared} (${declaredSource}; primary: ${primaryText})`
   }
   if (platformKeys.length > 0) {
     return 'input_methods: unset (no input settings in project.yaml platform, no Input Methods line)'

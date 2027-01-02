@@ -28,11 +28,23 @@ function run(args: readonly string[], cwd: string): void {
   if (result.status !== 0) throw new Error(`git ${args.join(' ')} failed with status ${String(result.status)}`)
 }
 
-function fetchOne(target: string, metadata: { readonly name: string; readonly version: string; readonly commit: string; readonly repository: string }, sentinel: string): void {
+export function fetchOne(target: string, metadata: { readonly name: string; readonly version: string; readonly commit: string; readonly repository: string }, sentinel: string): void {
   if (existsSync(join(target, sentinel))) {
     const head = git(['rev-parse', 'HEAD'], target)
     if (head.status === 0 && head.stdout.trim() === metadata.commit) {
-      process.stdout.write(`${metadata.name} checkout is already at ${metadata.version} (${metadata.commit}).\n`)
+      const status = git(['status', '--porcelain', '--untracked-files=all'], target)
+      if (status.status === 0 && status.stdout.trim().length === 0) {
+        process.stdout.write(`${metadata.name} checkout is already at ${metadata.version} (${metadata.commit}).\n`)
+        return
+      }
+      process.stdout.write(`Cleaning dirty ${metadata.name} checkout at ${metadata.commit}...\n`)
+      run(['reset', '--hard', metadata.commit], target)
+      run(['clean', '-fdx'], target)
+      const restored = git(['status', '--porcelain', '--untracked-files=all'], target)
+      if (restored.status !== 0 || restored.stdout.trim().length > 0) {
+        throw new Error(`fetch-upstream: could not clean ${toRelative(target)}`)
+      }
+      process.stdout.write(`${metadata.name} checkout restored to ${metadata.version} (${metadata.commit}).\n`)
       return
     }
   }
@@ -47,6 +59,7 @@ function fetchOne(target: string, metadata: { readonly name: string; readonly ve
   process.stdout.write(`Fetching ${metadata.name} ${metadata.version} (${metadata.commit}) into ${toRelative(target)}...\n`)
   run(['fetch', '--depth', '1', 'origin', metadata.commit], target)
   run(['checkout', '--detach', '--force', metadata.commit], target)
+  run(['clean', '-fdx'], target)
   const head = git(['rev-parse', 'HEAD'], target)
   if (head.status !== 0 || head.stdout.trim() !== metadata.commit) {
     throw new Error(`fetch-upstream: checkout did not land on ${metadata.commit}`)

@@ -234,6 +234,11 @@ export function loadQaHistory(env: QaEnvironment): QaHistory {
 }
 
 const HISTORY_DIMENSIONS = ['static', 'spec', 'category'] as const
+const HISTORY_VERDICTS: Readonly<Record<(typeof HISTORY_DIMENSIONS)[number], readonly string[]>> = {
+  static: QA_SKILL_VERDICTS,
+  spec: QA_SPEC_VERDICTS,
+  category: QA_CATEGORY_VERDICTS,
+}
 const HISTORY_ENTRY_KEY = /^(?:skill|agent):[a-z0-9][a-z0-9-]{0,63}$/u
 const HISTORY_DATE = /^\d{4}-\d{2}-\d{2}$/u
 
@@ -272,7 +277,7 @@ export function parseQaHistoryValue(parsed: unknown, path: string): QaHistoryIns
       if (typeof record.date !== 'string' || !HISTORY_DATE.test(record.date)) {
         return invalidHistory(path, `entry ${name}.${dimension} has an invalid date`)
       }
-      if (typeof record.result !== 'string' || record.result.trim().length === 0) {
+      if (typeof record.result !== 'string' || !HISTORY_VERDICTS[dimension].includes(record.result)) {
         return invalidHistory(path, `entry ${name}.${dimension} has an invalid result`)
       }
       if (record.report !== undefined && (typeof record.report !== 'string' || record.report.trim().length === 0)) {

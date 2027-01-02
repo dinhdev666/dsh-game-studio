@@ -22,8 +22,8 @@ then prove it with a headless test. Targets **Godot 4.8**; check `config/feature
    `get_slide_collision(i)`. They describe the last `move_and_slide()`, not the current frame.
 5. **Hand off feel.** Coyote time, jump buffering, variable jump height and apex tuning belong
    to `platformer`; this skill supplies the Godot hooks they read (`is_on_floor()`, `velocity`).
-6. **Verify before you finish** (paths are relative to this skill's folder):
-   - If `godot-nodes-scenes` is installed, run `python3 ../godot-nodes-scenes/scripts/check_godot_project.py <project>`
+6. **Verify before you finish** (paths are relative to the project root):
+   - If `godot-nodes-scenes` is installed, run `python3 .dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py <project>`
      after adding or moving scenes and scripts; fix every `ERROR`.
    - Copy `assets/test_character_controller.gd` to `res://tests/`, set the action names at
      the top to the project's, and run

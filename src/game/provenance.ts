@@ -79,10 +79,33 @@ function compareExisting(raw: string, files: GameProvenanceFile[]): GameCheckIss
   if (!isRecord(parsed) || !Array.isArray(parsed.files)) {
     return [issue('PROV001', OUTPUT_NAME + ' is malformed; rewrite it with writeGameProvenance(target, { write: true })')]
   }
+  const keys = Object.keys(parsed)
+  if (keys.some((key) => key !== 'schema' && key !== 'algorithm' && key !== 'files')) {
+    return [issue('PROV001', OUTPUT_NAME + ' has unknown fields; rewrite it with writeGameProvenance(target, { write: true })')]
+  }
+  if (parsed.schema !== SCHEMA || parsed.algorithm !== 'sha256') {
+    return [issue('PROV001', OUTPUT_NAME + ' uses an unsupported schema or algorithm; expected ' + SCHEMA + ' with sha256')]
+  }
   const recorded = new Map<string, { sha256: unknown; bytes: unknown }>()
   for (const entry of parsed.files) {
-    if (!isRecord(entry) || typeof entry.path !== 'string') {
+    if (
+      !isRecord(entry)
+      || typeof entry.path !== 'string'
+      || entry.path.length === 0
+      || entry.path.startsWith('/')
+      || entry.path.includes('\\')
+      || entry.path.split('/').includes('..')
+      || typeof entry.sha256 !== 'string'
+      || !/^[0-9a-f]{64}$/u.test(entry.sha256)
+      || typeof entry.bytes !== 'number'
+      || !Number.isInteger(entry.bytes)
+      || entry.bytes < 0
+      || Object.keys(entry).some((key) => key !== 'path' && key !== 'sha256' && key !== 'bytes')
+    ) {
       return [issue('PROV001', OUTPUT_NAME + ' is malformed; rewrite it with writeGameProvenance(target, { write: true })')]
+    }
+    if (recorded.has(entry.path)) {
+      return [issue('PROV001', OUTPUT_NAME + ' contains duplicate path ' + entry.path + '; rewrite it with writeGameProvenance(target, { write: true })')]
     }
     recorded.set(entry.path, { sha256: entry.sha256, bytes: entry.bytes })
   }

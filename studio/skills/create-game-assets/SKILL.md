@@ -128,7 +128,7 @@ python .dsh/skills/create-game-assets/scripts/build_preview_sheet.py output/play
   --out output/player-preview.png --columns 4 --cell-size 192
 ```
 
-Run script paths relative to this skill directory, or resolve the installed skill path first.
+Run script paths relative to the project root, or resolve the installed skill path first.
 Both scripts need Python and Pillow (see Version notes) and declare them inline
 (PEP 723), so `uv run .dsh/skills/create-game-assets/scripts/asset_report.py ...` runs them in an isolated environment.
 Without uv, install `.dsh/skills/create-game-assets/scripts/requirements.txt` into a virtual environment, not the system

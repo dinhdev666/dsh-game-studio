@@ -199,3 +199,46 @@ describe('IMP-06 batched commit reads', () => {
     assert.match(analysis.blocking ?? '', /BLOCKED: assets\/data\/bad\.json is not valid JSON/u)
   })
 })
+
+describe('commit guard hardening', () => {
+  it('validates worktree content selected through --pathspec-from-file', () => {
+    const root = repo()
+    put(root, 'assets/data/x.json', '{broken\n')
+    put(root, 'list.txt', 'assets/data/x.json\n')
+    put(root, 'nul.txt', 'assets/data/x.json\0src/good.ts\0')
+    for (const command of [
+      'git commit --pathspec-from-file=list.txt -m "pathspec file"',
+      'git commit --pathspec-from-file list.txt -m "pathspec file"',
+      'git commit --pathspec-from-fil=list.txt -m "abbreviated pathspec file"',
+      'git commit --pathspec-from-fil list.txt -m "abbreviated pathspec file"',
+      'git commit --pathspec-from-file=nul.txt --pathspec-file-nul -m "pathspec nul"',
+    ]) {
+      const analysis = analyzeCommitCommand(workspace(root), command, 'bash')
+      assert.match(analysis.blocking ?? '', /BLOCKED: assets\/data\/x\.json is not valid JSON/u, command)
+    }
+    const unreadable = analyzeCommitCommand(workspace(root), 'git commit --pathspec-from-file=missing.txt -m x', 'bash')
+    assert.match(unreadable.blocking ?? '', /BLOCKED: assets\/data\/x\.json is not valid JSON/u)
+  })
+
+  it('validates staged data JSON in a repository nested inside the workspace', () => {
+    const root = temporary.temp('dsh-game-studio-nested-commit-')
+    put(root, '.dsh/game-studio.json', JSON.stringify({ name: 'dsh-game-studio', schemaVersion: 1, version: '1.3.0' }))
+    put(root, 'project.yaml', 'engine:\n  name: Web\nmodes:\n  workflow: minimal\n')
+    const nested = join(root, 'sub')
+    put(nested, 'assets/data/x.json', '{broken\n')
+    git(nested, ['init', '-b', 'main'])
+    git(nested, ['config', 'user.email', 'test@example.com'])
+    git(nested, ['config', 'user.name', 'Test'])
+    git(nested, ['add', '.'])
+    const analysis = analyzeCommitCommand(workspace(root), 'git -C sub commit -m "nested bad"', 'bash')
+    assert.match(analysis.blocking ?? '', /BLOCKED: sub\/assets\/data\/x\.json is not valid JSON/u)
+  })
+
+  it('analyzes commit commands inside shell heredocs', () => {
+    const root = repo()
+    put(root, 'assets/data/x.json', '{broken\n')
+    git(root, ['add', 'assets/data/x.json'])
+    const analysis = analyzeCommitCommand(workspace(root), "bash <<'EOF'\ngit commit -m x\nEOF", 'bash')
+    assert.match(analysis.blocking ?? '', /BLOCKED: assets\/data\/x\.json is not valid JSON/u)
+  })
+})

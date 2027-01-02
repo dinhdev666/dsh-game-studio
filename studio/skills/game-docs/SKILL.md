@@ -33,7 +33,7 @@ Run only when the user asked for game design docs, or when the project already h
    | a design decision recorded | **F. Record a decision** (also inside every other mode) |
 
 3. **Write.** Use the template for the doc you are creating and [references/doc-rules.md](references/doc-rules.md) for where each fact lives, decision rows and proof annotations. Change existing docs with small edits to the affected section; don't regenerate a whole doc, because the user's own wording is part of the design.
-4. **Verify.** Run the checker on the docs folder (paths are relative to this skill's folder; use `python` where `python3` doesn't exist):
+4. **Verify.** Run the checker on the docs folder (paths are relative to the project root; use `python` where `python3` doesn't exist):
    ```bash
    python3 .dsh/skills/game-docs/scripts/check_docs.py <project>/docs
    python3 .dsh/skills/game-docs/scripts/check_docs.py <project>/design --gdd game-design.md   # GDD under another name

@@ -32,7 +32,7 @@ handled by the related skills below.
    protobuf text: keep their structure, and copy shapes from
    `references/file-formats.md` instead of guessing fields.
 3. **Check references.** Run `python .dsh/skills/defold-core/scripts/check_defold_project.py <project-dir>` (path
-   relative to this skill folder; Python 3.10+, no Defold install needed). Fix every `ERROR`
+   relative to the project root; Python 3.10+, no Defold install needed). Fix every `ERROR`
    (missing or wrong-case `/paths`, a `game.project` path without the compiled `c` suffix,
    a `require` whose file does not exist). Warnings cover files nothing uses yet, unfetched
    library dependencies and runtime-loaded files. Re-run until it exits 0.

@@ -35,7 +35,8 @@ GitHub Actions runs on pushes to every branch, pull requests, and manual
 dispatch. The `verify` job runs `pnpm run check` on Ubuntu with Node.js 22; a
 separate `generated-content` job fetches the pinned upstream source and runs
 `pnpm run check:generated`; a `smoke` matrix runs source/scripts type checks and
-the runtime build on macOS and Windows with Node.js 22; and the
+the runtime build plus unit tests on macOS and Windows with Node.js 22 (the full
+suite on macOS and the portable non-POSIX subset on Windows); and the
 `commit-messages` job validates every commit in range plus the pull request
 squash title. Third-party actions are pinned to full reviewed commit SHAs. CI
 rejects a committed `dist/` runtime that differs from a fresh build and a

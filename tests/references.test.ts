@@ -85,6 +85,25 @@ describe('multi-reference catalog integration', () => {
     assert.equal(result.status, 0, result.stderr)
     assert.match(result.stdout, /game-loop/u)
     assert.equal(read('studio/skills/game-loop/references/checkpoints.md').includes('python3'), false)
+    const guide = read('studio/skills/game-loop/references/checkpoints.md')
+    assert.ok(guide.includes('.game-loop/runs/run-01'))
+    assert.ok(guide.includes('mkdir -p .game-loop/runs'))
+    assert.equal(/\b(?:start|keep|discard|finish|export|status) run-\d+/u.test(guide), false)
+  })
+
+  it('rewrites cross-skill Godot helper paths to project-root-resolvable paths', () => {
+    for (const skill of ['godot-2d-movement', 'godot-csharp', 'godot-gdscript', 'godot-physics']) {
+      const text = read(`studio/skills/${skill}/SKILL.md`)
+      assert.ok(text.includes('.dsh/skills/godot-nodes-scenes/scripts/check_godot_project.py'), skill)
+      assert.equal(text.includes('../godot-nodes-scenes/scripts/check_godot_project.py'), false, skill)
+      assert.equal(/`scripts\/check_godot_project\.py/u.test(text), false, skill)
+    }
+    const awesomeReadme = read('studio/awesome/README.md')
+    assert.equal(awesomeReadme.includes('qa triggers --check'), false)
+    assert.ok(awesomeReadme.includes('qa triggers'))
+    const godotMovement = read('studio/skills/godot-2d-movement/SKILL.md')
+    assert.ok(godotMovement.includes('relative to the project root'))
+    assert.equal(godotMovement.includes("relative to this skill's folder"), false)
   })
 
   it('validates all 412 adapted trigger prompts and coverage', () => {

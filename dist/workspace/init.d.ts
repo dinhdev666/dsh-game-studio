@@ -19,6 +19,7 @@ export interface InitOptions {
     readonly packageRoot: string;
     readonly dryRun?: boolean;
     readonly refresh?: boolean;
+    readonly backup?: boolean | string;
 }
 /** Planned file operations; a dry run reports the same plan it would apply. */
 export interface WorkspaceFilePlan {
@@ -44,6 +45,7 @@ export interface InitResult {
     readonly copied: readonly string[];
     readonly skippedExisting: readonly string[];
     readonly runtimeRefreshed: boolean;
+    readonly backup?: string;
     readonly plan: WorkspaceFilePlan;
     readonly migration: WorkspaceMigrationPlan;
 }

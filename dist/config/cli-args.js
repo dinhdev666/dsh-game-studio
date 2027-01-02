@@ -9,7 +9,7 @@
 export class CliUsageError extends Error {
 }
 /** Parse argv for one command, rejecting unknown flags and missing values. */
-export function parseCliArguments(argv, valueFlags, switchFlags) {
+export function parseCliArguments(argv, valueFlags, switchFlags, optionalValueFlags = new Set()) {
     const positionals = [];
     const values = new Map();
     const switches = new Set();
@@ -31,10 +31,32 @@ export function parseCliArguments(argv, valueFlags, switchFlags) {
             switches.add(name);
             continue;
         }
+        if (optionalValueFlags.has(name)) {
+            if (equals !== -1) {
+                const value = token.slice(equals + 1);
+                if (value.length === 0)
+                    throw new CliUsageError(`--${name} needs a non-empty value`);
+                values.set(name, value);
+                continue;
+            }
+            const next = argv[index + 1];
+            if (next !== undefined && !next.startsWith('--')) {
+                values.set(name, next);
+                index += 1;
+            }
+            else
+                values.set(name, '');
+            continue;
+        }
+        if (!valueFlags.has(name))
+            throw new CliUsageError(`unknown option --${name}`);
         if (!valueFlags.has(name))
             throw new CliUsageError(`unknown option --${name}`);
         if (equals !== -1) {
-            values.set(name, token.slice(equals + 1));
+            const value = token.slice(equals + 1);
+            if (value.length === 0)
+                throw new CliUsageError(`--${name} needs a non-empty value`);
+            values.set(name, value);
             continue;
         }
         const next = argv[index + 1];

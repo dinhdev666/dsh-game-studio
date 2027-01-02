@@ -14,4 +14,4 @@ export interface ParsedCliArguments {
     readonly switches: Set<string>;
 }
 /** Parse argv for one command, rejecting unknown flags and missing values. */
-export declare function parseCliArguments(argv: readonly string[], valueFlags: ReadonlySet<string>, switchFlags: ReadonlySet<string>): ParsedCliArguments;
+export declare function parseCliArguments(argv: readonly string[], valueFlags: ReadonlySet<string>, switchFlags: ReadonlySet<string>, optionalValueFlags?: ReadonlySet<string>): ParsedCliArguments;

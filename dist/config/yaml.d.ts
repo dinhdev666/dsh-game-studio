@@ -17,6 +17,7 @@ export interface ParsedYaml {
     readonly empty: boolean;
     readonly data: YamlMap;
     readonly notes: string[];
+    readonly text?: string;
 }
 export declare function parseScalar(raw: string): YamlValue;
 /** Parse a YAML subset from text. */

@@ -121,7 +121,7 @@ Two optional top-level keys: `"Preview" "1"` (dry run: logs and manifest only) a
 ### 2. Check the build scripts (read-only, no login)
 
 ```bash
-# Paths are relative to this skill directory. Python 3.10+, standard library only.
+# Paths are relative to the project root. Python 3.10+, standard library only.
 python .dsh/skills/steam-publish/scripts/check_steam_build.py tools/ContentBuilder/scripts/app_build_1000.vdf
 python .dsh/skills/steam-publish/scripts/check_steam_build.py app_build_1000.vdf --json --strict   # CI gate
 ```

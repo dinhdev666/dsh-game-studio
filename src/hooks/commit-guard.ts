@@ -9,7 +9,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import { readEngineTable, resolveCodeRoot } from '../config/engine.js'
 import { resolveSetting } from '../config/studio-config.js'
 import { cachedStudioConfig } from './config-cache.js'
@@ -21,7 +21,7 @@ export interface CommitAnalysis {
   readonly warnings: readonly string[]
 }
 
-const DATA_JSON = /^(?:assets|Assets|Content)\/(?:.*\/)?[Dd]ata\/.*\.[Jj][Ss][Oo][Nn]$/u
+const DATA_JSON = /^(?:.*\/)?(?:assets|Assets|Content)\/(?:.*\/)?[Dd]ata\/.*\.[Jj][Ss][Oo][Nn]$/u
 const SOURCE_EXT = /\.(?:gd|cs|cpp|cc|hpp|h|c|py|js|ts|rs|java|kt|lua|gdshader|shader|hlsl)$/iu
 const CODE_EXT = /\.(?:gd|cs|cpp|cc|hpp|h|c|py|js|ts|rs|java|kt|lua)$/iu
 const EXCLUDED_GDD = /\/(?:game-concept|systems-index|game-pillars|gdd-cross-review-[^/]*|gameplay-tags|fixture-swap-ledger|entity-registry|sound-bible)\.md$/u
@@ -53,12 +53,22 @@ function nulList(stdout: string): string[] {
 const SHORT_WITH_ATTACHED_VALUE = new Set(['m', 'F', 'C', 'c', 't'])
 const SHORT_WITH_OPTIONAL_VALUE = new Set(['S', 'u'])
 
-function parseCommitArgs(args: GitCommandInvocation['args']): { readonly all: boolean; readonly include: boolean; readonly pathspecs: string[] } {
+function parseCommitArgs(args: GitCommandInvocation['args']): {
+  readonly all: boolean
+  readonly include: boolean
+  readonly pathspecs: string[]
+  readonly pathspecFromFile?: string
+  readonly pathspecNul: boolean
+  readonly unreadablePathspec: boolean
+} {
   let all = false
   let include = false
   const pathspecs: string[] = []
   let afterDoubleDash = false
-  const withValue = new Set(['-m', '--message', '-F', '--file', '-C', '--reuse-message', '-c', '--reedit-message', '-t', '--template', '--author', '--date', '--cleanup', '--fixup', '--squash', '--trailer', '--pathspec-from-file'])
+  let pathspecFromFile: string | undefined
+  let pathspecNul = false
+  let unreadablePathspec = false
+  const withValue = new Set(['-m', '--message', '-F', '--file', '-C', '--reuse-message', '-c', '--reedit-message', '-t', '--template', '--author', '--date', '--cleanup', '--fixup', '--squash', '--trailer'])
   for (let index = 0; index < args.length; index += 1) {
     const token = args[index]
     if (token === undefined) break
@@ -78,6 +88,29 @@ function parseCommitArgs(args: GitCommandInvocation['args']): { readonly all: bo
     }
     if (value === '--include') {
       include = true
+      continue
+    }
+    const longName = value.includes('=') ? value.slice(0, value.indexOf('=')) : value
+    const isPathspecFromFile = longName.startsWith('--pathspec-fr') && '--pathspec-from-file'.startsWith(longName)
+    const isPathspecFileNul = longName.startsWith('--pathspec-fi') && '--pathspec-file-nul'.startsWith(longName)
+    if (isPathspecFromFile) {
+      const equals = value.indexOf('=')
+      if (equals === -1) {
+        const next = args[index + 1]
+        if (next === undefined || next.dynamic || next.value.length === 0) unreadablePathspec = true
+        else {
+          pathspecFromFile = next.value
+          index += 1
+        }
+      } else {
+        const file = value.slice(equals + 1)
+        if (file.length === 0) unreadablePathspec = true
+        else pathspecFromFile = file
+      }
+      continue
+    }
+    if (isPathspecFileNul && !value.includes('=')) {
+      pathspecNul = true
       continue
     }
     if (withValue.has(value)) {
@@ -107,7 +140,14 @@ function parseCommitArgs(args: GitCommandInvocation['args']): { readonly all: bo
     }
     pathspecs.push(value)
   }
-  return { all, include, pathspecs }
+  return {
+    all,
+    include,
+    pathspecs,
+    ...(pathspecFromFile === undefined ? {} : { pathspecFromFile }),
+    pathspecNul,
+    unreadablePathspec,
+  }
 }
 
 function inCodeRoot(relativePath: string, codeRoot: string): boolean {
@@ -122,6 +162,8 @@ function inCodeRoot(relativePath: string, codeRoot: string): boolean {
 interface CommitSelection {
   readonly topLevel: string
   readonly files: Map<string, 'index' | 'worktree'>
+  readonly repoPrefix: string
+  readonly workspacePrefix: string
 }
 
 function diffNames(topLevel: string, args: readonly string[]): string[] | undefined {
@@ -146,18 +188,50 @@ function selectCommitFiles(workspace: StudioWorkspace, invocation: GitCommandInv
   if (!top.ok) return undefined
   const topLevel = canonicalPath(top.stdout.trim())
   const project = canonicalPath(workspace.root)
-  const rel = relativeWithin(topLevel, project)
-  if (rel === undefined) return undefined
-  const prefix = rel.length === 0 ? '' : `${rel}/`
+  const workspaceInRepo = relativeWithin(topLevel, project)
+  const repoInWorkspace = relativeWithin(project, topLevel)
+  if (workspaceInRepo === undefined && repoInWorkspace === undefined) return undefined
+  const repoPrefix = workspaceInRepo === undefined || workspaceInRepo.length === 0 ? '' : `${workspaceInRepo}/`
+  const workspacePrefix = workspaceInRepo !== undefined || repoInWorkspace === undefined || repoInWorkspace.length === 0
+    ? ''
+    : `${repoInWorkspace}/`
   const files = new Map<string, 'index' | 'worktree'>()
   const add = (repoPath: string, mode: 'index' | 'worktree'): void => {
-    if (!repoPath.startsWith(prefix)) return
-    const projectPath = repoPath.slice(prefix.length)
+    if (repoPrefix.length > 0 && !repoPath.startsWith(repoPrefix)) return
+    const insideRepo = repoPrefix.length > 0 ? repoPath.slice(repoPrefix.length) : repoPath
+    const projectPath = `${workspacePrefix}${insideRepo}`
     if (projectPath.length > 0) files.set(projectPath, mode)
   }
   const parsed = parseCommitArgs(invocation.args)
+  let pathspecFileValues: string[] = []
+  let unreadablePathspec = parsed.unreadablePathspec
+  if (parsed.pathspecFromFile !== undefined) {
+    if (parsed.pathspecFromFile === '-') unreadablePathspec = true
+    else {
+      const filePath = isAbsolute(parsed.pathspecFromFile) ? parsed.pathspecFromFile : resolve(cwd, parsed.pathspecFromFile)
+      try {
+        const raw = readFileSync(filePath, 'utf8')
+        pathspecFileValues = parsed.pathspecNul
+          ? raw.split('\0').filter((entry) => entry.length > 0)
+          : raw.split(/\r?\n/u).map((entry) => entry.replace(/\r$/u, '')).filter((entry) => entry.length > 0)
+      } catch {
+        unreadablePathspec = true
+      }
+    }
+  }
+  if (unreadablePathspec) {
+    const cached = diffNames(topLevel, ['--cached'])
+    if (cached !== undefined) for (const repoPath of cached) add(repoPath, 'index')
+    const changed = changedSinceHead(topLevel)
+    if (changed !== undefined) for (const repoPath of changed) add(repoPath, 'worktree')
+    return { topLevel, files, repoPrefix, workspacePrefix }
+  }
   const cwdRelative = relativeWithin(topLevel, canonicalPath(cwd)) ?? ''
-  const pathspecs = parsed.pathspecs.map((pathspec) => {
+  const combinedPathspecs = [...parsed.pathspecs, ...pathspecFileValues]
+  if (parsed.pathspecFromFile !== undefined && combinedPathspecs.length === 0) {
+    return { topLevel, files, repoPrefix, workspacePrefix }
+  }
+  const pathspecs = combinedPathspecs.map((pathspec) => {
     if (cwdRelative.length === 0 || pathspec.length === 0) return pathspec
     if (pathspec.startsWith('/') || pathspec.startsWith(':') || pathspec.startsWith('!') || pathspec.startsWith('^')) return pathspec
     return `${cwdRelative}/${pathspec}`
@@ -166,7 +240,7 @@ function selectCommitFiles(workspace: StudioWorkspace, invocation: GitCommandInv
     // -a commits every tracked change from the worktree, including staged-only edits.
     const diff = changedSinceHead(topLevel)
     if (diff !== undefined) for (const repoPath of diff) add(repoPath, 'worktree')
-    return { topLevel, files }
+    return { topLevel, files, repoPrefix, workspacePrefix }
   }
   if (pathspecs.length > 0) {
     if (parsed.include) {
@@ -179,23 +253,18 @@ function selectCommitFiles(workspace: StudioWorkspace, invocation: GitCommandInv
     const selected = changedSinceHead(topLevel, pathspecs)
     if (selected === undefined) return undefined
     for (const repoPath of selected) add(repoPath, 'worktree')
-    return { topLevel, files }
+    return { topLevel, files, repoPrefix, workspacePrefix }
   }
   const cached = diffNames(topLevel, ['--cached'])
   if (cached === undefined) return undefined
   for (const repoPath of cached) add(repoPath, 'index')
-  return { topLevel, files }
+  return { topLevel, files, repoPrefix, workspacePrefix }
 }
 
 interface LoadedCommitContents {
   readonly contents: Map<string, string>
   readonly skippedLarge: Set<string>
   readonly skippedBinary: Set<string>
-}
-
-function repoRelativePrefix(workspace: StudioWorkspace, selection: CommitSelection): string {
-  const rel = relative(selection.topLevel, canonicalPath(workspace.root)).split('\\').join('/')
-  return rel.length === 0 ? '' : `${rel}/`
 }
 
 /**
@@ -223,9 +292,15 @@ function loadSelectedContents(workspace: StudioWorkspace, selection: CommitSelec
 
   const indexEntries = entries.filter(([, mode]) => mode === 'index')
   if (indexEntries.length === 0) return { contents, skippedLarge, skippedBinary }
-  const prefix = repoRelativePrefix(workspace, selection)
   const selectedRepoPaths = new Map<string, string>()
-  for (const [relativePath] of indexEntries) selectedRepoPaths.set(`${prefix}${relativePath}`, relativePath)
+  for (const [relativePath] of indexEntries) {
+    const repoPath = selection.workspacePrefix.length > 0
+      ? relativePath.startsWith(selection.workspacePrefix)
+        ? relativePath.slice(selection.workspacePrefix.length)
+        : relativePath
+      : `${selection.repoPrefix}${relativePath}`
+    selectedRepoPaths.set(repoPath, relativePath)
+  }
 
   const stage = runGit(selection.topLevel, ['ls-files', '--stage', '-z'])
   if (!stage.ok) {
